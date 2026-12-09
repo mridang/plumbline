@@ -14,6 +14,10 @@ describe('SiteFooter', () => {
     expect(out).toContain('Open source under the Apache 2.0 licence.');
   });
 
+  it('dates the copyright notice 2027', () => {
+    expect(out).toContain('© 2027');
+  });
+
   it.each(FOOTER_COLUMNS.map((column) => [column.title]))(
     'heads the %s column',
     (title) => {
