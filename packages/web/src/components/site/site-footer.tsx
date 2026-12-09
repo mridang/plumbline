@@ -109,7 +109,7 @@ export function SiteFooter(): ReactElement {
       </Container>
       <div className="border-t border-on-night/10">
         <Container className="flex flex-col gap-2 py-6 text-xs text-on-night/55 sm:flex-row sm:items-center sm:justify-between">
-          <p>© 2026 {BRAND_NAME}. Open source under the Apache 2.0 licence.</p>
+          <p>© 2027 {BRAND_NAME}. Open source under the Apache 2.0 licence.</p>
           <p>
             Built on{' '}
             <a href="https://webhint.io" className="focus-ring underline">
