@@ -1,4 +1,5 @@
 import { notFound, redirect } from 'next/navigation';
+import { services } from '@/domain/services';
 
 import { RepoHeader } from '@/components/repos/repo-header';
 import { repoPath } from '@/components/repos/repo-path';
@@ -11,25 +12,13 @@ import { Container } from '@/components/ui/layout';
 import { Section } from '@/components/ui-app/section';
 import { TabList, TabPanel } from '@/components/ui-app/tabs';
 import { Dot } from '@/components/ui-app/status-dot';
-import { repoOf } from '@/domain/api/repo-name';
-import { isRunId } from '@/domain/api/runs';
-import { badgePath } from '@/domain/badge/sign';
-import { listGaps } from '@/domain/db/deploy-gaps';
-import { getDatabase } from '@/domain/db/client';
-import {
-  canManageRepo,
-  isRepoDisabled,
-  isRepoFileDisabled,
-} from '@/domain/db/disabled';
-import { issuesOf } from '@/domain/db/issue-history';
-import { getDomain } from '@/domain/db/domains';
-import { overviewOf } from '@/domain/db/live';
-import { getRun, listRuns, runAsReport } from '@/domain/db/runs';
-import { latestReport, listReports } from '@/domain/db/reports';
-import { serverNow } from '@/lib/clock';
-import { getCurrentUser } from '@/lib/core/auth/current-user';
-import { getEnv } from '@/lib/core/runtime';
-import { SITE_URL } from '@/utils/site';
+
+import { getDatabase } from '@/domain/db';
+import { runAsReport } from '@/domain/reports';
+
+import { systemClock } from '@/utils/clock';
+import { getCurrentUser } from '@/domain/session';
+import { SITE_URL } from '@/domain/site';
 import type { ReactElement } from 'react';
 import type { Metadata } from 'next';
 
@@ -59,7 +48,7 @@ export default async function RepoPage({
 }>): Promise<ReactElement> {
   const { owner, repo: name } = await params;
   const { site: pickedSite, report: picked, view } = await searchParams;
-  const repo = repoOf(owner, name);
+  const repo = services().github.repoName(owner, name);
   const user = await getCurrentUser();
   if (!user) {
     redirect(
@@ -73,11 +62,11 @@ export default async function RepoPage({
   // Only this repository's sites are read, and the pause flags and the
   // viewer's permission are asked for in the same round trip.
   const [overview, paused, fileOff, canManage, gaps] = await Promise.all([
-    overviewOf(db, user.id, serverNow(), repo),
-    isRepoDisabled(db, repo),
-    isRepoFileDisabled(db, repo),
-    canManageRepo(db, user.id, repo),
-    listGaps(db, repo),
+    services(db).live.repository.overviewOf(user.id, systemClock.nowMs(), repo),
+    services(db).github.disabled.isRepoDisabled(repo),
+    services(db).github.disabled.isRepoFileDisabled(repo),
+    services(db).github.disabled.canManageRepo(user.id, repo),
+    services(db).github.deployGaps.listGaps(repo),
   ]);
   const entry = overview.find((r) => r.repo === repo);
   if (!entry) {
@@ -85,27 +74,27 @@ export default async function RepoPage({
   }
   const mine = entry.sites.filter((site) => site.mine);
   const current = mine.find((site) => site.host === pickedSite) ?? mine[0];
-  const domain = current ? await getDomain(db, user.id, current.id) : undefined;
+  const domain = current
+    ? await services(db).domains.repository.getDomain(user.id, current.id)
+    : undefined;
   const loaded = domain
     ? await (async () => {
         const [reports, runs, issues] = await Promise.all([
-          listReports(db, user.id, domain.id, 1),
-          listRuns(
-            db,
+          services(db).reports.records.listReports(user.id, domain.id, 1),
+          services(db).reports.runs.listRuns(
             user.id,
             { domainId: domain.id, host: domain.host },
             RUNS_SHOWN,
           ),
-          issuesOf(db, repo, domain.host),
+          services(db).suite.issueHistory.issuesOf(repo, domain.host),
         ]);
         // The report asked for, else the newest run that kept one.
         const wanted =
-          picked && isRunId(picked)
+          picked && services().reports.isRunId(picked)
             ? picked
             : runs.find((run) => run.openable)?.id;
         const run = wanted
-          ? await getRun(
-              db,
+          ? await services(db).reports.runs.getRun(
               user.id,
               { domainId: domain.id, host: domain.host },
               wanted,
@@ -117,15 +106,18 @@ export default async function RepoPage({
           issues,
           shown: run
             ? runAsReport(run, domain.id)
-            : await latestReport(db, user.id, domain.id),
+            : await services(db).reports.records.latestReport(
+                user.id,
+                domain.id,
+              ),
         };
       })()
     : undefined;
   const others = entry.sites.filter((site) => !site.mine);
-  const badgeImage = await badgePath(getEnv().SESSION_SECRET, repo);
+  const badgeImage = await services(db).badges.path(repo);
   const badgeMarkdown = `[![Plumbline](${SITE_URL}${badgeImage})](${SITE_URL}${repoPath(repo)})`;
   const overall = worstState(entry.sites.map((site) => site.state));
-  const now = serverNow();
+  const now = systemClock.nowMs();
   const settings = view === 'settings';
 
   const ready = domain && current && loaded;
@@ -186,6 +178,7 @@ export default async function RepoPage({
                   runs={loaded.runs}
                   issues={loaded.issues}
                   shown={loaded.shown}
+                  reports={services(db).reports}
                   view={settings ? 'settings' : 'results'}
                   hrefFor={(runId) =>
                     siteHref(repo, domain.host, { report: runId })

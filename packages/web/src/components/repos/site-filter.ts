@@ -15,9 +15,9 @@
  * tests use the same rules.
  */
 
-import { countOf } from '@/lib/intl';
+import { intl } from '@/utils/intl';
 import type { SiteRow } from '@/components/repos/site-rows';
-import type { SiteState } from '@/domain/db/live';
+import type { SiteState } from '@/domain/live';
 
 /** The result of a site's last check. */
 export type SiteResult = Exclude<SiteState, 'unreachable'>;
@@ -162,7 +162,7 @@ export function queryOf(
 /** The summary of the list: "9 sites", with the paused ones named when there are any. */
 export function summaryOf(counts: Counts): string {
   const total = counts.all + counts.paused;
-  const sites = countOf(total, 'site');
+  const sites = intl.countOf(total, 'site');
   return counts.paused > 0 ? `${sites} · ${counts.paused} paused` : sites;
 }
 

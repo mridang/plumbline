@@ -7,33 +7,41 @@
  */
 
 import { ReadWriteScopes } from '@/lib/mcp';
-import { SCOPE_READ, SCOPE_WRITE, explainFailure } from '@/domain/mcp/app';
-import { liveToolServices } from '@/domain/mcp/tool-services';
+import { SCOPE_READ, SCOPE_WRITE, explainFailure } from './app';
 import type { FailureExplainer } from '@/lib/mcp';
-import type { DomainListData, ReportData } from '@/domain/mcp/ui-types';
-import type { User } from '@/domain/db/users';
-import type { ToolServices } from '@/domain/mcp/tool-services';
+import type { DomainListData, ReportData } from './ui-types';
+import type { User } from '@/domain/auth';
+import type { ToolServices } from './tool-services';
+import type { Services } from '@/domain/services';
 
 /**
  * What every tool in this app is given: who is calling, and the outside things
- * the tools reach for. The database is opened through `services` when a tool
- * asks for it.
+ * the tools reach for. The services are handed over by `ToolServices` when a
+ * tool asks for them.
  */
 export interface ToolContext {
   readonly user: Readonly<User>;
   readonly services: ToolServices;
+  /** The app's services over the database the tool asked for, built once per call. */
+  readonly graph: () => Services;
 }
 
 /**
- * The context for a real call.
+ * The context for a call.
  * @param user - Who is calling.
- * @param services - What this app's tools reach for; a test passes fakes.
+ * @param toolServices - What this app's tools reach for.
  */
 export function toolContext(
   user: Readonly<User>,
-  services: ToolServices = liveToolServices,
+  toolServices: ToolServices,
 ): ToolContext {
-  return { user, services };
+  // eslint-disable-next-line functional/no-let -- the graph is built on first use and reused for the rest of the call
+  let graph: Services | undefined;
+  return {
+    user,
+    services: toolServices,
+    graph: () => (graph ??= toolServices.graph()),
+  };
 }
 
 /**

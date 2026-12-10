@@ -12,7 +12,7 @@ import {
 } from '@/components/ui-app/table';
 import type { ReactElement } from 'react';
 import type { Tone } from '@/components/ui-app/tone';
-import type { RunKind, RunSummary } from '@/domain/db/runs';
+import type { RunKind, RunSummary } from '@/domain/reports';
 
 /** How each way a run starts is written. */
 export const KINDS: Readonly<Record<RunKind, { label: string; tone: Tone }>> = {

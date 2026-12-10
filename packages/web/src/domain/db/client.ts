@@ -1,24 +1,19 @@
 /**
  * @packageDocumentation
  *
- * plumbline's Drizzle client: the generic {@link createDatabase} from
+ * plumbline's Drizzle client: the generic {@link databases} from
  * `lib/core/db/client` bound to this app's schema. This is where the app's
  * tables meet the library, so `lib/core` never imports the schema. Code with a
  * request context uses {@link getDatabase}; code handed a binding (a test) uses
  * {@link createDatabase}.
  */
 
-import { createDatabase as createGenericDatabase } from '@/lib/core/db/client';
-import { getDB } from '@/lib/core/runtime';
+import { databases, runtime } from '@/lib/cloudflare';
+import { authTables } from '../auth/schema';
 import {
   users,
   domains,
   reports,
-  oauthClients,
-  oauthAssertions,
-  oauthGrants,
-  oauthCodes,
-  oauthTokens,
   githubLinks,
   githubInstallations,
   githubRepos,
@@ -35,19 +30,15 @@ import {
   suiteIssueHistory,
   webhookDeliveries,
   pendingScans,
-} from '@/domain/db/schema';
-import type { Database as GenericDatabase } from '@/lib/core/db/client';
+} from './schema';
+import type { Database as GenericDatabase } from '@/lib/cloudflare';
 
 /** Drizzle takes every table as one object. */
 const schema = {
+  ...authTables,
   users,
   domains,
   reports,
-  oauthClients,
-  oauthAssertions,
-  oauthGrants,
-  oauthCodes,
-  oauthTokens,
   githubLinks,
   githubInstallations,
   githubRepos,
@@ -71,10 +62,27 @@ export type Database = GenericDatabase<typeof schema>;
 
 /** Wrap a raw D1 binding in a client typed against plumbline's schema. */
 export function createDatabase(d1: D1Database): Database {
-  return createGenericDatabase(d1, schema);
+  return databases.create(d1, schema);
 }
 
-/** A typed Drizzle client bound to the request's D1 binding. */
+/** One client for each D1 binding, so the same binding always gives the same client. */
+const clients = new WeakMap<D1Database, Database>();
+
+/**
+ * A typed Drizzle client bound to the request's D1 binding. The client is
+ * made once for each binding and handed out again, because the service graph
+ * is kept for each client: a new client on every call would build a new graph
+ * on every call and lose what the services keep for the request.
+ *
+ * @returns the client of the request's binding
+ */
 export function getDatabase(): Database {
-  return createDatabase(getDB());
+  const binding = runtime.db();
+  const known = clients.get(binding);
+  if (known) {
+    return known;
+  }
+  const made = createDatabase(binding);
+  clients.set(binding, made);
+  return made;
 }

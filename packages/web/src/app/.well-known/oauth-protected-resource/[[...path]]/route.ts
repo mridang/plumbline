@@ -1,48 +1,41 @@
 /**
- * OAuth 2.0 Protected Resource Metadata (RFC 9728) for the MCP endpoint. An
- * assistant that gets a 401 from `/mcp` is pointed here to learn which
- * authorization server to use. Served at the bare well-known path and at the
- * path-inserted form for `/mcp`, since clients try both. Any other path
- * has no document (RFC 9728 §3.3: the `resource` must match the path it was
- * derived from).
+ * @packageDocumentation
+ *
+ * `/.well-known/oauth-protected-resource` (RFC 9728): says which OAuth server
+ * protects the MCP endpoint and which scopes it understands. Clients ask for it
+ * at the site root or with the resource's path (`/mcp`) added.
  */
 
-import {
-  isProtectedResourcePath,
-  noStoreJson,
-  preflight,
-  protectedResourceMetadata,
-} from '@/lib/oauth';
-import { appOrigin } from '@/lib/core/origin';
+import { MCP_RESOURCE } from '@/domain/auth';
+import { SCOPE_READ, SCOPE_WRITE } from '@/domain/mcp';
+import { SITE_NAME, SITE_URL } from '@/domain/site';
 
-/** The route's dynamic segments: the optional rest of the path after the well-known prefix. */
+/** Metadata is public and safe for any page to read. */
+const CORS = { 'Access-Control-Allow-Origin': '*' };
+
 interface Context {
   readonly params: Promise<{ readonly path?: readonly string[] }>;
 }
 
-/**
- * `GET /.well-known/oauth-protected-resource[/mcp]`: the discovery document
- * for the MCP endpoint, naming this site as its own authorization server.
- * Public, never cached. Answers 200, or 404 for a path that is not the MCP
- * endpoint's.
- */
 export async function GET(
-  request: Request,
+  _request: Request,
   { params }: Context,
 ): Promise<Response> {
   const { path } = await params;
-  return isProtectedResourcePath(path)
-    ? noStoreJson(protectedResourceMetadata(appOrigin(request)))
-    : noStoreJson(
+  const asked = (path ?? []).join('/');
+  return asked === '' || asked === 'mcp'
+    ? Response.json(
         {
-          error: 'not_found',
-          error_description: 'No protected resource at this path.',
+          resource: MCP_RESOURCE,
+          authorization_servers: [`${SITE_URL}/api/auth`],
+          scopes_supported: [SCOPE_READ, SCOPE_WRITE],
+          bearer_methods_supported: ['header'],
+          resource_name: SITE_NAME,
         },
-        404,
-      );
+        { headers: { ...CORS, 'Cache-Control': 'no-store' } },
+      )
+    : Response.json({ error: 'not_found' }, { status: 404, headers: CORS });
 }
 
-/** `OPTIONS /.well-known/oauth-protected-resource[/mcp]`: the CORS preflight. Answers 204. */
-export function OPTIONS() {
-  return preflight();
-}
+export const OPTIONS = (): Response =>
+  new Response(null, { status: 204, headers: CORS });

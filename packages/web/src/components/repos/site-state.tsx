@@ -2,7 +2,7 @@ import { Badge } from '@/components/ui-app/badge';
 import { Dot } from '@/components/ui-app/status-dot';
 import type { ReactElement } from 'react';
 import type { Tone } from '@/components/ui-app/tone';
-import type { SiteState } from '@/domain/db/live';
+import type { SiteState } from '@/domain/live';
 
 /** The words and colours for each state of a site. */
 export const STATES: Readonly<

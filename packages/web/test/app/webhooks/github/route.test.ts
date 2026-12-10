@@ -1,41 +1,29 @@
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  jest,
-} from '@jest/globals';
-
+import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 import { eq } from 'drizzle-orm';
+import { services } from '@/domain/services';
+import { createDatabase } from '@/domain/db';
+import { pendingScans } from '@/domain/db/schema';
 
 import { POST } from '@/app/webhooks/github/route';
-import { createDatabase } from '@/domain/db/client';
-import {
-  disableRepo,
-  disableRepoByFile,
-  enableRepo,
-} from '@/domain/db/disabled';
-import { addDomain } from '@/domain/db/domains';
-import { pendingScans } from '@/domain/db/schema';
-import { issueOf, saveIssue } from '@/domain/db/suite';
-import {
-  listInstallations,
-  listRepos,
-  saveInstallation,
-} from '@/domain/db/github';
-import { APP_MIGRATIONS } from '../../../lib/core/db/migrations';
+
+import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
 import {
   installCloudflareContext,
   settleBackground,
   sqliteD1,
-} from '../../../lib/core/db/sqlite-d1';
+} from '../../../helpers/db/sqlite-d1';
 import {
   DEPLOYED_APP,
   GITHUB_ENV,
-  fakeGitHub,
+  FakeGitHub,
   signed,
 } from '../../../domain/github/github-test-kit';
+import { captureLogs } from '../../../helpers/logs';
+import { graphOf } from '../../../helpers/graph';
+
+captureLogs();
+
+const github = new FakeGitHub();
 
 let restore: () => void;
 let made: ReturnType<typeof sqliteD1>;
@@ -58,14 +46,16 @@ beforeEach(async () => {
   restore = installCloudflareContext(made.d1, {
     ...GITHUB_ENV,
     SCAN_QUEUE: queue,
+    fetcher: github.fetcher,
   });
-  await saveInstallation(createDatabase(made.d1), 7, 5, 'acme');
+  await graphOf(createDatabase(made.d1)).github.links.saveInstallation(
+    7,
+    5,
+    'acme',
+  );
 });
 
-afterEach(() => {
-  restore();
-  jest.restoreAllMocks();
-});
+afterEach(() => restore());
 
 /** A delivery of `event` with this payload, signed unless `signature` says otherwise. */
 const deliver = async (
@@ -127,23 +117,27 @@ describe('POST /webhooks/github', () => {
       installation: { id: 5 },
     });
     expect(res.status).toBe(202);
-    expect(await listInstallations(createDatabase(made.d1), 7)).toEqual([]);
+    expect(
+      await graphOf(createDatabase(made.d1)).github.links.listInstallations(7),
+    ).toEqual([]);
   });
 
   it('reads the installation again when its repositories change', async () => {
-    fakeGitHub(DEPLOYED_APP);
+    github.answers(DEPLOYED_APP);
     const res = await deliver('installation_repositories', {
       action: 'added',
       installation: { id: 5 },
     });
     expect(res.status).toBe(202);
     await settleBackground();
-    const repos = await listRepos(createDatabase(made.d1), 7);
+    const repos = await graphOf(createDatabase(made.d1)).github.links.listRepos(
+      7,
+    );
     expect(repos.map((r) => r.full_name)).toEqual(['acme/site']);
   });
 
   it('reads the installation again when a repository is deleted, archived, renamed or moved, and not when it is created', async () => {
-    const requested = fakeGitHub(DEPLOYED_APP);
+    const requested = github.answers(DEPLOYED_APP);
     await deliver('repository', {
       action: 'created',
       installation: { id: 5 },
@@ -159,7 +153,7 @@ describe('POST /webhooks/github', () => {
   });
 
   it('reads the installation again when a push changes a Wrangler file, and not otherwise', async () => {
-    const requested = fakeGitHub(DEPLOYED_APP);
+    const requested = github.answers(DEPLOYED_APP);
     await deliver('push', {
       installation: { id: 5 },
       commits: [{ modified: ['src/a.ts'] }],
@@ -175,7 +169,7 @@ describe('POST /webhooks/github', () => {
   });
 
   it('ignores an installation nobody has linked', async () => {
-    const requested = fakeGitHub(DEPLOYED_APP);
+    const requested = github.answers(DEPLOYED_APP);
     await deliver('installation_repositories', { installation: { id: 999 } });
     await settleBackground();
     expect(requested).toEqual([]);
@@ -204,11 +198,15 @@ describe('POST /webhooks/github, deployment_status', () => {
     });
 
     beforeEach(async () => {
-      await addDomain(createDatabase(made.d1), 7, 'site.test', 'acme/site');
+      await graphOf(createDatabase(made.d1)).domains.repository.addDomain(
+        7,
+        'site.test',
+        'acme/site',
+      );
     });
 
     it('leaves a job for the live site after a successful deployment, and does not wait for the scan', async () => {
-      const requested = fakeGitHub({});
+      const requested = github.answers({});
       const res = await deliver('deployment_status', deployment());
       expect(res.status).toBe(202);
       expect(jobs).toEqual([
@@ -258,7 +256,7 @@ describe('POST /webhooks/github, deployment_status', () => {
 
     it('drops the delivery of a repository whose checks are off, and takes it again once they are on', async () => {
       const db = createDatabase(made.d1);
-      await disableRepo(db, 7, 'acme/site');
+      await services(db).github.disabled.disableRepo(7, 'acme/site');
       const res = await deliver(
         'deployment_status',
         deployment(),
@@ -267,13 +265,15 @@ describe('POST /webhooks/github, deployment_status', () => {
       );
       expect(res.status).toBe(202);
       expect(jobs).toEqual([]);
-      await enableRepo(db, 'acme/site');
+      await services(db).github.disabled.enableRepo('acme/site');
       await deliver('deployment_status', deployment(), undefined, 'off-1');
       expect(jobs).toHaveLength(1);
     });
 
     it('drops a deployment of a repository whose file turns checks off', async () => {
-      await disableRepoByFile(createDatabase(made.d1), 'acme/site');
+      await services(createDatabase(made.d1)).github.disabled.disableRepoByFile(
+        'acme/site',
+      );
       await deliver('deployment_status', deployment());
       expect(jobs).toEqual([]);
     });
@@ -312,7 +312,6 @@ describe('POST /webhooks/github, deployment_status', () => {
     it('still answers 202 when the scanner is not there to take the job', async () => {
       restore();
       restore = installCloudflareContext(made.d1, GITHUB_ENV);
-      jest.spyOn(console, 'error').mockImplementation(() => undefined);
       const response = await deliver('deployment_status', deployment());
       expect(response.status).toBe(202);
     });
@@ -324,7 +323,7 @@ describe('POST /webhooks/github, installation and configuration push', () => {
     it.each(['new_permissions_accepted', 'unsuspend', 'created'])(
       'reads the installation again after %s',
       async (action) => {
-        const requested = fakeGitHub(DEPLOYED_APP);
+        const requested = github.answers(DEPLOYED_APP);
         const response = await deliver('installation', {
           action,
           installation: { id: 5 },
@@ -338,7 +337,7 @@ describe('POST /webhooks/github, installation and configuration push', () => {
     it.each(['suspend', 'something_new'])(
       'leaves it alone after %s',
       async (action) => {
-        const requested = fakeGitHub(DEPLOYED_APP);
+        const requested = github.answers(DEPLOYED_APP);
         await deliver('installation', { action, installation: { id: 5 } });
         await settleBackground();
         expect(requested).toEqual([]);
@@ -346,7 +345,7 @@ describe('POST /webhooks/github, installation and configuration push', () => {
     );
 
     it('reads it again when repositories are removed as well as added', async () => {
-      const requested = fakeGitHub(DEPLOYED_APP);
+      const requested = github.answers(DEPLOYED_APP);
       await deliver('installation_repositories', {
         action: 'removed',
         installation: { id: 5 },
@@ -370,7 +369,11 @@ describe('POST /webhooks/github, installation and configuration push', () => {
     });
 
     beforeEach(async () => {
-      await addDomain(createDatabase(made.d1), 7, 'site.test', 'acme/site');
+      await graphOf(createDatabase(made.d1)).domains.repository.addDomain(
+        7,
+        'site.test',
+        'acme/site',
+      );
     });
 
     it.each(['plumbline.yaml', 'plumbline.yml', 'plumbline.json'])(
@@ -403,13 +406,18 @@ describe('POST /webhooks/github, installation and configuration push', () => {
     });
 
     it('leaves nothing for a repository whose checks are off', async () => {
-      await disableRepo(createDatabase(made.d1), 7, 'acme/site');
+      await services(createDatabase(made.d1)).github.disabled.disableRepo(
+        7,
+        'acme/site',
+      );
       await deliver('push', push());
       expect(jobs).toEqual([]);
     });
 
     it('still leaves a job for a repository whose file turns checks off, to see whether the flag changed', async () => {
-      await disableRepoByFile(createDatabase(made.d1), 'acme/site');
+      await services(createDatabase(made.d1)).github.disabled.disableRepoByFile(
+        'acme/site',
+      );
       await deliver('push', push());
       expect(jobs).toHaveLength(1);
     });
@@ -445,7 +453,7 @@ describe('POST /webhooks/github, issues', () => {
     let asked: string[];
 
     beforeEach(async () => {
-      asked = fakeGitHub({
+      asked = github.answers({
         'https://api.github.com/app/installations/5/access_tokens': () =>
           Response.json({ token: 'ghs_1' }),
         'https://api.github.com/repos/acme/site/issues/12/comments': () =>
@@ -453,8 +461,7 @@ describe('POST /webhooks/github, issues', () => {
         'https://api.github.com/repos/acme/site/issues/12': () =>
           Response.json({ id: 12, number: 12, state: 'open' }),
       });
-      await saveIssue(
-        createDatabase(made.d1),
+      await services(createDatabase(made.d1)).suite.state.saveIssue(
         'acme/site',
         'site.test',
         'seo-viewport',
@@ -463,8 +470,7 @@ describe('POST /webhooks/github, issues', () => {
     });
 
     const stored = async () =>
-      issueOf(
-        createDatabase(made.d1),
+      services(createDatabase(made.d1)).suite.state.issueOf(
         'acme/site',
         'site.test',
         'seo-viewport',
@@ -486,8 +492,7 @@ describe('POST /webhooks/github, issues', () => {
     });
 
     it('notes an issue a person reopened', async () => {
-      await saveIssue(
-        createDatabase(made.d1),
+      await services(createDatabase(made.d1)).suite.state.saveIssue(
         'acme/site',
         'site.test',
         'seo-viewport',

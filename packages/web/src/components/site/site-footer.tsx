@@ -1,7 +1,7 @@
 import { BrandMark } from '@/components/site/logo';
 import { Container } from '@/components/ui/layout';
-import { BRAND_NAME } from '@/app/_brand';
-import { SITE_URL, SOURCE_URL } from '@/utils/site';
+import { BRAND_NAME } from '@/domain/brand';
+import { SITE_URL, SOURCE_URL } from '@/domain/site';
 import type { ReactElement } from 'react';
 
 /** A link in the footer. */

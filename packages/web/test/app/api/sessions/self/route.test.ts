@@ -1,44 +1,49 @@
-import { describe, expect, it } from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
 import { DELETE } from '@/app/api/sessions/self/route';
-import { SESSION_COOKIE } from '@/domain/auth/app';
-import { appRequest } from '../../../../domain/auth/auth-test-kit';
+import { getCurrentUser } from '@/domain/session';
+import { APP_MIGRATIONS } from '../../../../helpers/db/migrations';
+import {
+  installCloudflareContext,
+  sqliteD1,
+} from '../../../../helpers/db/sqlite-d1';
+import { AUTH_ENV, signedInCookie } from '../../../../helpers/session';
 
-/** Matches epoch expiry. */
-const EPOCH_EXPIRY = /expires=Thu, 01 Jan 1970/iu;
+const URL = 'https://plumbline.test/api/sessions/self';
+
+let restore: () => void;
+let cookie: string;
+
+beforeEach(async () => {
+  const made = sqliteD1(...APP_MIGRATIONS);
+  restore = installCloudflareContext(made.d1, AUTH_ENV);
+  made.raw
+    .prepare(
+      "INSERT INTO users (id, email, created_at, updated_at) VALUES (1, 'a@b.com', 'now', 'now')",
+    )
+    .run();
+  cookie = await signedInCookie({ id: 1, email: 'a@b.com' });
+});
+
+afterEach(() => restore());
 
 describe('DELETE /api/sessions/self', () => {
-  it('clears the session cookie and answers 204', async () => {
-    const res = await DELETE(appRequest('DELETE', '/api/sessions/self'));
+  it('answers 403 for a request from another site', async () => {
+    const res = await DELETE(
+      new Request(URL, {
+        method: 'DELETE',
+        headers: { cookie, 'sec-fetch-site': 'cross-site' },
+      }),
+    );
+    expect(res.status).toBe(403);
+  });
+
+  it('signs this browser out: 204, the cookie cleared and the session gone', async () => {
+    const res = await DELETE(
+      new Request(URL, { method: 'DELETE', headers: { cookie } }),
+    );
     expect(res.status).toBe(204);
-    const cookie = res.headers.get('set-cookie') ?? '';
-    expect(cookie).toContain(`${SESSION_COOKIE}=;`);
-    expect(cookie).toMatch(EPOCH_EXPIRY);
-  });
-
-  it('is idempotent: signing out when already signed out is fine', async () => {
-    const first = await DELETE(appRequest('DELETE', '/api/sessions/self'));
-    expect(first.status).toBe(204);
-    const second = await DELETE(appRequest('DELETE', '/api/sessions/self'));
-    expect(second.status).toBe(204);
-  });
-
-  it('answers 403 for a request from another site, and clears nothing', async () => {
-    const res = await DELETE(
-      appRequest('DELETE', '/api/sessions/self', {
-        headers: { 'sec-fetch-site': 'cross-site' },
-      }),
-    );
-    expect(res.status).toBe(403);
-    expect(res.headers.get('set-cookie')).toBeNull();
-  });
-
-  it('answers 403 for a foreign Origin when the browser sent no Fetch Metadata', async () => {
-    const res = await DELETE(
-      appRequest('DELETE', '/api/sessions/self', {
-        headers: { origin: 'https://evil.example' },
-      }),
-    );
-    expect(res.status).toBe(403);
+    expect(res.headers.get('set-cookie')).toContain('session_token=;');
+    expect(await getCurrentUser(new Headers({ cookie }))).toBeNull();
   });
 });

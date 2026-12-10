@@ -1,5 +1,5 @@
 import { Container, Eyebrow } from '@/components/ui/layout';
-import { SITE_URL, SOURCE_URL } from '@/utils/site';
+import { SITE_URL, SOURCE_URL } from '@/domain/site';
 import type { ReactElement, ReactNode } from 'react';
 
 /** The command that installs the plumbline skill into a coding agent. */

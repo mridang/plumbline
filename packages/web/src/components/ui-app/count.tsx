@@ -1,5 +1,5 @@
 import { cn } from '@/components/ui/cn';
-import { formatCompact, formatCount } from '@/lib/intl';
+import { intl } from '@/utils/intl';
 import type { ReactElement } from 'react';
 
 /**
@@ -20,11 +20,11 @@ export function Count({
     <span className={cn('tabular-nums', cssClasses)}>
       {compact ? (
         <>
-          <span aria-hidden="true">{formatCompact(value)}</span>
-          <span className="sr-only">{formatCount(value)}</span>
+          <span aria-hidden="true">{intl.formatCompact(value)}</span>
+          <span className="sr-only">{intl.formatCount(value)}</span>
         </>
       ) : (
-        formatCount(value)
+        intl.formatCount(value)
       )}
     </span>
   );

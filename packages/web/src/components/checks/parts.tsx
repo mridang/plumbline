@@ -3,7 +3,7 @@ import { Badge } from '@/components/ui-app/badge';
 import type { ReactElement, ReactNode } from 'react';
 
 import type { Tone } from '@/components/ui-app/tone';
-import type { Tier } from '@/domain/checks/catalogue';
+import type { Tier } from '@/domain/checks';
 
 /** The tone each tier is drawn in. */
 const TIER_TONE: Readonly<Record<Tier, Tone>> = {

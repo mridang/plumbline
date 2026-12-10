@@ -16,19 +16,16 @@ import {
   CONTROL_INFO,
   TAGS,
   findCheck,
-} from '@/domain/checks/catalogue';
-import {
   OVERVIEW_PATH,
   areaPath,
   byArea,
   filterRules,
   rulesOfTag,
   tagPath,
-} from '@/domain/checks/browse';
-import { STOCK_HINTS } from '@/domain/checks/stock';
-import { countOf, formatCount } from '@/lib/intl';
-import type { View } from '@/domain/checks/browse';
-import type { StockStatus } from '@/domain/checks/stock';
+  STOCK_HINTS,
+} from '@/domain/checks';
+import { intl } from '@/utils/intl';
+import type { View, StockStatus } from '@/domain/checks';
 import type { Tone } from '@/components/ui-app/tone';
 import type { ReactElement } from 'react';
 
@@ -134,9 +131,9 @@ export function WebhintView(): ReactElement {
       <Kicker>Reference</Kicker>
       <PageTitle>Webhint stock hints</PageTitle>
       <Lead>
-        The {formatCount(STOCK_HINTS.length)} hints webhint ships, and whether a
-        Plumbline rule covers each. Kept here so moving away from webhint later
-        means filling these gaps.
+        The {intl.formatCount(STOCK_HINTS.length)} hints webhint ships, and
+        whether a Plumbline rule covers each. Kept here so moving away from
+        webhint later means filling these gaps.
       </Lead>
       <div className="mt-5 flex flex-wrap gap-2">
         <Badge tone="good">{count('covered')} covered</Badge>
@@ -206,7 +203,7 @@ export function WebhintView(): ReactElement {
         </table>
       </div>
       <p className="mt-6 text-sm text-subtle">
-        {countOf(STOCK_HINTS.length, 'hint')} ·{' '}
+        {intl.countOf(STOCK_HINTS.length, 'hint')} ·{' '}
         <Link className="text-accent hover:underline" href={OVERVIEW_PATH}>
           Back to the rules
         </Link>

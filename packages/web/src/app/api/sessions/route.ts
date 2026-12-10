@@ -1,33 +1,24 @@
 /**
- * All of the caller's sessions at once.
+ * @packageDocumentation
  *
- *   DELETE /api/sessions → 204.
- *
- * "Sign out everywhere": a session cookie is a signed token with no server-side
- * record, so it cannot be deleted one by one. Instead the account moves to the
- * next session epoch, and every cookie issued under the old one (this browser's
- * included) stops being accepted.
+ * `DELETE /api/sessions`: sign the person out everywhere, ending every session
+ * they have on every device. Answers 204.
  */
 
 import { NextResponse } from 'next/server';
+import { services } from '@/domain/services';
 
-import { SESSION_COOKIE } from '@/domain/auth/app';
-import { requireSignedIn } from '@/lib/core/auth';
-import { bumpSessionEpoch } from '@/domain/auth/store';
-
-/**
- * `DELETE /api/sessions`: end every session of the signed-in person, on every
- * device, and clear this browser's cookie. Answers 204, 401 when nobody is
- * signed in (or the session had already been ended), or 403 for a request from
- * another site.
- */
 export async function DELETE(request: Request): Promise<NextResponse> {
-  const caller = await requireSignedIn(request);
+  const caller = await services().auth.requireSignedIn(request);
   if (!caller.ok) {
     return caller.response;
   }
-  await bumpSessionEpoch(caller.user.id);
-  const response = new NextResponse(null, { status: 204 });
-  response.cookies.delete(SESSION_COOKIE);
-  return response;
+  const ended = await services().auth.instance.api.revokeSessions({
+    headers: request.headers,
+    asResponse: true,
+  });
+  return new NextResponse(null, {
+    status: 204,
+    headers: services().auth.cookiesOf(ended),
+  });
 }

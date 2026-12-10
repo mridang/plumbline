@@ -1,0 +1,24 @@
+/**
+ * @packageDocumentation
+ *
+ * The live dashboard: the service that stores and announces what a check
+ * found. The Durable Object hub is exported by `worker-extras.ts`, not here, so
+ * that nothing built for the pages imports `cloudflare:workers`.
+ */
+
+export { LiveService } from './service';
+export type { Live } from './service';
+export type { HubNamespace } from './hub/broadcaster';
+export { HubEventStreams } from './hub/opener';
+export { SseResume } from './hub/resume';
+export { browserEnvironment, keepStreamWhileVisible } from './connection';
+export { applyEvent, parseEvent } from './events';
+export { stateOf } from './repositories/events';
+export { ACCESS_TTL_MS, cutoffOf } from './repositories/access';
+export type {
+  Counts,
+  RepoStatus,
+  SiteState,
+  SiteStatus,
+} from './repositories/events';
+export type { AccessRepository } from './repositories/access';

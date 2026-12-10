@@ -3,7 +3,7 @@
 import { BarePage, MessagePage } from '@/components/site/bare-page';
 import { Button, ButtonLink } from '@/components/ui/button';
 
-import { ERROR_REASSURANCE } from '@/app/_brand';
+import { ERROR_REASSURANCE } from '@/domain/brand';
 import type { ReactElement } from 'react';
 
 /**

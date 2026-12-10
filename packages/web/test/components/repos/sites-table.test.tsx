@@ -3,7 +3,7 @@ import { describe, expect, it } from '@jest/globals';
 import { DEFAULT_SORT, rowsOf } from '@/components/repos/site-rows';
 import { SitesTable } from '@/components/repos/sites-table';
 import { htmlAt } from '../render';
-import type { RepoStatus } from '@/domain/db/live';
+import type { RepoStatus } from '@/domain/live';
 
 /** The clock the page was made with: a day after the first deployment. */
 const NOW = Date.parse('2026-01-02T00:00:00.000Z');

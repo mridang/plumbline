@@ -7,8 +7,8 @@ import { Badge } from '@/components/ui-app/badge';
 import { StatusBadge } from '@/components/repos/site-state';
 import { LinkButton } from '@/components/ui-app/link-button';
 import { PageHeading } from '@/components/ui-app/page-heading';
-import { countOf } from '@/lib/intl';
-import type { SiteState } from '@/domain/db/live';
+import { intl } from '@/utils/intl';
+import type { SiteState } from '@/domain/live';
 import type { ChecksControl } from '@/components/repos/checks-control';
 import type { ReactElement } from 'react';
 
@@ -51,7 +51,7 @@ export function RepoHeader({
           ) : (
             <StatusBadge state={state} size="md" />
           )}
-          <span>{countOf(siteCount, 'site')}</span>
+          <span>{intl.countOf(siteCount, 'site')}</span>
         </span>
       }
       actions={

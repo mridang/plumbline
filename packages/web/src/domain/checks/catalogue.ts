@@ -165,6 +165,7 @@ export interface Profile extends SetInfo {
 }
 
 /** The top-level and per-section sets; their checks follow from tiers and sections. */
+
 // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the JSON module types its fields as plain strings and numbers, and the catalogue build writes exactly the SetInfo shape
 export const SET_INFOS: readonly SetInfo[] = setDefs as readonly SetInfo[];
 
@@ -178,6 +179,7 @@ export const OPT_IN_NOTE: string = optInNote;
 export const DISPLAY_GROUPS: readonly DisplayGroup[] = displayGroups;
 
 /** The hand-listed sets. */
+
 // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the JSON module types its fields as plain strings, and the catalogue build writes exactly the Profile shape
 export const PROFILES: readonly Profile[] = profiles as readonly Profile[];
 
@@ -188,6 +190,7 @@ export const TAGS: readonly string[] = tags;
 export const SECTIONS: readonly Section[] = sections;
 
 /** Every check, sorted by id. */
+
 // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the JSON module types the tiers, targets and controls as plain strings, and the catalogue build writes only the values of those unions
 export const CHECKS = checks as readonly Check[];
 

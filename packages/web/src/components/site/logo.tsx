@@ -1,4 +1,4 @@
-import { BRAND_NAME } from '@/app/_brand';
+import { BRAND_NAME } from '@/domain/brand';
 import { cn } from '@/components/ui/cn';
 import type { ReactElement } from 'react';
 

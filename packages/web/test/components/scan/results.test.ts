@@ -10,8 +10,8 @@ import {
   sectionsOf,
   setAll,
 } from '@/components/scan/results';
-import type { IssueRef } from '@/domain/db/issue-history';
-import type { HintOutcome } from '@/domain/scan/outcome';
+import type { IssueRef } from '@/domain/suite';
+import type { HintOutcome } from '@/domain/scans';
 
 /** A hint with the given id, outcome and section. */
 function hint(

@@ -1,22 +1,18 @@
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  jest,
-} from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
+import { services } from '@/domain/services';
+import { createDatabase } from '@/domain/db';
 
-import { createDatabase } from '@/domain/db/client';
-import { addDomain } from '@/domain/db/domains';
-import { disableRepo } from '@/domain/db/disabled';
-import { APP_MIGRATIONS } from '../../../lib/core/db/migrations';
+import { redirectedTo } from '../../../helpers/redirect';
+import { AUTH_ENV, pageSession, signUp } from '../../../helpers/session';
+
+import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
 import {
   installCloudflareContext,
   sqliteD1,
-} from '../../../lib/core/db/sqlite-d1';
+} from '../../../helpers/db/sqlite-d1';
 import { htmlAt } from '../../../components/render';
-import type { Database } from '@/domain/db/client';
+import { graphOf } from '../../../helpers/graph';
+import type { Database } from '@/domain/db';
 import type { ReactElement } from 'react';
 
 /** Matches dashboard current link. */
@@ -26,48 +22,34 @@ const DASHBOARD_CURRENT_LINK = /aria-current="true"[^>]*href="\/dashboard"/u;
 const CARDS_VIEW_CURRENT_LINK =
   /aria-current="true"[^>]*href="\/dashboard\?view=cards"/u;
 
-/** What the page asked Next to redirect to; `redirect` throws, as the real one does. */
-class RedirectedError extends Error {
-  override name = 'RedirectedError';
-  constructor(readonly to: string) {
-    super(`redirected to ${to}`);
-  }
-}
-
-/** The signed-in user, or null for nobody. */
-interface UserState {
-  user: { id: number } | null;
-}
-
-/** The signed-in user, or null for nobody. */
-const state: UserState = { user: null };
-
-// eslint-disable-next-line tslop/no-module-mocking -- next/navigation is imported directly by the code under test, which has no injection point; ESM needs the module replaced before the import
-jest.unstable_mockModule('next/navigation', () => ({
-  redirect: (to: string) => {
-    throw new RedirectedError(to);
-  },
-  useRouter: () => ({ push: () => undefined, refresh: () => undefined }),
-  usePathname: () => '/',
-}));
-// eslint-disable-next-line tslop/no-module-mocking -- @/lib/core/auth/current-user is imported directly by the code under test, which has no injection point; ESM needs the module replaced before the import
-jest.unstable_mockModule('@/lib/core/auth/current-user', () => ({
-  getCurrentUser: async () => state.user,
-}));
-
 const { default: DashboardPage, metadata } =
   await import('@/app/(site)/dashboard/page');
 
 let db: Database;
 let restore: () => void;
+let raw: ReturnType<typeof sqliteD1>['raw'];
+/** The Cookie header of the signed-in caller, or null for nobody. */
+let cookie: string | null;
 
 beforeEach(async () => {
-  state.user = { id: 1 };
-  const { d1 } = sqliteD1(...APP_MIGRATIONS);
-  db = createDatabase(d1);
-  restore = installCloudflareContext(d1);
-  await addDomain(db, 1, 'site.example.com', 'acme/site');
-  await addDomain(db, 1, 'lib.example.com', 'acme/lib');
+  const made = sqliteD1(...APP_MIGRATIONS);
+  raw = made.raw;
+  db = createDatabase(made.d1);
+  restore = installCloudflareContext(made.d1, {
+    ...AUTH_ENV,
+    ...pageSession(() => cookie),
+  });
+  cookie = await signUp(raw, 1);
+  await graphOf(db).domains.repository.addDomain(
+    1,
+    'site.example.com',
+    'acme/site',
+  );
+  await graphOf(db).domains.repository.addDomain(
+    1,
+    'lib.example.com',
+    'acme/lib',
+  );
 });
 
 afterEach(() => restore());
@@ -99,11 +81,9 @@ describe('DashboardPage', () => {
   });
 
   it('sends someone not signed in to sign in and back here', async () => {
-    state.user = null;
+    cookie = null;
     await expect(render()).rejects.toEqual(
-      new RedirectedError(
-        `/auth/login?returnTo=${encodeURIComponent('/dashboard')}`,
-      ),
+      redirectedTo(`/auth/login?returnTo=${encodeURIComponent('/dashboard')}`),
     );
   });
 
@@ -165,7 +145,7 @@ describe('DashboardPage', () => {
   });
 
   it('hides a repository whose checks are off until ?paused=1 asks for it', async () => {
-    await disableRepo(db, 1, 'acme/lib');
+    await services(db).github.disabled.disableRepo(1, 'acme/lib');
     expect(await page()).not.toContain('lib.example.com');
     const out = await page(undefined, { paused: '1' });
     expect(out).toContain('lib.example.com');

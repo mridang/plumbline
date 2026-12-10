@@ -1,4 +1,4 @@
-import { describe, expect, it, jest } from '@jest/globals';
+import { describe, expect, it } from '@jest/globals';
 
 import {
   backdropClickHandler,
@@ -14,6 +14,7 @@ import {
   DialogTitle,
   DialogTrigger,
 } from '@/components/ui/dialog';
+import { recorder } from '../../helpers/recorder';
 import { html } from '../render';
 
 /** Captures the aria-describedby id. */
@@ -141,22 +142,26 @@ describe('hasDescription', () => {
 
 /** A stand-in for the dialog element: records what it was asked to do. */
 function fakeDialog(open: boolean) {
-  return { open, showModal: jest.fn(), close: jest.fn() };
+  return {
+    open,
+    showModal: recorder(() => undefined),
+    close: recorder(() => undefined),
+  };
 }
 
 describe('syncModal', () => {
   it('shows a closed dialog modally when it should be open', () => {
     const dialog = fakeDialog(false);
     syncModal(dialog, true);
-    expect(dialog.showModal).toHaveBeenCalledWith();
-    expect(dialog.close).not.toHaveBeenCalled();
+    expect(dialog.showModal.calls).toEqual([[]]);
+    expect(dialog.close.calls).toEqual([]);
   });
 
   it('closes an open dialog when it should be closed', () => {
     const dialog = fakeDialog(true);
     syncModal(dialog, false);
-    expect(dialog.close).toHaveBeenCalledWith();
-    expect(dialog.showModal).not.toHaveBeenCalled();
+    expect(dialog.close.calls).toEqual([[]]);
+    expect(dialog.showModal.calls).toEqual([]);
   });
 
   it('does nothing when it already is what it should be (showModal would throw)', () => {
@@ -164,8 +169,8 @@ describe('syncModal', () => {
     syncModal(shown, true);
     const hidden = fakeDialog(false);
     syncModal(hidden, false);
-    expect(shown.showModal).not.toHaveBeenCalled();
-    expect(hidden.close).not.toHaveBeenCalled();
+    expect(shown.showModal.calls).toEqual([]);
+    expect(hidden.close.calls).toEqual([]);
     expect([shown.open, hidden.open]).toEqual([true, false]);
   });
 });
@@ -174,33 +179,33 @@ describe('backdropClickHandler', () => {
   const dialog = new EventTarget();
 
   it('closes the dialog for a click on the dialog itself, which is its backdrop', () => {
-    const close = jest.fn();
+    const close = recorder(() => undefined);
     backdropClickHandler(dialog, close)({ target: dialog });
-    expect(close).toHaveBeenCalledWith();
+    expect(close.calls).toEqual([[]]);
   });
 
   it('ignores a click on something inside the dialog', () => {
-    const close = jest.fn();
+    const close = recorder(() => undefined);
     backdropClickHandler(dialog, close)({ target: new EventTarget() });
-    expect(close.mock.calls).toEqual([]);
+    expect(close.calls).toEqual([]);
   });
 });
 
 describe('cancelHandler', () => {
   it('takes Escape over from the browser and closes through the dialog’s own state', () => {
-    const close = jest.fn();
-    const preventDefault = jest.fn();
+    const close = recorder(() => undefined);
+    const preventDefault = recorder(() => undefined);
     cancelHandler(true, close)({ preventDefault });
-    expect(preventDefault).toHaveBeenCalledWith();
-    expect(close).toHaveBeenCalledWith();
+    expect(preventDefault.calls).toEqual([[]]);
+    expect(close.calls).toEqual([[]]);
   });
 
   it('refuses to close a dialog that is busy, but still stops the browser doing it', () => {
-    const close = jest.fn();
-    const preventDefault = jest.fn();
+    const close = recorder(() => undefined);
+    const preventDefault = recorder(() => undefined);
     cancelHandler(false, close)({ preventDefault });
-    expect(preventDefault).toHaveBeenCalledWith();
-    expect(close.mock.calls).toEqual([]);
+    expect(preventDefault.calls).toEqual([[]]);
+    expect(close.calls).toEqual([]);
   });
 });
 
@@ -217,6 +222,7 @@ describe('closedBy', () => {
 describe('supportsLightDismiss', () => {
   it('is true for a dialog whose browser knows closedBy', () => {
     const prototype = { closedBy: 'closerequest' };
+
     // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- JSON.parse returns any, and the test reads the parsed text as the shape its fixture wrote
     expect(supportsLightDismiss(Object.create(prototype) as object)).toBe(true);
   });

@@ -16,7 +16,7 @@ import {
 } from '@/components/repos/site-filter';
 import { clusterRows, rowsOf, sortRows } from '@/components/repos/site-rows';
 import type { Filter } from '@/components/repos/site-filter';
-import type { RepoStatus, SiteState } from '@/domain/db/live';
+import type { RepoStatus, SiteState } from '@/domain/live';
 
 const site = (host: string, state: SiteState) => ({
   id: host,

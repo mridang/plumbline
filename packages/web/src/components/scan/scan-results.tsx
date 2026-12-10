@@ -3,7 +3,7 @@
 import { useState } from 'react';
 import { SegmentedControl } from '@/components/ui-app/segmented-control';
 import { Stat } from '@/components/ui-app/stat';
-import { countOf, formatElapsed, formatTimestamp } from '@/lib/intl';
+import { intl } from '@/utils/intl';
 import { FixPromptBox } from './fix-prompt-box';
 import { HintRow } from './hint-row';
 import {
@@ -15,13 +15,12 @@ import {
   STATUS_LABELS,
   STATUS_ORDER,
 } from './results';
+import type { Filter, OpenOverrides, Status } from './results';
 import type { ReactElement, ReactNode } from 'react';
 
 import type { Tone } from '@/components/ui-app/tone';
-import type { IssueRef } from '@/domain/db/issue-history';
-import type { HintOutcome } from '@/domain/scan/outcome';
-
-import type { Filter, OpenOverrides, Status } from './results';
+import type { IssueRef } from '@/domain/suite';
+import type { HintOutcome } from '@/domain/scans';
 
 /** A scan under way or done, or a saved one: where the page ended up, and what has run. */
 export interface Scan {
@@ -50,12 +49,12 @@ const COUNT_TONE: Readonly<Record<Status, Tone>> = {
 export function progressLine(scan: Readonly<Scan>): string {
   if (scan.savedAt !== undefined) {
     // Written out the same on the server and in the browser, whatever the time zone.
-    return `${countOf(scan.total, 'check')} · scanned ${formatTimestamp(scan.savedAt)} UTC`;
+    return `${intl.countOf(scan.total, 'check')} · scanned ${intl.formatTimestamp(scan.savedAt)} UTC`;
   }
   const status = scan.status === undefined ? '' : `HTTP ${scan.status} · `;
   return scan.finishedAt === undefined
-    ? `${status}${scan.hints.length} of ${countOf(scan.total, 'check')} done…`
-    : `${status}${countOf(scan.total, 'check')} in ${formatElapsed(scan.finishedAt - scan.startedAt)}`;
+    ? `${status}${scan.hints.length} of ${intl.countOf(scan.total, 'check')} done…`
+    : `${status}${intl.countOf(scan.total, 'check')} in ${intl.formatElapsed(scan.finishedAt - scan.startedAt)}`;
 }
 
 /** The issues of a scan with none, one object so the default is stable between renders. */

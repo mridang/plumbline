@@ -2,7 +2,7 @@ import { GithubIcon, GoogleIcon } from '@/components/icons';
 import { CenteredCard } from '@/components/site/centered-card';
 import { buttonClass } from '@/components/ui/button';
 import { Eyebrow, Heading } from '@/components/ui/layout';
-import { githubConfig } from '@/domain/github/service';
+import { services } from '@/domain/services';
 import type { ReactElement } from 'react';
 import type { Metadata } from 'next';
 
@@ -29,9 +29,22 @@ const SIGN_IN_FAILURES: ReadonlyMap<string, string> = new Map([
 export default async function LoginPage({
   searchParams,
 }: Readonly<{
-  searchParams: Promise<{ error?: string }>;
+  searchParams: Promise<
+    Readonly<Record<string, string | readonly string[] | undefined>>
+  >;
 }>): Promise<ReactElement> {
-  const { error } = await searchParams;
+  const query = await searchParams;
+  const error = typeof query['error'] === 'string' ? query['error'] : undefined;
+  // An assistant's connect request arrives with its signed query; it is handed
+  // to the sign-in so the connection carries on afterwards.
+  const oauth = new URLSearchParams(
+    typeof query['sig'] === 'string'
+      ? Object.entries(query).flatMap(([key, value]) =>
+          typeof value === 'string' ? [[key, value]] : [],
+        )
+      : [],
+  ).toString();
+  const suffix = oauth ? `?oauth_query=${encodeURIComponent(oauth)}` : '';
   return (
     <CenteredCard>
       <Eyebrow>Account</Eyebrow>
@@ -48,10 +61,10 @@ export default async function LoginPage({
           {SIGN_IN_FAILURES.get(error)}
         </p>
       ) : null}
-      {githubConfig() ? (
+      {services().github.config ? (
         <>
           <a
-            href="/auth/github"
+            href={`/auth/github${suffix}`}
             className={buttonClass({
               size: 'lg',
               // eslint-disable-next-line unicorn/no-keyword-prefix -- buttonClass option name
@@ -62,7 +75,7 @@ export default async function LoginPage({
             Sign in with GitHub
           </a>
           <a
-            href="/auth/login"
+            href={`/auth/login${suffix}`}
             className={buttonClass({
               size: 'lg',
               variant: 'outline',
@@ -80,7 +93,7 @@ export default async function LoginPage({
         </>
       ) : (
         <a
-          href="/auth/login"
+          href={`/auth/login${suffix}`}
           className={buttonClass({
             size: 'lg',
             // eslint-disable-next-line unicorn/no-keyword-prefix -- buttonClass option name

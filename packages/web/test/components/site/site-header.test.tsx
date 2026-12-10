@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import { SiteHeader } from '@/components/site/site-header';
 import { htmlAt } from '../render';
-import type { User } from '@/domain/db/users';
+import type { User } from '@/domain/auth';
 
 /** Matches a home link around the brand name. */
 const BRAND_HOME_LINK = /<a[^>]*href="\/"[^>]*>[^]*?Plumbline<\/a>/u;
@@ -22,11 +22,9 @@ const DASHBOARD_CURRENT_LINK = /aria-current="page"[^>]*>Dashboard</u;
 
 const ADA: User = {
   id: 1,
-  google_sub: 'g1',
   email: 'ada@example.com',
   name: 'Ada Lovelace',
   picture: null,
-  session_epoch: 0,
   created_at: '2026-01-01T00:00:00.000Z',
   updated_at: '2026-01-01T00:00:00.000Z',
 };

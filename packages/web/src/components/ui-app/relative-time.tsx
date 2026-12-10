@@ -1,7 +1,7 @@
 'use client';
 
 import { useSyncExternalStore } from 'react';
-import { formatTimestamp, relativeTime } from '@/lib/intl';
+import { intl } from '@/utils/intl';
 import type { ReactElement } from 'react';
 
 /** How often the words are worked out again, in milliseconds. */
@@ -68,10 +68,10 @@ export function RelativeTime({
   return (
     <time
       dateTime={at}
-      title={`${formatTimestamp(at)} UTC`}
+      title={`${intl.formatTimestamp(at)} UTC`}
       className={cssClasses}
     >
-      {relativeTime(at, new Date(current))}
+      {intl.relativeTime(at, new Date(current))}
     </time>
   );
 }

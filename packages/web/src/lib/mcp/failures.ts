@@ -27,7 +27,9 @@ export interface FailureExplainer {
 export class NoExplanations implements FailureExplainer {
   /**
    * Nothing is recognised.
+   *
    * @param _error - What was thrown, which is not looked at.
+   * @returns `undefined`, because this explains nothing
    */
   explain(_error: unknown): string | undefined {
     return undefined;

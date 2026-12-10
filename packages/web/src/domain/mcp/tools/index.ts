@@ -6,27 +6,27 @@
  */
 
 import { ToolRegistry } from '@/lib/mcp';
-import { ListChecksTool } from '@/domain/mcp/tools/list-checks';
-import { ListDomainsTool } from '@/domain/mcp/tools/list-domains';
-import { ListRepositoriesTool } from '@/domain/mcp/tools/list-repositories';
-import { GetDomainTool } from '@/domain/mcp/tools/get-domain';
-import { GetReportTool } from '@/domain/mcp/tools/get-report';
-import { ListReportsTool } from '@/domain/mcp/tools/list-reports';
-import { ScanDomainTool } from '@/domain/mcp/tools/scan-domain';
-import { RemoveDomainTool } from '@/domain/mcp/tools/remove-domain';
-import { ConfigureChecksTool } from '@/domain/mcp/tools/configure-checks';
+import { ListChecksTool } from './list-checks/tool';
+import { ListDomainsTool } from './list-domains/tool';
+import { ListRepositoriesTool } from './list-repositories/tool';
+import { GetDomainTool } from './get-domain/tool';
+import { GetReportTool } from './get-report/tool';
+import { ListReportsTool } from './list-reports/tool';
+import { ScanDomainTool } from './scan-domain/tool';
+import { RemoveDomainTool } from './remove-domain/tool';
+import { ConfigureChecksTool } from './configure-checks/tool';
 import type { NameOf } from '@/lib/mcp';
-import type { ToolContent, ToolContext } from '@/domain/mcp/tool-context';
+import type { ToolContent, ToolContext } from '../tool-context';
 
-export { ListChecksTool } from '@/domain/mcp/tools/list-checks';
-export { ListDomainsTool } from '@/domain/mcp/tools/list-domains';
-export { ListRepositoriesTool } from '@/domain/mcp/tools/list-repositories';
-export { GetDomainTool } from '@/domain/mcp/tools/get-domain';
-export { GetReportTool } from '@/domain/mcp/tools/get-report';
-export { ListReportsTool } from '@/domain/mcp/tools/list-reports';
-export { ScanDomainTool } from '@/domain/mcp/tools/scan-domain';
-export { RemoveDomainTool } from '@/domain/mcp/tools/remove-domain';
-export { ConfigureChecksTool } from '@/domain/mcp/tools/configure-checks';
+export { ListChecksTool } from './list-checks/tool';
+export { ListDomainsTool } from './list-domains/tool';
+export { ListRepositoriesTool } from './list-repositories/tool';
+export { GetDomainTool } from './get-domain/tool';
+export { GetReportTool } from './get-report/tool';
+export { ListReportsTool } from './list-reports/tool';
+export { ScanDomainTool } from './scan-domain/tool';
+export { RemoveDomainTool } from './remove-domain/tool';
+export { ConfigureChecksTool } from './configure-checks/tool';
 
 /**
  * Every tool, in the order the catalogue lists them. Declared `as const` so

@@ -3,7 +3,7 @@
  *
  * What every page says about itself, built the same way in every app: the
  * defaults the root layout sets, and one helper for a page's own metadata.
- * The values come from `_brand.ts`; nothing here is specific to one app.
+ * The values come from `src/domain/brand.ts`; nothing here is specific to one app.
  */
 
 import {
@@ -15,24 +15,21 @@ import {
   COLOR_SCHEME,
   INDEX_BY_DEFAULT,
   THEME_COLOR,
-} from '@/app/_brand';
+} from '@/domain/brand';
 import type { Metadata, Viewport } from 'next';
-
-/** The tab title of a page called `title`: its own name, then the app's. */
-function titleOf(title: string): string {
-  return `${title} · ${BRAND_NAME}`;
-}
 
 /**
  * What every page says about itself unless it says otherwise: the title (with
  * the template that adds the app's name to a page's own), the description, the
  * social cards and the home-screen look on iOS. The social images, the icons
- * and the manifest link are added by Next from the files in `src/app`. Pages
+ * are added by Next from the files in `src/app`; the manifest link is set below, because the Worker serves the manifest itself. Pages
  * override the parts they need to with {@link pageMetadata}.
  */
 export function siteMetadata(): Metadata {
   return {
     metadataBase: new URL(BRAND_URL),
+    // The Worker serves the manifest (see `WebShell`), so Next does not add this link.
+    manifest: '/manifest.webmanifest',
     title: { default: BRAND_TITLE, template: `%s · ${BRAND_NAME}` },
     description: BRAND_DESCRIPTION,
     robots: { index: INDEX_BY_DEFAULT, follow: INDEX_BY_DEFAULT },
@@ -107,7 +104,7 @@ export function pageMetadata({
   path,
   index = INDEX_BY_DEFAULT,
 }: PageDetails): Metadata {
-  const full = titleOf(title);
+  const full = `${title} · ${BRAND_NAME}`;
   return {
     title,
     description,

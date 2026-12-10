@@ -1,4 +1,4 @@
-import { describe, expect, it, jest } from '@jest/globals';
+import { describe, expect, it } from '@jest/globals';
 
 import {
   browserCapabilities,
@@ -10,12 +10,16 @@ import {
   pushSupport,
   sendTest,
 } from '@/components/notifications/push-client';
-import { subscriptionId } from '@/lib/push/subscription-id';
+import { SubscriptionIds } from '@/lib/push';
+import { recorder } from '../../helpers/recorder';
 import type {
   BrowserSubscription,
   PushCapabilities,
   PushHost,
 } from '@/components/notifications/push-client';
+
+/** Works out the id a subscription has in a path. */
+const ids = new SubscriptionIds();
 
 /** Matches the blocked notification message. */
 const BLOCKED_PATTERN = /blocked/u;
@@ -79,14 +83,14 @@ function browser(options: {
   existing?: boolean;
   responses?: Record<string, number>;
 }) {
-  const unsubscribe = jest.fn(async () => true);
+  const unsubscribe = recorder(async () => true);
   const subscription: BrowserSubscription = {
     endpoint: ENDPOINT,
     toJSON: () => ({ endpoint: ENDPOINT, keys: { p256dh: 'p', auth: 'a' } }),
     unsubscribe,
   };
-  const subscribe = jest.fn<(options: unknown) => Promise<BrowserSubscription>>(
-    async () => subscription,
+  const subscribe = recorder(
+    async (_options: unknown): Promise<BrowserSubscription> => subscription,
   );
   const calls: { url: string; method: string; body?: unknown }[] = [];
   const host: PushHost = {
@@ -114,10 +118,14 @@ describe('enablePush', () => {
   it('asks permission, subscribes with the server’s key and registers the subscription', async () => {
     const { host, subscribe, calls } = browser({});
     await enablePush(host);
-    expect(subscribe).toHaveBeenCalledWith({
-      userVisibleOnly: true,
-      applicationServerKey: new Uint8Array([1, 2, 3]),
-    });
+    expect(subscribe.calls).toEqual([
+      [
+        {
+          userVisibleOnly: true,
+          applicationServerKey: new Uint8Array([1, 2, 3]),
+        },
+      ],
+    ]);
     expect(calls.map((c) => `${c.method} ${c.url}`)).toEqual([
       'GET /api/push/configuration',
       'POST /api/users/self/push/subscriptions',
@@ -134,7 +142,7 @@ describe('enablePush', () => {
       existing: true,
     });
     await enablePush(host);
-    expect(subscribe).not.toHaveBeenCalled();
+    expect(subscribe.calls).toEqual([]);
     expect(calls).toHaveLength(1);
   });
 
@@ -161,24 +169,24 @@ describe('disablePush', () => {
   it('forgets the subscription on the server and in the browser', async () => {
     const { host, unsubscribe, calls } = browser({ existing: true });
     await disablePush(host);
-    const id = await subscriptionId(ENDPOINT);
+    const id = await ids.idFor(ENDPOINT);
     expect(calls).toEqual([
       expect.objectContaining({
         method: 'DELETE',
         url: `/api/users/self/push/subscriptions/${id}`,
       }),
     ]);
-    expect(unsubscribe).toHaveBeenCalled();
+    expect(unsubscribe.calls).toHaveLength(1);
   });
 
   it('still unsubscribes when the server had already forgotten it', async () => {
-    const id = await subscriptionId(ENDPOINT);
+    const id = await ids.idFor(ENDPOINT);
     const { host, unsubscribe } = browser({
       existing: true,
       responses: { [`DELETE /api/users/self/push/subscriptions/${id}`]: 404 },
     });
     await expect(disablePush(host)).resolves.toBeUndefined();
-    expect(unsubscribe).toHaveBeenCalled();
+    expect(unsubscribe.calls).toHaveLength(1);
   });
 
   it('does nothing without a subscription', async () => {
@@ -192,7 +200,7 @@ describe('sendTest', () => {
   it('posts to the subscription’s tests', async () => {
     const { host, calls } = browser({ existing: true });
     await sendTest(host);
-    const id = await subscriptionId(ENDPOINT);
+    const id = await ids.idFor(ENDPOINT);
     expect(calls[0]).toMatchObject({
       method: 'POST',
       url: `/api/users/self/push/subscriptions/${id}/tests`,
@@ -204,7 +212,7 @@ describe('sendTest', () => {
   });
 
   it('throws the server’s refusal', async () => {
-    const id = await subscriptionId(ENDPOINT);
+    const id = await ids.idFor(ENDPOINT);
     const { host } = browser({
       existing: true,
       responses: {

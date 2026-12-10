@@ -1,18 +1,16 @@
 import { notFound, redirect } from 'next/navigation';
+import { services } from '@/domain/services';
 
 import { siteHref } from '@/components/repos/site-href';
 import { RUNS_SHOWN } from '@/components/runs/run-history';
 import { SiteView } from '@/components/repos/site-view';
 import { Container } from '@/components/ui/layout';
 import { PageHeading } from '@/components/ui-app/page-heading';
-import { isDomainId } from '@/domain/api/domain-resource';
-import { isRunId } from '@/domain/api/runs';
-import { getDatabase } from '@/domain/db/client';
-import { getDomain } from '@/domain/db/domains';
-import { latestReport, listReports } from '@/domain/db/reports';
-import { getRun, listRuns, runAsReport } from '@/domain/db/runs';
-import { serverNow } from '@/lib/clock';
-import { getCurrentUser } from '@/lib/core/auth/current-user';
+import { getDatabase } from '@/domain/db';
+import { runAsReport } from '@/domain/reports';
+
+import { systemClock } from '@/utils/clock';
+import { getCurrentUser } from '@/domain/session';
 import type { ReactElement } from 'react';
 import type { Metadata } from 'next';
 
@@ -43,33 +41,36 @@ export default async function DomainPage({
     redirect(`/auth/login?returnTo=${encodeURIComponent(returnTo)}`);
   }
   const db = getDatabase();
-  const domain = isDomainId(id) ? await getDomain(db, user.id, id) : undefined;
+  const domain = services(db).domains.isDomainId(id)
+    ? await services(db).domains.repository.getDomain(user.id, id)
+    : undefined;
   if (!domain) {
     notFound();
   }
   if (domain.repo) {
     redirect(
       siteHref(domain.repo, domain.host, {
-        report: picked && isRunId(picked) ? picked : undefined,
+        report:
+          picked && services().reports.isRunId(picked) ? picked : undefined,
       }),
     );
   }
   const [reports, runs, shown] = await Promise.all([
-    listReports(db, user.id, domain.id, 20),
-    listRuns(
-      db,
+    services(db).reports.records.listReports(user.id, domain.id, 20),
+    services(db).reports.runs.listRuns(
       user.id,
       { domainId: domain.id, host: domain.host },
       RUNS_SHOWN,
     ),
-    picked && isRunId(picked)
-      ? getRun(
-          db,
-          user.id,
-          { domainId: domain.id, host: domain.host },
-          picked,
-        ).then((run) => (run ? runAsReport(run, domain.id) : undefined))
-      : latestReport(db, user.id, domain.id),
+    picked && services().reports.isRunId(picked)
+      ? services(db)
+          .reports.runs.getRun(
+            user.id,
+            { domainId: domain.id, host: domain.host },
+            picked,
+          )
+          .then((run) => (run ? runAsReport(run, domain.id) : undefined))
+      : services(db).reports.records.latestReport(user.id, domain.id),
   ]);
   const page = `/domains/${domain.id}`;
   return (
@@ -81,12 +82,13 @@ export default async function DomainPage({
           runs={runs}
           issues={[]}
           shown={shown}
+          reports={services(db).reports}
           view={view === 'settings' ? 'settings' : 'results'}
           hrefFor={(runId) => `${page}?report=${runId}`}
           settingsHref={`${page}?view=settings`}
           resultsHref={page}
           lastRunAt={reports[0]?.created_at}
-          now={serverNow()}
+          now={systemClock.nowMs()}
         />
       </Container>
     </>

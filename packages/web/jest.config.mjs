@@ -107,8 +107,8 @@ export default {
   testPathIgnorePatterns: ['/node_modules/', ...ignoredPatterns],
   modulePathIgnorePatterns: ignoredPatterns,
   resetModules: false,
-  globalSetup: './test/setup.ts',
-  globalTeardown: './test/teardown.ts',
+  globalSetup: './test/helpers/setup.ts',
+  globalTeardown: './test/helpers/teardown.ts',
   collectCoverage: true,
   coverageDirectory: './.out',
   collectCoverageFrom: ['src/**/*.{ts,tsx,js,jsx}', '!src/**/*.d.ts'],
@@ -118,6 +118,12 @@ export default {
   extensionsToTreatAsEsm: ['.ts', '.tsx', '.mts'],
   moduleNameMapper: {
     '^(\\.{1,2}/.*)\\.js$': '$1',
+    // The runtime module that exists only inside a Worker, as a real module.
+    '^cloudflare:workers$':
+      '<rootDir>/test/helpers/stubs/cloudflare-workers.ts',
+    // A stylesheet is not code, and the typefaces load only in the Next compiler.
+    '^.+\\.css$': '<rootDir>/test/helpers/stubs/empty.ts',
+    '^@/app/_fonts$': '<rootDir>/test/helpers/stubs/fonts.ts',
     // The app's `@/` alias for src/, so components and pages can be tested.
     '^@/(.*)$': '<rootDir>/src/$1',
   },

@@ -1,69 +1,45 @@
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  jest,
-} from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
+import { createDatabase } from '@/domain/db';
+import { account, user } from '@/domain/db/schema';
 
-import { createDatabase } from '@/domain/db/client';
-import { addDomain } from '@/domain/db/domains';
-import { linkAccount, saveInstallation, saveRepos } from '@/domain/db/github';
-import { APP_MIGRATIONS } from '../../../lib/core/db/migrations';
+import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
 import {
   installCloudflareContext,
   sqliteD1,
-} from '../../../lib/core/db/sqlite-d1';
+} from '../../../helpers/db/sqlite-d1';
 import { GITHUB_ENV } from '../../../domain/github/github-test-kit';
+import { redirectedTo } from '../../../helpers/redirect';
+import { AUTH_ENV, pageSession, signUp } from '../../../helpers/session';
 import { htmlAt } from '../../../components/render';
-import type { Database } from '@/domain/db/client';
-
-/** What the page asked Next to redirect to; `redirect` throws, as the real one does. */
-class RedirectedError extends Error {
-  override name = 'RedirectedError';
-  constructor(readonly to: string) {
-    super(`redirected to ${to}`);
-  }
-}
-
-/** The signed-in user, or null for nobody. */
-interface UserState {
-  user: { id: number; email: string; google_sub: string } | null;
-}
-
-const state: UserState = { user: null };
-
-// eslint-disable-next-line tslop/no-module-mocking -- next/navigation is imported directly by the code under test, which has no injection point; ESM needs the module replaced before the import
-jest.unstable_mockModule('next/navigation', () => ({
-  redirect: (to: string) => {
-    throw new RedirectedError(to);
-  },
-  useRouter: () => ({ push: () => undefined, refresh: () => undefined }),
-}));
-// eslint-disable-next-line tslop/no-module-mocking -- @/lib/core/auth/current-user is imported directly by the code under test, which has no injection point; ESM needs the module replaced before the import
-jest.unstable_mockModule('@/lib/core/auth/current-user', () => ({
-  getCurrentUser: async () => state.user,
-}));
+import { graphOf } from '../../../helpers/graph';
+import type { Database } from '@/domain/db';
 
 const { default: GitHubPage, metadata } =
   await import('@/app/(site)/github/page');
 
 let db: Database;
 let restore: () => void;
+let raw: ReturnType<typeof sqliteD1>['raw'];
+/** The Cookie header of the signed-in caller, or null for nobody. */
+let cookie: string | null;
 
 /** Install the Worker environment with `env`. */
-function setUp(env: Record<string, unknown>): void {
+async function setUp(env: Record<string, unknown>): Promise<void> {
   // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- restore is assigned on the first call, and TypeScript types the let as always set
   restore?.();
-  const { d1 } = sqliteD1(...APP_MIGRATIONS);
-  db = createDatabase(d1);
-  restore = installCloudflareContext(d1, env);
+  const made = sqliteD1(...APP_MIGRATIONS);
+  raw = made.raw;
+  db = createDatabase(made.d1);
+  restore = installCloudflareContext(made.d1, {
+    ...AUTH_ENV,
+    ...env,
+    ...pageSession(() => cookie),
+  });
+  cookie = await signUp(raw, 1, 'a@b.com');
 }
 
-beforeEach(() => {
-  state.user = { id: 1, email: 'a@b.com', google_sub: '12345' };
-  setUp(GITHUB_ENV);
+beforeEach(async () => {
+  await setUp(GITHUB_ENV);
 });
 
 afterEach(() => restore());
@@ -88,14 +64,14 @@ describe('GitHubPage', () => {
   });
 
   it('sends someone not signed in to sign in and back here', async () => {
-    state.user = null;
+    cookie = null;
     await expect(page()).rejects.toEqual(
-      new RedirectedError('/auth/login?returnTo=%2Fgithub'),
+      redirectedTo('/auth/login?returnTo=%2Fgithub'),
     );
   });
 
   it('says GitHub is not set up when the settings are missing', async () => {
-    setUp({});
+    await setUp({});
     const out = await page();
     expect(out).toContain('GitHub is not set up on this site');
     expect(out).not.toContain('/auth/github/link');
@@ -113,9 +89,9 @@ describe('GitHubPage', () => {
   });
 
   it('shows the connected account, its installations and the deployed repositories linked to their domains', async () => {
-    await linkAccount(db, 1, { id: 9, login: 'mridang' });
-    await saveInstallation(db, 1, 5, 'acme');
-    await saveRepos(db, 1, 5, [
+    await graphOf(db).github.links.linkAccount(1, { id: 9, login: 'mridang' });
+    await graphOf(db).github.links.saveInstallation(1, 5, 'acme');
+    await graphOf(db).github.links.saveRepos(1, 5, [
       {
         full_name: 'acme/site',
         default_branch: 'main',
@@ -123,7 +99,11 @@ describe('GitHubPage', () => {
       },
       { full_name: 'acme/lib', default_branch: 'main', hosts: [] },
     ]);
-    const { domain } = await addDomain(db, 1, 'site.example.com', 'acme/site');
+    const { domain } = await graphOf(db).domains.repository.addDomain(
+      1,
+      'site.example.com',
+      'acme/site',
+    );
     const out = await page();
     expect(out).toContain('mridang');
     expect(out).toContain('acme');
@@ -136,13 +116,13 @@ describe('GitHubPage', () => {
   });
 
   it('explains what counts as a deployment when none was found', async () => {
-    await linkAccount(db, 1, { id: 9, login: 'mridang' });
+    await graphOf(db).github.links.linkAccount(1, { id: 9, login: 'mridang' });
     expect(await page()).toContain('None found yet');
   });
 
   it('says a host was not added when the domain limit stopped it', async () => {
-    await linkAccount(db, 1, { id: 9, login: 'mridang' });
-    await saveRepos(db, 1, 5, [
+    await graphOf(db).github.links.linkAccount(1, { id: 9, login: 'mridang' });
+    await graphOf(db).github.links.saveRepos(1, 5, [
       {
         full_name: 'acme/site',
         default_branch: 'main',
@@ -153,8 +133,8 @@ describe('GitHubPage', () => {
   });
 
   it('shows nobody else’s repositories', async () => {
-    await linkAccount(db, 1, { id: 9, login: 'mridang' });
-    await saveRepos(db, 2, 6, [
+    await graphOf(db).github.links.linkAccount(1, { id: 9, login: 'mridang' });
+    await graphOf(db).github.links.saveRepos(2, 6, [
       {
         full_name: 'other/secret',
         default_branch: 'main',
@@ -165,20 +145,39 @@ describe('GitHubPage', () => {
   });
 
   it('offers a Google person to disconnect their GitHub account', async () => {
-    await linkAccount(db, 1, { id: 9, login: 'mridang' });
+    await graphOf(db).github.links.linkAccount(1, { id: 9, login: 'mridang' });
     const out = await page();
     expect(out).toContain('Disconnect GitHub');
     expect(out).toContain('a@b.com');
   });
 
   it('does not ask a person who signed in with GitHub to connect it again, or to disconnect it', async () => {
-    state.user = {
-      id: 1,
+    raw
+      .prepare(
+        "UPDATE users SET email = '9+mridang@users.noreply.github.com' WHERE id = 1",
+      )
+      .run();
+    const signIn = db.insert(user).values({
+      id: 'u1',
+      name: 'mridang',
       email: '9+mridang@users.noreply.github.com',
-      google_sub: 'github:9',
-    };
-    await linkAccount(db, 1, { id: 9, login: 'mridang' });
-    await saveInstallation(db, 1, 5, 'acme');
+      emailVerified: true,
+      createdAt: new Date(),
+      updatedAt: new Date(),
+      appUserId: 1,
+    });
+    await signIn;
+    const linked = db.insert(account).values({
+      id: 'a1',
+      accountId: '9',
+      providerId: 'github',
+      userId: 'u1',
+      createdAt: new Date(),
+      updatedAt: new Date(),
+    });
+    await linked;
+    await graphOf(db).github.links.linkAccount(1, { id: 9, login: 'mridang' });
+    await graphOf(db).github.links.saveInstallation(1, 5, 'acme');
     const out = await page();
     expect(out).not.toContain('Connect GitHub');
     expect(out).not.toContain('Already installed? Connect');

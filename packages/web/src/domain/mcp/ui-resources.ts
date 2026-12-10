@@ -17,14 +17,17 @@
  *   empty. Declaring more would only widen what a host has to trust.
  */
 
-import { SUPPORTED_DISPLAY_MODES } from '@/views/display-mode';
-import { SITE_URL } from '@/utils/site';
-import { contentHash, html as reportHtml } from '../../../dist/views/report';
+import { SITE_URL } from '@/domain/site';
+import {
+  contentHash,
+  html as reportHtml,
+} from '../../../dist/views/get-report';
 import {
   contentHash as domainListHash,
   html,
-} from '../../../dist/views/domain-list';
-import type { DisplayMode } from '@/views/display-mode';
+} from '../../../dist/views/list-domains';
+import { SUPPORTED_DISPLAY_MODES } from './apps/display-mode';
+import type { DisplayMode } from './apps/display-mode';
 
 /**
  * MIME type the MCP Apps spec requires for UI resources. Defined locally so the

@@ -13,7 +13,7 @@ import {
   sortRows,
   viewOf,
 } from '@/components/repos/site-rows';
-import type { RepoStatus, SiteState } from '@/domain/db/live';
+import type { RepoStatus, SiteState } from '@/domain/live';
 
 const site = (
   host: string,

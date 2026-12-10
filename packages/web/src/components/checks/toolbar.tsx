@@ -3,10 +3,9 @@ import Link from 'next/link';
 import { BTN_GHOST } from '@/components/checks/parts';
 import { SearchIcon } from '@/components/icons';
 import { cn } from '@/components/ui/cn';
-import { TIERS } from '@/domain/checks/catalogue';
-import { queryOf } from '@/domain/checks/browse';
-import { countOf } from '@/lib/intl';
-import type { View } from '@/domain/checks/browse';
+import { TIERS, queryOf } from '@/domain/checks';
+import { intl } from '@/utils/intl';
+import type { View } from '@/domain/checks';
 import type { ReactElement } from 'react';
 
 /** The class of a segment of the tier switch. */
@@ -87,8 +86,8 @@ export function Toolbar({
       ) : null}
       <span className="text-sm text-subtle tabular-nums">
         {shown === total
-          ? countOf(total, 'rule')
-          : `${shown} of ${countOf(total, 'rule')}`}
+          ? intl.countOf(total, 'rule')
+          : `${shown} of ${intl.countOf(total, 'rule')}`}
       </span>
       {folds ? (
         <div className="ml-auto flex gap-1">

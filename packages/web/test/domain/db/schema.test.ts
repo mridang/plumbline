@@ -11,11 +11,18 @@ import {
   githubLinks,
   githubRepos,
   liveEvents,
-  oauthAssertions,
-  oauthClients,
-  oauthCodes,
-  oauthGrants,
-  oauthTokens,
+  account,
+  jwks,
+  oauthAccessToken,
+  oauthClient,
+  oauthClientAssertion,
+  oauthClientResource,
+  oauthConsent,
+  oauthRefreshToken,
+  oauthResource,
+  session,
+  user,
+  verification,
   pendingScans,
   previewReports,
   pushSubscriptions,
@@ -28,8 +35,8 @@ import {
   users,
   webhookDeliveries,
 } from '@/domain/db/schema';
-import { APP_MIGRATIONS } from '../../lib/core/db/migrations';
-import { sqliteD1 } from '../../lib/core/db/sqlite-d1';
+import { APP_MIGRATIONS } from '../../helpers/db/migrations';
+import { sqliteD1 } from '../../helpers/db/sqlite-d1';
 import type { DatabaseSync } from 'node:sqlite';
 
 /** Matches index usage plan. */
@@ -48,11 +55,18 @@ const schema = {
   githubLinks,
   githubRepos,
   liveEvents,
-  oauthAssertions,
-  oauthClients,
-  oauthCodes,
-  oauthGrants,
-  oauthTokens,
+  account,
+  jwks,
+  oauthAccessToken,
+  oauthClient,
+  oauthClientAssertion,
+  oauthClientResource,
+  oauthConsent,
+  oauthRefreshToken,
+  oauthResource,
+  session,
+  user,
+  verification,
   pendingScans,
   previewReports,
   pushSubscriptions,

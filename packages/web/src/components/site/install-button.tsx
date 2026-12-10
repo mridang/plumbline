@@ -12,9 +12,13 @@ import type { ReactElement } from 'react';
  * Add to Home Screen does it. It is the browser's "install this site as an app",
  * which has nothing to do with installing the GitHub app, so the words say what
  * it does: "Add to desktop", and "Add to home screen" on a phone.
+ *
+ * @param props - the props
+ * @param props.install - starts the browser's install prompt, when it offers one
  */
-export function InstallButton(): ReactElement {
-  const { install } = useInstallPrompt();
+export function InstallControl({
+  install,
+}: Readonly<{ install?: () => Promise<void> }>): ReactElement {
   return (
     <div className="flex items-center">
       {install ? (
@@ -39,4 +43,10 @@ export function InstallButton(): ReactElement {
       </div>
     </div>
   );
+}
+
+/** The install offer of this browser: {@link InstallControl} over the browser's own prompt. */
+export function InstallButton(): ReactElement {
+  const { install } = useInstallPrompt();
+  return <InstallControl install={install} />;
 }

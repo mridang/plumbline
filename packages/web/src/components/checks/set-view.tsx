@@ -16,8 +16,8 @@ import {
 import { setTitle } from '@/components/checks/side-nav';
 import { Toolbar } from '@/components/checks/toolbar';
 import { CodeBlock } from '@/components/ui-app/code-block';
-import { SECTIONS } from '@/domain/checks/catalogue';
 import {
+  SECTIONS,
   areaPath,
   byArea,
   bySubsection,
@@ -27,10 +27,10 @@ import {
   setPath,
   tierCounts,
   yamlFor,
-} from '@/domain/checks/browse';
-import { findRuleSet } from '@/domain/checks/sets';
-import { countOf, formatCount } from '@/lib/intl';
-import type { View } from '@/domain/checks/browse';
+  findRuleSet,
+} from '@/domain/checks';
+import { intl } from '@/utils/intl';
+import type { View } from '@/domain/checks';
 import type { ReactElement } from 'react';
 
 /** The kicker over a set's title, by what kind of set it is. */
@@ -52,7 +52,7 @@ export function SetView({
   const tiers = tierCounts(rules);
   const parts = (['recommended', 'advanced', 'experimental'] as const)
     .flatMap((tier) =>
-      tiers[tier] > 0 ? [`${formatCount(tiers[tier])} ${tier}`] : [],
+      tiers[tier] > 0 ? [`${intl.formatCount(tiers[tier])} ${tier}`] : [],
     )
     .join(' · ');
   const areas = byArea(rules);
@@ -84,7 +84,7 @@ export function SetView({
         <div className="grid divide-y divide-line lg:grid-cols-[14rem_minmax(0,1fr)] lg:divide-x lg:divide-y-0">
           <div className="p-6">
             <p className="font-display text-5xl leading-none font-semibold tracking-tight tabular-nums">
-              {formatCount(rules.length)}
+              {intl.formatCount(rules.length)}
             </p>
             <p className="mt-2 text-sm text-muted">
               {parts}
@@ -222,7 +222,7 @@ export function AreaView({
         />
       </div>
       <p className="mt-6 text-sm text-subtle">
-        {countOf(all.length, 'rule')} in this area.
+        {intl.countOf(all.length, 'rule')} in this area.
       </p>
     </>
   );

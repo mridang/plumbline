@@ -11,11 +11,10 @@
  * person does not own.
  */
 
-import { ownDomain } from '@/domain/mcp/tools/domain-support';
 import { McpTool } from '@/lib/mcp';
-import type { Domain } from '@/domain/db/domains';
-import type { ToolContent, ToolContext } from '@/domain/mcp/tool-context';
 import type { ToolArgs, ToolResult } from '@/lib/mcp';
+import type { Domain } from '@/domain/domains';
+import type { ToolContent, ToolContext } from '../tool-context';
 
 /**
  * A tool that acts on one domain of the user's, named by the `domain` argument
@@ -41,11 +40,9 @@ export abstract class DomainTool<TName extends string> extends McpTool<
     args: ToolArgs,
     context: ToolContext,
   ): Promise<ToolResult<ToolContent>> {
-    const found = await ownDomain(
-      context.services.openDatabase(),
-      context.user,
-      args,
-    );
+    const found = await context
+      .graph()
+      .mcp.finder.ownDomain(context.user, args);
     return 'refusal' in found
       ? found.refusal
       : this.handleForDomain(found.domain, args, context);

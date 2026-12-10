@@ -39,6 +39,14 @@
   "assets": {
     "binding": "ASSETS",
     "directory": ".open-next/assets",
+    // Only these paths go through the Worker first, so its shell sets their
+    // headers (src/domain/http/protections.ts) and every other asset, the
+    // hashed /_next/static/* above all, is served by the platform without a
+    // Worker request. OpenNext requires the two "none" settings when
+    // run_worker_first is used (they are what the asset store did already).
+    "run_worker_first": ["/icons/*", "/screenshots/*", "/sw.js"],
+    "html_handling": "none",
+    "not_found_handling": "none",
   },
   // The re-check (src/domain/suite/scheduled.ts) of the sites found through
   // GitHub that have not been checked for six hours. The account is on the Workers

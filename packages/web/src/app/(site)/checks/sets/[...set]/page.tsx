@@ -4,9 +4,13 @@ import { pageMetadata } from '@/app/_metadata';
 import { setTitle } from '@/components/checks/side-nav';
 import { SetView } from '@/components/checks/set-view';
 import { ChecksShell } from '@/components/checks/shell';
-import { parseView, setOfSegments, setPath } from '@/domain/checks/browse';
-import { RULE_SET_DEFS } from '@/domain/checks/sets';
-import type { SearchParams } from '@/domain/checks/browse';
+import {
+  parseView,
+  setOfSegments,
+  setPath,
+  RULE_SET_DEFS,
+} from '@/domain/checks';
+import type { SearchParams } from '@/domain/checks';
 import type { ReactElement } from 'react';
 import type { Metadata } from 'next';
 

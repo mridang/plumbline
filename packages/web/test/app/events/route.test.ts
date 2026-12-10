@@ -1,39 +1,16 @@
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  jest,
-} from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
-import { APP_MIGRATIONS } from '../../lib/core/db/migrations';
-import {
-  installCloudflareContext,
-  sqliteD1,
-} from '../../lib/core/db/sqlite-d1';
-
-interface SessionState {
-  uid: number | null;
-}
-
-const session: SessionState = { uid: 7 };
-
-// eslint-disable-next-line tslop/no-module-mocking -- @/domain/api/auth is imported directly by the code under test, which has no injection point; ESM needs the module replaced before the import
-jest.unstable_mockModule('@/domain/api/auth', () => ({
-  requireLiveUid: async () =>
-    session.uid === null
-      ? { ok: false, response: new Response(null, { status: 401 }) }
-      : { ok: true, value: session.uid },
-}));
-
-const { GET } = await import('@/app/events/route');
+import { GET } from '@/app/events/route';
+import { APP_MIGRATIONS } from '../../helpers/db/migrations';
+import { installCloudflareContext, sqliteD1 } from '../../helpers/db/sqlite-d1';
+import { AUTH_ENV, signUp } from '../../helpers/session';
 
 let restore: () => void;
+/** The Cookie header of the signed-in caller, or null for nobody. */
+let cookie: string | null;
 const asked: { name: string; resume: string | null }[] = [];
 
-beforeEach(() => {
-  session.uid = 7;
+beforeEach(async () => {
   asked.length = 0;
   const USER_HUB = {
     idFromName: (name: string) => name,
@@ -49,15 +26,19 @@ beforeEach(() => {
       },
     }),
   };
-  restore = installCloudflareContext(sqliteD1(...APP_MIGRATIONS).d1, {
-    USER_HUB,
-  });
+  const made = sqliteD1(...APP_MIGRATIONS);
+  restore = installCloudflareContext(made.d1, { ...AUTH_ENV, USER_HUB });
+  cookie = await signUp(made.raw, 7);
 });
 afterEach(() => restore());
 
 describe('GET /events', () => {
   it('opens the stream of the signed-in person, and no one else’s', async () => {
-    const response = await GET(new Request('https://plumbline.test/events'));
+    const response = await GET(
+      new Request('https://plumbline.test/events', {
+        headers: cookie ? { cookie } : {},
+      }),
+    );
     expect(response.headers.get('content-type')).toBe('text/event-stream');
     expect(asked).toEqual([{ name: '7', resume: null }]);
   });
@@ -65,14 +46,13 @@ describe('GET /events', () => {
   it('resumes after the position the browser last saw', async () => {
     await GET(
       new Request('https://plumbline.test/events', {
-        headers: { 'last-event-id': '41' },
+        headers: { cookie: cookie ?? '', 'last-event-id': '41' },
       }),
     );
     expect(asked[0]?.resume).toBe('41');
   });
 
   it('opens nothing without a session', async () => {
-    session.uid = null;
     const response = await GET(new Request('https://plumbline.test/events'));
     expect(response.status).toBe(401);
     expect(asked).toEqual([]);

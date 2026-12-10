@@ -3,7 +3,7 @@ import { describe, expect, it } from '@jest/globals';
 import { progressLine, ScanResults } from '@/components/scan/scan-results';
 import { html } from '../render';
 import type { Scan } from '@/components/scan/scan-results';
-import type { HintOutcome } from '@/domain/scan/outcome';
+import type { HintOutcome } from '@/domain/scans';
 
 /** Matches the pressed All filter button. */
 const ALL_FILTER_PRESSED_PATTERN = /aria-pressed="true"[^>]*>All/u;

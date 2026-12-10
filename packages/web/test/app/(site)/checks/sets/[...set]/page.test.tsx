@@ -4,7 +4,7 @@ import SetPage, {
   generateMetadata,
   generateStaticParams,
 } from '@/app/(site)/checks/sets/[...set]/page';
-import { RULE_SET_DEFS, findRuleSet } from '@/domain/checks/sets';
+import { RULE_SET_DEFS, findRuleSet } from '@/domain/checks';
 import { htmlAt } from '../../../../../components/render';
 
 /** Matches open group details with class. */

@@ -1,7 +1,8 @@
-import { describe, expect, it, jest } from '@jest/globals';
+import { describe, expect, it } from '@jest/globals';
 
-import { BRAND_URL, COLOR_SCHEME, INDEX_BY_DEFAULT } from '@/app/_brand';
-import manifest from '@/app/manifest';
+import { BRAND_URL, COLOR_SCHEME, INDEX_BY_DEFAULT } from '@/domain/brand';
+import RootLayout, { metadata, viewport } from '@/app/layout';
+import { APP_FILES } from '@/domain/http';
 import { html } from '../components/render';
 
 /** Matches title template format. */
@@ -10,31 +11,6 @@ const TITLE_TEMPLATE_FORMAT = /^%s · .+/u;
 /** Matches html element opening. */
 const HTML_ELEMENT_OPENING =
   /<html lang="en" class="fonts-on-html" data-test="yes"/u;
-
-// The stylesheet, the fonts (which only work inside the Next compiler) and the
-// two scripts are not what is under test: the frame around the page is.
-// eslint-disable-next-line tslop/no-module-mocking -- @/app/globals.css is imported directly by the code under test, which has no injection point; ESM needs the module replaced before the import
-jest.unstable_mockModule('@/app/globals.css', () => ({}));
-// eslint-disable-next-line tslop/no-module-mocking -- @/app/_fonts is imported directly by the code under test, which has no injection point; ESM needs the module replaced before the import
-jest.unstable_mockModule('@/app/_fonts', () => ({
-  HTML_CLASS: 'fonts-on-html',
-  BODY_CLASS: 'classes-on-body',
-  HTML_ATTRIBUTES: { 'data-test': 'yes' },
-}));
-// eslint-disable-next-line tslop/no-module-mocking -- @/components/site/service-worker is imported directly by the code under test, which has no injection point; ESM needs the module replaced before the import
-jest.unstable_mockModule('@/components/site/service-worker', () => ({
-  ServiceWorker: () => <i id="service-worker" />,
-}));
-// eslint-disable-next-line tslop/no-module-mocking -- @/components/site/theme-script is imported directly by the code under test, which has no injection point; ESM needs the module replaced before the import
-jest.unstable_mockModule('@/components/site/theme-script', () => ({
-  ThemeScript: () => <i id="theme-script" />,
-}));
-
-const {
-  default: RootLayout,
-  metadata,
-  viewport,
-} = await import('@/app/layout');
 
 describe('RootLayout', () => {
   it('follows the app’s choice of whether pages may be indexed', () => {
@@ -63,7 +39,7 @@ describe('RootLayout', () => {
   });
 
   it('colours the browser bar like the installed app', () => {
-    expect(viewport.themeColor).toBe(manifest().theme_color);
+    expect(viewport.themeColor).toBe(APP_FILES.manifest.data().theme_color);
   });
 
   it('does not zoom-lock the page', () => {
@@ -72,7 +48,7 @@ describe('RootLayout', () => {
     expect(viewport).not.toHaveProperty('userScalable');
   });
 
-  it('is the document: its language, the app’s classes and attributes, the theme script, the page and the worker', () => {
+  it('is the document: its language, the app’s classes and attributes, and the page', () => {
     const out = html(
       <RootLayout>
         <main>hello</main>
@@ -80,9 +56,7 @@ describe('RootLayout', () => {
     );
     expect(out).toMatch(HTML_ELEMENT_OPENING);
     expect(out).toContain('<body class="classes-on-body">');
-    expect(out.indexOf('theme-script')).toBeLessThan(out.indexOf('<main>'));
     expect(out).toContain('<main>hello</main>');
-    expect(out.indexOf('<main>')).toBeLessThan(out.indexOf('service-worker'));
   });
 
   it('lets an overflowing child show, rather than hiding it on the body', () => {

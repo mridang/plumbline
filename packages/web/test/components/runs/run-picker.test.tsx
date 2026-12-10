@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import { RunPicker } from '@/components/runs/run-picker';
 import { htmlAt } from '../render';
-import type { RunSummary } from '@/domain/db/runs';
+import type { RunSummary } from '@/domain/reports';
 
 /** Matches a details element that is open. */
 const OPEN_DETAILS_PATTERN = /<details[^>]*\sopen/u;

@@ -1,15 +1,70 @@
 /**
- * The saved reports of one of the signed-in person's domains.
+ * The saved outcome of each scan of one of the signed-in person's domains. A
+ * scan runs in the person's browser, which posts the outcome here once every
+ * check has run; only the newest few of each domain are kept.
  *
- *   GET  /api/domains/:id/reports                  → 200, a page of reports
- *   POST /api/domains/:id/reports {url, outcomes}  → 201 + Location.
- *
- * The behaviour lives in the `reportsCollection` controller; this file only
- * mounts it.
+ *   GET  /api/domains/{id}/reports                 → 200, a page of reports.
+ *   POST /api/domains/{id}/reports {url, outcomes} → 201 + Location.
  */
 
-import { reportsCollection } from '@/domain/api/reports';
+import { z } from 'zod';
+
+import { appOrigins } from '@/lib/cloudflare';
+import { ApiController } from '@/lib/api';
+import { MAX_REPORT_BYTES } from '@/domain/reports';
+import { services } from '@/domain/services';
+import type { Report } from '@/domain/reports';
 
 export const dynamic = 'force-dynamic';
 
-export const { GET, POST } = reportsCollection.handlers();
+/** The caller and the domain the path names. */
+interface DomainContext {
+  readonly uid: number;
+  readonly domainId: string;
+}
+
+/** A report body, which `ReportIntake` checks against the domain's host. */
+const ReportBody = z.record(z.string(), z.unknown());
+
+/** The controller of `/api/domains/{id}/reports`: a person's reports are theirs alone, so nothing here is kept by a shared cache. */
+const reports = new ApiController<DomainContext>({
+  origin: (request) => appOrigins.of(request),
+  context: async (request, params) => ({
+    uid: await services().auth.liveUid(request),
+    domainId: params['id'] ?? '',
+  }),
+})
+  .on({
+    method: 'GET',
+    list: true,
+    headers: { 'Cache-Control': 'private, no-cache' },
+    handle: async ({ ctx, page }) => {
+      await services().domains.ownedDomain(ctx.uid, ctx.domainId);
+      return services().reports.listReports(
+        ctx.uid,
+        ctx.domainId,
+        page.limit,
+        page.after,
+      );
+    },
+  })
+  .on({
+    method: 'POST',
+    body: {
+      parse: ReportBody,
+      maxBytes: MAX_REPORT_BYTES,
+      notObject: 'The report must be a JSON object.',
+    },
+    handle: async ({ ctx, body }) =>
+      services().reports.submitReport(
+        ctx.uid,
+        await services().domains.ownedDomain(ctx.uid, ctx.domainId),
+        body,
+      ),
+    created: true,
+    location: (report) =>
+      services().reports.reportPath(report.domain_id, report.id),
+    view: (report: Report) => services().reports.reportResource(report),
+  });
+
+export const { GET, POST } = reports.handlers();

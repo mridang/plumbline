@@ -1,8 +1,8 @@
 import Link from 'next/link';
 
-import { BRAND_NAME } from '@/app/_brand';
+import { BRAND_NAME } from '@/domain/brand';
 import { Eyebrow, Heading } from '@/components/ui/layout';
-import { formatDay } from '@/lib/intl';
+import { intl } from '@/utils/intl';
 import type { ReactElement, ReactNode } from 'react';
 
 /** An address that starts with an http or https scheme, in any case. */
@@ -14,7 +14,7 @@ const LINK =
 
 /** A day as people write it, from an ISO date: "1 November 2026". */
 export function longDate(isoDay: string): string {
-  return formatDay(isoDay);
+  return intl.formatDay(isoDay);
 }
 
 /**

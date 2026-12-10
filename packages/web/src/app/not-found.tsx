@@ -1,7 +1,7 @@
 import { BarePage, MessagePage } from '@/components/site/bare-page';
 import { ButtonLink } from '@/components/ui/button';
 
-import { NOT_FOUND_LINK, NOT_FOUND_NOTE } from '@/app/_brand';
+import { NOT_FOUND_LINK, NOT_FOUND_NOTE } from '@/domain/brand';
 import type { ReactElement } from 'react';
 import type { Metadata } from 'next';
 

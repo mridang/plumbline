@@ -3,9 +3,8 @@ import { notFound } from 'next/navigation';
 import { pageMetadata } from '@/app/_metadata';
 import { AreaView } from '@/components/checks/set-view';
 import { ChecksShell } from '@/components/checks/shell';
-import { SECTIONS } from '@/domain/checks/catalogue';
-import { areaPath, parseView } from '@/domain/checks/browse';
-import type { SearchParams } from '@/domain/checks/browse';
+import { SECTIONS, areaPath, parseView } from '@/domain/checks';
+import type { SearchParams } from '@/domain/checks';
 import type { ReactElement } from 'react';
 import type { Metadata } from 'next';
 

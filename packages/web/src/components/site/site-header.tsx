@@ -14,7 +14,7 @@ import {
   SIGNED_OUT_LINKS,
 } from '@/components/site/nav-links';
 import type { AccountState } from '@/components/site/account-links';
-import type { User } from '@/domain/db/users';
+import type { User } from '@/domain/auth';
 import type { ReactElement } from 'react';
 
 /**

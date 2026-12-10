@@ -1,4 +1,4 @@
-import { describe, expect, it, jest } from '@jest/globals';
+import { describe, expect, it } from '@jest/globals';
 
 import {
   CheckForm,
@@ -6,6 +6,7 @@ import {
   saveChecks,
 } from '@/components/repos/check-form';
 import { ProblemError } from '@/components/api/problem-message';
+import { recordingFetch } from '../../helpers/recorder';
 import { htmlAt } from '../render';
 import type { CheckSection } from '@/components/repos/check-form';
 
@@ -51,27 +52,28 @@ describe('checksToSend', () => {
 
 describe('saveChecks', () => {
   it('patches the domain with a merge patch', async () => {
-    const transport = jest.fn<typeof fetch>(async () =>
-      Response.json({ id: 'd1' }),
-    );
+    const transport = recordingFetch(async () => Response.json({ id: 'd1' }));
     await saveChecks('d1', ['csp'], transport);
-    expect(transport).toHaveBeenCalledWith('/api/domains/d1', {
-      method: 'PATCH',
-      headers: { 'Content-Type': 'application/merge-patch+json' },
-      body: JSON.stringify({ checks: ['csp'] }),
-    });
+    expect(transport.calls).toEqual([
+      [
+        '/api/domains/d1',
+        {
+          method: 'PATCH',
+          headers: { 'Content-Type': 'application/merge-patch+json' },
+          body: JSON.stringify({ checks: ['csp'] }),
+        },
+      ],
+    ]);
   });
 
   it('sends null for every check', async () => {
-    const transport = jest.fn<typeof fetch>(async () =>
-      Response.json({ id: 'd1' }),
-    );
+    const transport = recordingFetch(async () => Response.json({ id: 'd1' }));
     await saveChecks('d1', null, transport);
-    expect(transport.mock.calls[0]?.[1]?.body).toBe('{"checks":null}');
+    expect(transport.calls[0]?.[1]?.body).toBe('{"checks":null}');
   });
 
   it('rejects with the problem when the server refuses', async () => {
-    const transport = jest.fn<typeof fetch>(async () =>
+    const transport = recordingFetch(async () =>
       Response.json(
         { title: 'Not Found', status: 404 },
         {

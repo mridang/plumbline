@@ -3,8 +3,8 @@ import { notFound } from 'next/navigation';
 import { pageMetadata } from '@/app/_metadata';
 import { usedTags, TagView } from '@/components/checks/reference-views';
 import { ChecksShell } from '@/components/checks/shell';
-import { parseView, tagPath } from '@/domain/checks/browse';
-import type { SearchParams } from '@/domain/checks/browse';
+import { parseView, tagPath } from '@/domain/checks';
+import type { SearchParams } from '@/domain/checks';
 import type { ReactElement } from 'react';
 import type { Metadata } from 'next';
 

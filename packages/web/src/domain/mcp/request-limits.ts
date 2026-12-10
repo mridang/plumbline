@@ -8,22 +8,18 @@
  * on tool invocations).
  */
 
-import { readJsonBody as readJsonBodyUpTo } from '@/lib/core/api';
-import { runInBackground } from '@/lib/core/runtime';
-import { countOf } from '@/lib/intl';
-import { getDatabase } from '@/domain/db/client';
-import { errorMessage, logError } from '@/utils/logging';
-import { D1RateLimitStore, purgeRateLimits, rateLimit } from '@/lib/rate-limit';
-import {
-  ERROR_INTERNAL,
-  isNotification,
-  protocolRefusal,
-  replyIdOf,
-} from '@/lib/mcp';
-import type { RateLimit, RateLimitStore } from '@/lib/rate-limit';
-import type { JsonBody } from '@/lib/core/api';
-import type { ProtocolMessage, ReplyId, ProtocolRefusal } from '@/lib/mcp';
-import type { User } from '@/domain/db/users';
+import { z } from 'zod';
+
+import { bodies } from '@/utils/body';
+import { runtime } from '@/lib/cloudflare';
+import { rateStore } from '@/domain/limits';
+import { errorMessage, logError } from '@/utils/log';
+import { RateLimiter } from '@/utils/limit';
+import { systemClock } from '@/utils/clock';
+import type { RateLimit, RateLimitStore } from '@/utils/limit';
+import type { JsonBody } from '@/utils/body';
+import type { Clock } from '@/utils/clock';
+import type { User } from '@/domain/db';
 
 /** The largest request body, in bytes. An import page is the biggest legitimate message and fits easily. */
 export const MAX_BODY_BYTES = 1_048_576;
@@ -57,15 +53,15 @@ export const PURGE_IDLE_SECONDS = 3600;
  * Text that is not valid UTF-8 or not valid JSON is `unparseable`.
  */
 export async function readJsonBody(request: Request): Promise<JsonBody> {
-  return readJsonBodyUpTo(request, MAX_BODY_BYTES);
+  return bodies.json(request, MAX_BODY_BYTES);
 }
 
 /** Where the rate limiter keeps its counters and how it tells the time and rolls dice. */
 export interface RateLimitDeps {
   /** The counters; a function so the database is only touched when a limit is checked. */
   readonly store: () => RateLimitStore;
-  /** The time now, in Unix seconds. */
-  readonly now: () => number;
+  /** Where the time comes from. */
+  readonly clock: Clock;
   /** A random number in [0, 1), for deciding when to sweep idle counters. */
   readonly random: () => number;
 }
@@ -73,79 +69,87 @@ export interface RateLimitDeps {
 /** The real thing: counters in D1, the clock and `Math.random`. */
 export function liveRateLimitDeps(): RateLimitDeps {
   return {
-    store: () => new D1RateLimitStore(getDatabase().$client),
-    now: () => Math.floor(Date.now() / 1000),
+    store: rateStore,
+    clock: systemClock,
     random: Math.random,
   };
 }
 
-/** The limit a message counts against, or undefined for one that expects no reply. */
-function limitFor(message: ProtocolMessage): RateLimit | undefined {
-  if (isNotification(message)) {
-    return undefined;
-  }
-  return message.method === 'tools/call'
-    ? MCP_RATE_LIMITS.toolCall
-    : MCP_RATE_LIMITS.request;
-}
+/** A JSON-RPC message, as far as limiting it needs to read one. */
+const MessageSchema = z.object({
+  method: z.string().optional(),
+  id: z.union([z.string(), z.number()]).optional(),
+});
 
-/** The refusal for a user over a limit: HTTP 429 with `Retry-After`. */
-function tooManyRequests(
-  limit: RateLimit,
-  retryAfterSeconds: number,
-  id: ReplyId,
-): ProtocolRefusal {
-  return protocolRefusal({
-    status: 429,
-    id,
-    // The protocol defines no code for "slow down"; this is the closest standard one.
-    code: ERROR_INTERNAL,
-    message: `Rate limit reached: at most ${limit.limit} requests of this kind every ${countOf(limit.windowSeconds, 'second')}. Try again in ${countOf(retryAfterSeconds, 'second')}.`,
-    data: {
-      retryAfterSeconds,
-      limit: limit.limit,
-      windowSeconds: limit.windowSeconds,
-    },
-    headers: { 'Retry-After': String(retryAfterSeconds) },
+/**
+ * The limits a body counts against: one per message that expects a reply, tool
+ * calls on the tight budget and everything else on the roomy one. Each message
+ * of a batch counts, so batching is no way round the limit.
+ *
+ * @param body - the parsed JSON body
+ * @returns the limits to count
+ */
+function limitsFor(body: unknown): RateLimit[] {
+  return (Array.isArray(body) ? body : [body]).flatMap((item) => {
+    const message = MessageSchema.safeParse(item);
+    if (!message.success || message.data.id === undefined) {
+      return [];
+    }
+    return [
+      message.data.method === 'tools/call'
+        ? MCP_RATE_LIMITS.toolCall
+        : MCP_RATE_LIMITS.request,
+    ];
   });
 }
 
+/** The limit a caller is over, and how long until it frees up. */
+export interface OverLimit {
+  readonly limit: RateLimit;
+  readonly retryAfterSeconds: number;
+}
+
 /**
- * Count one hit against each of `limits` for `user` and return the 429 refusal
- * if any is over, or null if all may go ahead. On roughly one request in a
- * hundred this also sweeps away counters that have been idle for an hour. If the
- * counters cannot be reached the request goes ahead (and the fault is logged):
- * the limit is a safeguard, and a database hiccup should not take the endpoint
- * down. `id` is the request the refusal answers, when there is just one.
+ * Count the body's messages against `user`'s limits and return the limit that
+ * is over, or null if all may go ahead. On roughly one request in a hundred this
+ * also sweeps away counters idle for an hour. If the counters cannot be reached
+ * the request goes ahead (and the fault is logged): the limit is a safeguard,
+ * and a database hiccup should not take the endpoint down.
+ *
+ * @param user - who is calling
+ * @param body - the parsed JSON body
+ * @param deps - the counters, clock and dice
+ * @returns the limit that is over, if any
  */
-async function enforce(
+export async function checkRateLimits(
   user: Readonly<User>,
-  limits: readonly RateLimit[],
-  id: ReplyId,
-  deps: RateLimitDeps,
-): Promise<ProtocolRefusal | null> {
+  body: unknown,
+  deps: RateLimitDeps = liveRateLimitDeps(),
+): Promise<OverLimit | null> {
+  const limits =
+    body === undefined ? [MCP_RATE_LIMITS.request] : limitsFor(body);
   if (limits.length === 0) {
     return null;
   }
   try {
-    const store = deps.store();
-    const now = deps.now();
+    const limiter = new RateLimiter(deps.store(), deps.clock);
     const decisions = await Promise.all(
       limits.map(async (limit) => ({
         limit,
-        decision: await rateLimit(store, limit, String(user.id), now),
+        decision: await limiter.check(limit, String(user.id)),
       })),
     );
     if (deps.random() < PURGE_PROBABILITY) {
-      runInBackground(purgeRateLimits(store, PURGE_IDLE_SECONDS, now));
+      runtime.runInBackground(limiter.purge(PURGE_IDLE_SECONDS));
     }
-    const over = decisions.flatMap(({ limit, decision }) =>
-      decision.allowed
-        ? []
-        : [{ limit, retryAfter: decision.retryAfterSeconds }],
-    );
-    const [first] = over.toSorted((a, b) => b.retryAfter - a.retryAfter);
-    return first ? tooManyRequests(first.limit, first.retryAfter, id) : null;
+    const [first] = decisions
+      .flatMap(({ limit, decision }) =>
+        decision.allowed
+          ? []
+          : [{ limit, retryAfterSeconds: decision.retryAfterSeconds }],
+      )
+      .toSorted((a, b) => b.retryAfterSeconds - a.retryAfterSeconds);
+    return first ?? null;
   } catch (error) {
     logError({
       event: 'mcp.rate_limit_check_failed',
@@ -153,42 +157,4 @@ async function enforce(
     });
     return null;
   }
-}
-
-/**
- * Count each message against `user`'s limits and return the 429 refusal if any
- * is over, or null if all may go ahead. Each message in a batch counts, so
- * batching is no way round the limit. The refusal names the request when there
- * was just the one.
- */
-export async function checkRateLimits(
-  user: Readonly<User>,
-  messages: readonly ProtocolMessage[],
-  deps: RateLimitDeps = liveRateLimitDeps(),
-): Promise<ProtocolRefusal | null> {
-  const [only] = messages;
-  return enforce(
-    user,
-    messages.flatMap((message) => {
-      const limit = limitFor(message);
-      return limit ? [limit] : [];
-    }),
-    messages.length === 1 ? replyIdOf(only?.id) : null,
-    deps,
-  );
-}
-
-/**
- * Count a body that could not be read as messages (too large, not JSON, not a
- * message, a batch of the wrong size) once against the caller's general
- * allowance, and return the 429 refusal if that puts them over, or null. Such a
- * body is refused before anything runs, but the server still read and parsed it,
- * so without this a token holder could send junk without end; the generous
- * general limit leaves a client with the odd bug plenty of room.
- */
-export async function chargeRefusedBody(
-  user: Readonly<User>,
-  deps: RateLimitDeps = liveRateLimitDeps(),
-): Promise<ProtocolRefusal | null> {
-  return enforce(user, [MCP_RATE_LIMITS.request], null, deps);
 }

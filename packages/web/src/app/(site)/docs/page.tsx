@@ -9,8 +9,8 @@ import { Section } from '@/components/ui-app/section';
 import { Container } from '@/components/ui/layout';
 import { PageHeader } from '@/components/ui/page-header';
 import { MCP_ADDRESS, WAYS_IN } from '@/components/landing/ways-in';
-import { RULE_SET_DEFS } from '@/domain/checks/sets';
-import { SITE_URL, SOURCE_URL } from '@/utils/site';
+import { RULE_SET_DEFS } from '@/domain/checks';
+import { SITE_URL, SOURCE_URL } from '@/domain/site';
 import type { ReactElement } from 'react';
 import type { Metadata } from 'next';
 

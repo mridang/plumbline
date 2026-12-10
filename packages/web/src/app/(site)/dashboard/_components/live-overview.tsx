@@ -28,13 +28,14 @@ import { SegmentedLinks } from '@/components/ui-app/segmented-control';
 import {
   browserEnvironment,
   keepStreamWhileVisible,
-} from '@/domain/live/connection';
-import { applyEvent, parseEvent } from '@/domain/live/events';
+  applyEvent,
+  parseEvent,
+} from '@/domain/live';
 import type { Connection } from '@/components/ui-app/connection-indicator';
 import type { Sort, View } from '@/components/repos/site-rows';
 import type { Filter } from '@/components/repos/site-filter';
 import type { ReactElement } from 'react';
-import type { RepoStatus } from '@/domain/db/live';
+import type { RepoStatus } from '@/domain/live';
 
 /** How long the page waits for a burst of events before it shows them, in milliseconds. */
 const READ_AGAIN_MS = 250;

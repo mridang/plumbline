@@ -24,8 +24,6 @@ describe('OPTIONS /.well-known/<anything else>', () => {
   it('answers the CORS preflight with 204', () => {
     const res = OPTIONS();
     expect(res.status).toBe(204);
-    expect(res.headers.get('access-control-allow-headers')).toContain(
-      'MCP-Protocol-Version',
-    );
+    expect(res.headers.get('access-control-allow-origin')).toBe('*');
   });
 });

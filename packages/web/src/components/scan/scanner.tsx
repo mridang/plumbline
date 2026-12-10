@@ -4,7 +4,7 @@ import { useEffect, useRef, useState } from 'react';
 
 import { Button } from '@/components/ui/button';
 import { problemText } from '@/components/api/problem-message';
-import { runScan } from '@/domain/scan/session';
+import { runScan } from '@/domain/scans';
 
 import { ScanResults } from './scan-results';
 import type { ReactElement, SubmitEvent } from 'react';

@@ -1,9 +1,10 @@
-import { describe, expect, it, jest } from '@jest/globals';
+import { describe, expect, it } from '@jest/globals';
 
 import { reportBody, saveReport } from '@/components/scan/report-body';
 import { ProblemError } from '@/components/api/problem-message';
+import { recordingFetch } from '../../helpers/recorder';
 import type { Scan } from '@/components/scan/scan-results';
-import type { HintOutcome } from '@/domain/scan/outcome';
+import type { HintOutcome } from '@/domain/scans';
 
 /** A finished check with the given outcome. */
 const hint = (
@@ -75,19 +76,24 @@ describe('reportBody', () => {
 
 describe('saveReport', () => {
   it('posts the body as JSON to the domain’s reports', async () => {
-    const transport = jest.fn<typeof fetch>(
+    const transport = recordingFetch(
       async () => new Response(null, { status: 201 }),
     );
     await saveReport('d1', SCAN, transport);
-    expect(transport).toHaveBeenCalledWith('/api/domains/d1/reports', {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify(reportBody(SCAN)),
-    });
+    expect(transport.calls).toEqual([
+      [
+        '/api/domains/d1/reports',
+        {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify(reportBody(SCAN)),
+        },
+      ],
+    ]);
   });
 
   it('rejects with the problem the server answered', async () => {
-    const transport = jest.fn<typeof fetch>(async () =>
+    const transport = recordingFetch(async () =>
       Response.json(
         { title: 'Not Found', status: 404, detail: 'No such domain' },
         {

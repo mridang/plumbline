@@ -8,24 +8,23 @@
  */
 
 import { NextResponse } from 'next/server';
+import { appOrigins } from '@/lib/cloudflare';
 
-import {
-  githubConfig,
-  GITHUB_PATH,
-  GITHUB_STATE_COOKIE,
-} from '@/domain/github/service';
-import { authorizeUrl, installUrl } from '@/domain/github/oauth';
-import { getCurrentUser } from '@/lib/core/auth/current-user';
-import { appOrigin } from '@/lib/core/origin';
-import { STATE_TTL_SECONDS } from '@/lib/web-security';
+import { services } from '@/domain/services';
+import { GITHUB_PATH, GITHUB_STATE_COOKIE } from '@/domain/github';
+import { GitHubAppClient, GitHubOAuthClient } from '@/lib/github';
+import { getCurrentUser } from '@/domain/session';
+
+/** How long the one-time state cookie lives, in seconds. */
+const STATE_TTL_SECONDS = 600;
 
 export async function GET(request: Request): Promise<NextResponse> {
-  const origin = appOrigin(request);
-  const config = githubConfig();
+  const origin = appOrigins.of(request);
+  const { config } = services().github;
   if (!config) {
     return NextResponse.redirect(`${origin}${GITHUB_PATH}?error=unavailable`);
   }
-  if (!(await getCurrentUser())) {
+  if (!(await getCurrentUser(request.headers))) {
     return NextResponse.redirect(
       `${origin}/auth/login?returnTo=${encodeURIComponent(GITHUB_PATH)}`,
     );
@@ -33,8 +32,11 @@ export async function GET(request: Request): Promise<NextResponse> {
   const state = `github.${crypto.randomUUID()}`;
   const install = new URL(request.url).searchParams.has('install');
   const target = install
-    ? installUrl(config, state)
-    : authorizeUrl(config, `${origin}/auth/github/link/callback`, state);
+    ? new GitHubAppClient(config).installUrl(state)
+    : new GitHubOAuthClient(config).authUrl({
+        redirectUri: `${origin}/auth/github/link/callback`,
+        state,
+      });
   const response = NextResponse.redirect(target);
   response.cookies.set(GITHUB_STATE_COOKIE, state, {
     httpOnly: true,

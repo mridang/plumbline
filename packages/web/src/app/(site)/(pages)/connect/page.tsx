@@ -1,17 +1,14 @@
-import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
+import { services } from '@/domain/services';
+import { appOrigins } from '@/lib/cloudflare';
 
-import { getCurrentUser } from '@/lib/core/auth/current-user';
-import { mcpUrl } from '@/domain/connected-apps';
-import { appOriginFromHeaders } from '@/lib/core/origin';
+import { getCurrentUser, getRequestHeaders } from '@/domain/session';
 import { Card } from '@/components/ui/card';
 import { CopyField } from '@/components/ui/copy-field';
 import { Container, Heading } from '@/components/ui/layout';
 import { NumberBadge } from '@/components/ui/number-badge';
 import { PageHeader } from '@/components/ui/page-header';
 
-import { connectionState } from '@/domain/db/account-state';
-import { getDatabase } from '@/domain/db/client';
 import { ConnectedApps } from '@/app/(site)/(pages)/connect/_components/connected-apps';
 import type { ReactElement } from 'react';
 import type { Metadata } from 'next';
@@ -78,8 +75,10 @@ export default async function ConnectPage(): Promise<ReactElement> {
   if (!user) {
     redirect(`/auth/login?returnTo=${encodeURIComponent('/connect')}`);
   }
-  const origin = appOriginFromHeaders(await headers());
-  const { assistants } = await connectionState(getDatabase(), user.id);
+  const origin = appOrigins.ofHeaders(await getRequestHeaders());
+  const { assistants } = await services().account.state.connectionState(
+    user.id,
+  );
 
   return (
     <>
@@ -93,7 +92,10 @@ export default async function ConnectPage(): Promise<ReactElement> {
       >
         <div className="mt-8 max-w-2xl">
           <p className="mb-2 text-sm font-semibold">MCP server address</p>
-          <CopyField value={mcpUrl(origin)} label="MCP server address" />
+          <CopyField
+            value={services().account.mcpUrl(origin)}
+            label="MCP server address"
+          />
         </div>
       </PageHeader>
 

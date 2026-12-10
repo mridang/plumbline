@@ -2,13 +2,13 @@ import { ChevronIcon } from '@/components/icons';
 import { Badge } from '@/components/ui-app/badge';
 import { CopyButton } from '@/components/ui-app/copy-button';
 import { RelativeTime } from '@/components/ui-app/relative-time';
-import { countOf } from '@/lib/intl';
+import { intl } from '@/utils/intl';
 import { ISSUE_STATE_LABELS, STATUS_LABELS } from './results';
-import type { Tone } from '@/components/ui-app/tone';
-import type { IssueRef } from '@/domain/db/issue-history';
-import type { Finding, FindingLink, HintOutcome } from '@/domain/scan/outcome';
-
 import type { Status } from './results';
+import type { Tone } from '@/components/ui-app/tone';
+import type { IssueRef } from '@/domain/suite';
+import type { Finding, FindingLink, HintOutcome } from '@/domain/scans';
+
 import type { ReactElement } from 'react';
 
 /** A plain `http:` or `https:` address at the start of the text. */
@@ -300,12 +300,12 @@ export function HintRow({
             <Badge tone="neutral">
               {issues.length === 1
                 ? `Issue #${issues[0]?.number}`
-                : countOf(issues.length, 'issue')}
+                : intl.countOf(issues.length, 'issue')}
             </Badge>
           ) : null}
           {hint.findings.length > 0 ? (
             <span className="tabular-nums">
-              {countOf(hint.findings.length, 'finding')}
+              {intl.countOf(hint.findings.length, 'finding')}
             </span>
           ) : null}
           <ChevronIcon

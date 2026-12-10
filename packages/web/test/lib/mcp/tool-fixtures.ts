@@ -3,21 +3,13 @@
  *
  * Tools that exist only to exercise the MCP library. They stand in for an app's
  * real ones, so the library can be tested on tool shapes no single app happens
- * to have: one that writes, one that destroys, one that forgives a looser
+ * to have: one that toolEffects.writes.bind(toolEffects), one that destroys, one that forgives a looser
  * argument name, one that refuses a call before it runs.
  */
 
 import { z } from 'zod';
-
-import {
-  McpTool,
-  READS,
-  READS_THE_WEB,
-  dataResult,
-  errorResult,
-  textResult,
-  writes,
-} from '@/lib/mcp';
+import { McpTool, READS, toolEffects, toolResults } from '@/lib/mcp';
+import { READS_THE_WEB } from '@/lib/mcp/tool/tool';
 import type {
   ArgumentSpellings,
   JsonSchema,
@@ -65,7 +57,7 @@ export class CountTool extends McpTool<'count', FixtureContext> {
     context: FixtureContext,
   ): Promise<ToolResult> {
     context.ran.push(this.name);
-    return dataResult('Counted.', { count: args.limit });
+    return toolResults.dataResult('Counted.', { count: args.limit });
   }
 }
 
@@ -88,7 +80,7 @@ export class FetchTool extends McpTool<'fetch', FixtureContext> {
     context: FixtureContext,
   ): Promise<ToolResult> {
     context.ran.push(this.name);
-    return textResult('Fetched.');
+    return toolResults.textResult('Fetched.');
   }
 }
 
@@ -107,7 +99,9 @@ export class RenameTool extends McpTool<'rename', FixtureContext> {
     })
     .strict();
 
-  readonly annotations: ToolAnnotations = writes({ idempotent: true });
+  readonly annotations: ToolAnnotations = toolEffects.writes({
+    idempotent: true,
+  });
 
   override readonly spellings: ArgumentSpellings = {
     aliases: { name: 'thing' },
@@ -119,7 +113,7 @@ export class RenameTool extends McpTool<'rename', FixtureContext> {
     context: FixtureContext,
   ): Promise<ToolResult> {
     context.ran.push(this.name);
-    return textResult(`Renamed ${args.thing}.`);
+    return toolResults.textResult(`Renamed ${args.thing}.`);
   }
 }
 
@@ -133,7 +127,7 @@ export class DeleteTool extends McpTool<'delete', FixtureContext> {
 
   readonly input = z.object({}).strict();
 
-  readonly annotations: ToolAnnotations = writes({
+  readonly annotations: ToolAnnotations = toolEffects.writes({
     destructive: true,
     idempotent: true,
   });
@@ -142,7 +136,7 @@ export class DeleteTool extends McpTool<'delete', FixtureContext> {
     context: FixtureContext,
   ): Promise<ToolResult | undefined> {
     return context.refuse === true
-      ? errorResult('Not allowed just now.')
+      ? toolResults.errorResult('Not allowed just now.')
       : undefined;
   }
 
@@ -151,6 +145,6 @@ export class DeleteTool extends McpTool<'delete', FixtureContext> {
     context: FixtureContext,
   ): Promise<ToolResult> {
     context.ran.push(this.name);
-    return textResult('Deleted.');
+    return toolResults.textResult('Deleted.');
   }
 }

@@ -1,8 +1,8 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { GET } from '@/app/schemas/plumbline.schema.json/route';
-import { SCHEMA_PATH, SCHEMA_URL } from '@/domain/suite/config-schema';
-import { applyResponseHeaders } from '@/lib/core/http/headers';
+import { SCHEMA_PATH, SCHEMA_URL } from '@/domain/suite';
+import { APP_CACHE_CONTROL, APP_SECURITY } from '@/domain/http';
 
 /** Matches a quoted 32-character hex ETag. */
 const QUOTED_ETAG = /^"[0-9a-f]{32}"$/u;
@@ -61,7 +61,11 @@ describe('GET /schemas/plumbline.schema.json', () => {
   });
 
   it('is left open and cacheable once the site adds its own headers', async () => {
-    const res = applyResponseHeaders(new Request(URL_OF), await get());
+    const request = new Request(URL_OF);
+    const res = APP_CACHE_CONTROL.apply(
+      request,
+      APP_SECURITY.decorate(request, await get()),
+    );
     expect(res.headers.get('cross-origin-resource-policy')).toBe(
       'cross-origin',
     );

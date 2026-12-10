@@ -8,6 +8,10 @@ Every check runs on the server, in the `ProbeScanner` Durable Object (the hints 
 
 `scripts/build-catalogue.mjs` writes the list of checks to `dist/catalogue.ts` from the built hints package before every build, test, type check and lint, and `scripts/build-views.mjs` bundles the MCP views into `dist/views/`.
 
+## Layout
+
+A route file under `src/app/` is the controller of its URL: it builds the controller (`ApiController`, `GitHubWebhook` or the MCP controller) as a module const that is not exported, exports only the HTTP methods Next allows, and does no more than decode the request, call services and shape the response. The services are classes in `src/domain/<area>/`, wired once in `src/domain/services/index.ts` and reached through `services()`; each area also owns its tables (`schema.ts`) and its repositories (`repository.ts` or `repositories/`). `src/lib/` holds the generic libraries that know nothing of plumbline's tables or rules. Every package directory exposes only what its `index.ts` exports (its service and the types and constants callers use); other code imports a package through it (`@/domain/suite`, never `@/domain/suite/config/rules`), and a deep import is a lint error.
+
 ## Stack
 
 - Next.js 16 (App Router), React 19 and Tailwind 4, on Cloudflare Workers via OpenNext (`@opennextjs/cloudflare`)
@@ -22,15 +26,15 @@ Signing in asks for identity only (`openid email profile`). Scanning and the lis
 
 In Google Cloud, create an **OAuth client ID** (Web application) and add these **Authorized redirect URIs**:
 
-- `http://localhost:3737/auth/callback` (dev)
-- `https://plumbline.apps.mrida.ng/auth/callback` (prod)
+- `http://localhost:3737/api/auth/callback/google` (dev)
+- `https://plumbline.apps.mrida.ng/api/auth/callback/google` (prod)
 
 Settings, in `packages/web/.env` locally (gitignored) and as Worker secrets in production (see [Deploy](#deploy)):
 
 ```sh
 GOOGLE_OAUTH_CLIENT_ID=
 GOOGLE_OAUTH_CLIENT_SECRET=
-SESSION_SECRET=     # openssl rand -base64 32; signs the session cookie
+SESSION_SECRET=     # openssl rand -base64 32; Better Auth's secret: signs the session cookie and encrypts its stored tokens
 SCAN_SECRET=        # openssl rand -base64 32; signs scan ids
 ```
 
@@ -51,7 +55,7 @@ A repository's sites come from up to four places, and each site remembers which 
 
 The repository's sites are those of 1 and 2 together, else those of 3. A site is dropped when the place it came from stops naming it: a file that no longer lists an address, an environment that now reports another address, a Wrangler route or website field once a deployment or the file names a site. A repository that could not be read, or a `plumbline.yaml` that could not be read, changes nothing. Each site is a domain of the owner, tagged with its repository, up to the limit of fifty domains. A repository that deploys somewhere other than a Cloudflare Worker is found through its deployments, or by listing its sites in `plumbline.yaml`.
 
-Every check runs on the server, in the `ProbeScanner` object (the same one the pages use; see `src/lib/cloudflare/probe-scanner.ts`), so a run started by GitHub has the same checks as one started from the domain's page: TLS, certificates, DNS and mail as well as the page checks. When GitHub reports a successful deployment (a `deployment_status` event) the webhook only leaves a job with the scan queue (`src/domain/suite/queue.ts`) and answers at once: a scan takes tens of seconds, longer than a delivery may keep working. The job is kept in D1 (`pending_scans`) and the queue's consumer runs it in a scanner Durable Object of its own, so each job has its own container and many repositories are checked at the same time (the limit is set in `wrangler.jsonc`: the consumer's `max_concurrency` plus the page scans must fit in the container's `max_instances`). Several deployments in a row of one repository cause one scan, of the newest commit; a failed job is retried with a growing delay and then goes to the dead-letter queue, which is logged, and the cron trigger sends again any job that has waited over an hour. A delivery that GitHub sends again is recognised by its id and leaves one job.
+Every check runs on the server, in the `ProbeScanner` object (the same one the pages use; see `src/domain/suite/scanning/probe.ts`), so a run started by GitHub has the same checks as one started from the domain's page: TLS, certificates, DNS and mail as well as the page checks. When GitHub reports a successful deployment (a `deployment_status` event) the webhook only leaves a job with the scan queue (`src/domain/suite/scanning/queue.ts`) and answers at once: a scan takes tens of seconds, longer than a delivery may keep working. The job is kept in D1 (`pending_scans`) and the queue's consumer runs it in a scanner Durable Object of its own, so each job has its own container and many repositories are checked at the same time (the limit is set in `wrangler.jsonc`: the consumer's `max_concurrency` plus the page scans must fit in the container's `max_instances`). Several deployments in a row of one repository cause one scan, of the newest commit; a failed job is retried with a growing delay and then goes to the dead-letter queue, which is logged, and the cron trigger sends again any job that has waited over an hour. A delivery that GitHub sends again is recognised by its id and leaves one job.
 
 The queues must exist before the Worker is deployed (the deploy workflow creates them if they are missing; the API token needs the Queues Edit permission): `wrangler queues create plumbline-scans` and `wrangler queues create plumbline-scans-dlq`. The rules (below) say which of the checks count; a check the scanner could not run this time (it timed out, or it needs a real browser) keeps what the previous run found, so a slow check does not make a problem look fixed and then found again. A run where no check ran at all is treated as a site that could not be reached, never as a clean one.
 
@@ -100,7 +104,7 @@ When `plumbline.yaml` changes on the default branch the live site is checked aga
 
 #### Checking the file in your editor
 
-The file has a JSON Schema, served at <https://plumbline.apps.mrida.ng/schemas/plumbline.schema.json>. It lists every key, every rule set and every rule (each check of the catalogue, with what it looks at), and refuses what the reader reports as a mistake, so the editor completes names and underlines a rule that does not exist or a level that is not one. It is generated from the reader and the catalogue (`src/domain/suite/config-schema.ts`), so a check added later is in it with no change, and the tests hold it to the reader. Point the file at it with a comment on the first line:
+The file has a JSON Schema, served at <https://plumbline.apps.mrida.ng/schemas/plumbline.schema.json>. It lists every key, every rule set and every rule (each check of the catalogue, with what it looks at), and refuses what the reader reports as a mistake, so the editor completes names and underlines a rule that does not exist or a level that is not one. It is generated from the reader and the catalogue (`src/domain/suite/config/json-schema.ts`), so a check added later is in it with no change, and the tests hold it to the reader. Point the file at it with a comment on the first line:
 
 ```yaml
 # yaml-language-server: $schema=https://plumbline.apps.mrida.ng/schemas/plumbline.schema.json
@@ -124,7 +128,7 @@ A `plumbline.json` cannot carry a `$schema` key (the reader reports it as an unk
 
 Create a GitHub App (Settings, Developer settings, GitHub Apps) with:
 
-- **Callback URLs** (GitHub apps take several), each on `https://plumbline.apps.mrida.ng` in production and `http://localhost:3737` for development: `/auth/github/link/callback` (linking a GitHub account to a Google sign-in) and `/auth/github/callback` (signing in with GitHub). The earlier `/api/github/callback` still answers, with a redirect to the first, until the settings are changed; then delete `src/app/api/github/callback/route.ts`.
+- **Callback URLs** (GitHub apps take several), each on `https://plumbline.apps.mrida.ng` in production and `http://localhost:3737` for development: `/auth/github/link/callback` (linking a GitHub account to a sign-in) and `/api/auth/callback/github` (signing in with GitHub, Better Auth's callback). The earlier `/api/github/callback` still answers, with a redirect to the first, until the settings are changed; then delete `src/app/api/github/callback/route.ts`.
 - **Request user authorization (OAuth) during installation:** ticked. GitHub then disables the Setup URL and Redirect on update and sends people back to the callback URL, which is what the app wants (it needs the sign-in `code` only that flow supplies). Leave Enable Device Flow off.
 - **Webhook URL:** `https://plumbline.apps.mrida.ng/webhooks/github`, with a webhook secret. The earlier `/api/github/webhook` still answers with the same handler until the setting is changed; then delete `src/app/api/github/webhook/route.ts`.
 - **Permissions:** Repository permissions: Contents (read-only for the repository's files and `plumbline.yaml`; read and write only if you want `repository_dispatch` events, see below), Deployments (read-only), Issues (read and write, for the issues that track each check of a site), Checks (read and write, for the check run on a preview), and Pull requests (read-only, to name the pull request that fixed a problem). Metadata is read-only by default.
@@ -172,13 +176,13 @@ GitHub cannot reach `localhost`, so to try webhooks locally forward them with a 
 
 ## The live dashboard and notifications
 
-`/dashboard` shows every repository and site of the signed-in person and how each stands, and updates as checks run, with no refreshing. A per-person Durable Object (`UserHub`, `src/lib/cloudflare/user-hub.ts`) holds the open server-sent-event streams and replays what a reconnecting browser missed from the `live_events` table; the same pattern as marshall's `RepoHub`. A check tells the dashboard when it begins and ends (`src/domain/live/live.ts`).
+`/dashboard` shows every repository and site of the signed-in person and how each stands, and updates as checks run, with no refreshing. A per-person Durable Object (`UserHub`, `src/domain/live/hub/user-hub.ts`) holds the open server-sent-event streams and replays what a reconnecting browser missed from the `live_events` table; the same pattern as marshall's `RepoHub`. A check tells the dashboard when it begins and ends (`src/domain/live/service.ts`).
 
-Notifications use Web Push with VAPID, as in marshall. The public key and subject are `vars` in `wrangler.jsonc`; the private key is a secret, `VAPID_PRIVATE_KEY` in `packages/web/.env` locally and `wrangler secret put VAPID_PRIVATE_KEY` in production. Without it notifications are simply off. A person is told when a site starts to fail, is fixed, stops answering, or has a different number of problems after a check (`src/domain/live/changes.ts`), and turns them on per device on the dashboard.
+Notifications use Web Push with VAPID, as in marshall. The public key and subject are `vars` in `wrangler.jsonc`; the private key is a secret, `VAPID_PRIVATE_KEY` in `packages/web/.env` locally and `wrangler secret put VAPID_PRIVATE_KEY` in production. Without it notifications are simply off. A person is told when a site starts to fail, is fixed, stops answering, or has a different number of problems after a check (`src/domain/live/change-narrator.ts`), and turns them on per device on the dashboard.
 
 ## Moving to the Workers Paid plan
 
-Every number that depends on the Cloudflare plan is in `src/domain/suite/limits.ts`: how many sites one deployment checks, how many a cron trigger re-checks, and how many are checked at the same time. The Free plan's values are the default. This account is on Paid: `WORKERS_PLAN` is `paid` in the `vars` of `wrangler.jsonc` and the cron trigger fires every ten minutes. To go back to Free, set it to `free` and use `*/30 * * * *` (the Free plan allows five cron triggers per account).
+Every number that depends on the Cloudflare plan is in `src/domain/suite/scanning/limits.ts`: how many sites one deployment checks, how many a cron trigger re-checks, and how many are checked at the same time. The Free plan's values are the default. This account is on Paid: `WORKERS_PLAN` is `paid` in the `vars` of `wrangler.jsonc` and the cron trigger fires every ten minutes. To go back to Free, set it to `free` and use `*/30 * * * *` (the Free plan allows five cron triggers per account).
 
 ## Connecting an assistant (MCP)
 
@@ -188,9 +192,10 @@ Plumbline is listed for the [MCP Registry](https://registry.modelcontextprotocol
 
 - **Scopes:** `checks:read` (list checks, domains and reports) and `checks:write` (add and remove domains, choose their checks).
 - **Tools:** `list_checks`, `list_domains`, `list_repositories` (what the dashboard shows: the person's own sites and those of the repositories they can see on GitHub), `get_domain`, `list_reports`, `get_report` (drawn as an MCP Apps view), `add_domain`, `remove_domain`, `configure_checks` and `scan_domain`. The checks never run on the server, so `scan_domain` says how to run a scan (the Plumbline page, or the CLI command) instead of starting one.
-- **Discovery:** `/.well-known/oauth-protected-resource/mcp` (RFC 9728) and `/.well-known/oauth-authorization-server` (RFC 8414).
-- **Client registration:** Client ID Metadata Documents and dynamic registration (`/oauth/register`, RFC 7591). Public clients only, PKCE `S256` required.
-- **Disconnect:** the connected apps in the account, or `POST /oauth/revoke`.
+- **Discovery:** `/.well-known/oauth-protected-resource/mcp` (RFC 9728) and `/.well-known/oauth-authorization-server/api/auth` (RFC 8414).
+- **Authorization server:** [Better Auth](https://www.better-auth.com) (`mcp()` and `cimd()`, under `/api/auth`), which also signs people in with Google or GitHub and keeps their sessions. Clients register with Client ID Metadata Documents; dynamic registration is off. PKCE `S256` required; refresh tokens rotate.
+- **Protocol:** the official MCP SDK (`@modelcontextprotocol/server`), which serves both protocol eras.
+- **Disconnect:** the connected apps in the account.
 
 ## REST API
 
@@ -212,13 +217,13 @@ The app's data is a REST API under `/api`, designed to the [Zalando RESTful API 
 | `/api/github/syncs`                                 | create (read the installations again)  |
 | `/api/sessions`, `/api/sessions/self`               | delete (sign out everywhere, sign out) |
 
-Scanning and the checks are public. Everything else needs the `plumbline_session` cookie, answers `401` without it and `403` for a change sent from another site, and is scoped to the signed-in person. A scan of a kept domain runs the checks chosen for it in the browser, and the browser saves the outcome as a report; nothing is scanned on a schedule.
+Scanning and the checks are public. Everything else needs the session cookie (`better-auth.session_token`), answers `401` without it and `403` for a change sent from another site, and is scoped to the signed-in person. A scan of a kept domain runs the checks chosen for it in the browser, and the browser saves the outcome as a report; nothing is scanned on a schedule.
 
 ## Limits
 
 Two layers, cheapest first. A refused request answers `429` with `Retry-After`.
 
-1. Cloudflare Workers Rate Limiting bindings, checked in the Worker before the app runs. The limits are in `wrangler.jsonc`; which request counts against which binding is in `src/lib/core/http/edge-limits.ts` and `extras.ts`. They are per Cloudflare location and eventually consistent: a cost guard, not an accounting system.
+1. Cloudflare Workers Rate Limiting bindings, checked in the Worker before the app runs. The limits are in `wrangler.jsonc`; which request counts against which binding is in `src/lib/cloudflare/edge/limit/` and `src/domain/http/extras.ts`. They are per Cloudflare location and eventually consistent: a cost guard, not an accounting system.
 
    | Binding            | Counts                                                        | Per minute |
    | ------------------ | ------------------------------------------------------------- | ---------- |
@@ -235,7 +240,7 @@ Two layers, cheapest first. A refused request answers `429` with `Retry-After`.
    | `RL_MCP_ANONYMOUS` | `/mcp` without a token, per address                           | 60         |
    | `RL_ADDRESS`       | everything that is not a static file, per address             | 900        |
 
-2. A cooldown in D1: one page (its canonical URL) can be scanned once every five minutes, by anyone (`src/domain/scan/cooldown.ts`). The edge limits stop one visitor from starting many scans; this stops many visitors from hammering one site.
+2. A cooldown in D1: one page (its canonical URL) can be scanned once every five minutes, by anyone (`src/domain/scans/limits/cooldown.ts`). The edge limits stop one visitor from starting many scans; this stops many visitors from hammering one site.
 
 ## Local development
 
@@ -269,7 +274,7 @@ devbox run -- npm run build
 devbox run -- npm run deploy --workspace packages/web   # D1 migrations, opennextjs-cloudflare build, wrangler deploy
 ```
 
-The custom domain `plumbline.apps.mrida.ng` requires the `apps.mrida.ng` zone on the Cloudflare account. Register `https://plumbline.apps.mrida.ng/auth/callback` as the Google OAuth redirect URI.
+The custom domain `plumbline.apps.mrida.ng` requires the `apps.mrida.ng` zone on the Cloudflare account. Register `https://plumbline.apps.mrida.ng/api/auth/callback/google` as the Google OAuth redirect URI.
 
 GitHub Actions (`deploy.yml`) builds the workspaces and deploys on pushes to `master`. It needs a `CLOUDFLARE_API_TOKEN` secret and a `CLOUDFLARE_ACCOUNT_ID` variable in the `production` environment.
 
@@ -282,10 +287,10 @@ Apache-2.0
 `openapi.json` describes the REST contract under `/api` and nothing else, and `test/openapi.test.ts` fails when it and the route files drift apart (every route has an operation and the other way round, every secured operation answers 401 without a session, every error is documented as `application/problem+json`). Every operation can be called by one ordinary signed-in account: there is no administrator role and nothing that needs one. To run the whole contract as that account:
 
 ```bash
-# Sign in in a browser, copy the value of the plumbline_session cookie, then
+# Sign in in a browser, copy the value of the better-auth.session_token cookie, then
 export PLUMBLINE_SESSION='<the cookie value>'
 schemathesis run openapi.json --url https://plumbline.apps.mrida.ng \
-  --header "Cookie: plumbline_session=$PLUMBLINE_SESSION" \
+  --header "Cookie: better-auth.session_token=$PLUMBLINE_SESSION" \
   --header "Origin: https://plumbline.apps.mrida.ng" \
   --exclude-operation-id createScan
 ```

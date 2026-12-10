@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
-
 import { ReadWriteScopes } from '@/lib/mcp';
+
 import { CountTool, DeleteTool, FetchTool, RenameTool } from './tool-fixtures';
 
 const scopes = new ReadWriteScopes('things:read', 'things:write');

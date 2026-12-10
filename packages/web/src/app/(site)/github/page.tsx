@@ -1,5 +1,6 @@
 import Link from 'next/link';
 import { redirect } from 'next/navigation';
+import { services } from '@/domain/services';
 
 import { RepoLabel } from '@/components/repos/repo-label';
 import { siteHref } from '@/components/repos/site-href';
@@ -11,13 +12,10 @@ import { Section } from '@/components/ui-app/section';
 import { Callout } from '@/components/ui/callout';
 import { Container } from '@/components/ui/layout';
 import { PageHeading } from '@/components/ui-app/page-heading';
-import { getDatabase } from '@/domain/db/client';
-import { listDomains } from '@/domain/db/domains';
-import { getLink, listInstallations, listRepos } from '@/domain/db/github';
-import { signedInWithGithub } from '@/domain/github/sign-in';
-import { githubConfig } from '@/domain/github/service';
-import { getCurrentUser } from '@/lib/core/auth/current-user';
-import { countOf } from '@/lib/intl';
+import { getDatabase } from '@/domain/db';
+
+import { getCurrentUser } from '@/domain/session';
+import { intl } from '@/utils/intl';
 
 import { DisconnectButton } from './_components/github-actions';
 import type { ReactElement } from 'react';
@@ -58,16 +56,16 @@ export default async function GitHubPage({
     redirect(`/auth/login?returnTo=${encodeURIComponent('/github')}`);
   }
   const { error } = await searchParams;
-  const configured = githubConfig() !== null;
+  const configured = services().github.config !== null;
   const db = getDatabase();
   const [link, installations, repos, domains] = await Promise.all([
-    getLink(db, user.id),
-    listInstallations(db, user.id),
-    listRepos(db, user.id),
-    listDomains(db, user.id),
+    services(db).github.links.getLink(user.id),
+    services(db).github.links.listInstallations(user.id),
+    services(db).github.links.listRepos(user.id),
+    services(db).domains.repository.listDomains(user.id),
   ]);
   const added = new Set(domains.map((domain) => domain.host));
-  const githubOnly = signedInWithGithub(user);
+  const githubOnly = await services(db).github.signedInWithGithub(user.id);
   const deployed = repos.filter((repo) => repo.hosts.length > 0);
   const others = repos.filter((repo) => repo.hosts.length === 0);
 
@@ -155,7 +153,7 @@ export default async function GitHubPage({
             title="Deployed web applications"
             description={
               deployed.length > 0
-                ? `${countOf(deployed.length, 'repository', 'repositories')} serving a site.`
+                ? `${intl.countOf(deployed.length, 'repository', 'repositories')} serving a site.`
                 : undefined
             }
           >

@@ -1,21 +1,10 @@
 /**
  * @packageDocumentation
  *
- * Public surface of the Web Push library: encryption, VAPID signing,
- * one-shot delivery, and the D1 subscription store. The implementation
- * is pure Web Crypto so it runs unchanged in a Cloudflare Worker.
+ * The Web Push library, self-contained and made of classes behind interfaces. Build one WebPush (usually with WebPush.forVapid) and inject it where a notification is sent; everything it is made of (the Aes128GcmEncryptor, the Es256VapidSigner, the FetchPushTransport, the WebPushSender) is a class of its own that can be swapped or used alone. It is pure Web Crypto, so it runs unchanged in a Cloudflare Worker, and it imports nothing from any other part of the app's lib.
  */
-
-export { encryptPayload } from './encrypt';
-export type { EncryptedPayload } from './encrypt';
-export { signVapidAuthHeader } from './vapid';
-export { WebPushSender } from './send';
-export type { VapidConfig, WebPushSenderOptions } from './send';
-export { PushNotifier } from './notifier';
-export type { BroadcastResult, DeliveryOutcome } from './notifier';
-export type {
-  DeliveryResult,
-  PushPayload,
-  PushSubscriptionRecord,
-  PushSubscriptionStore,
-} from './types';
+export { WebPush } from './service/web';
+export { SubscriptionIds } from './subscription/ids';
+export type { PushSubscriptionRecord } from './subscription/record';
+export type { PushSubscriptionStore } from './subscription/store';
+export type { PushTransport } from './transport/transport';

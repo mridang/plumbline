@@ -4,7 +4,7 @@ import path from 'node:path';
 import { describe, expect, it } from '@jest/globals';
 
 import { packageDirectorySync } from 'package-directory';
-import { SITE_URL } from '@/utils/site';
+import { SITE_URL } from '@/domain/site';
 import {
   CAPABILITIES,
   INSTRUCTIONS,

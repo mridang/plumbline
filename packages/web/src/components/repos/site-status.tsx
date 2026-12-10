@@ -3,7 +3,7 @@ import { Badge } from '@/components/ui-app/badge';
 import type { SiteResult } from '@/components/repos/site-filter';
 import type { ReactElement } from 'react';
 import type { Tone } from '@/components/ui-app/tone';
-import type { SiteState } from '@/domain/db/live';
+import type { SiteState } from '@/domain/live';
 
 /** The words and tone for each result of a check. */
 export const RESULTS: Readonly<

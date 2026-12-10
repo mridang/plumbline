@@ -8,8 +8,8 @@ import {
   placeOf,
 } from '@/components/scan/hint-row';
 import { html } from '../render';
-import type { IssueRef } from '@/domain/db/issue-history';
-import type { Finding, HintOutcome } from '@/domain/scan/outcome';
+import type { IssueRef } from '@/domain/suite';
+import type { Finding, HintOutcome } from '@/domain/scans';
 
 /** Matches the time element with the expected timestamp. */
 const ISO_TIME_ELEMENT_PATTERN =
@@ -317,6 +317,7 @@ describe('HintRow', () => {
               source: 'owasp',
               title: 'HSTS',
               url: 'https://upstream.test/hsts',
+
               // eslint-disable-next-line no-script-url -- the test needs the dangerous scheme as its input
               docsUrl: 'javascript:x',
               summary: '',

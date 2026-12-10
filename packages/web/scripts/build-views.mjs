@@ -1,8 +1,11 @@
 /**
- * Bundles each MCP Apps View (a React component mounted by src/views/<name>.tsx)
- * into a single self-contained HTML document and writes it as a TypeScript
- * module. The MCP server imports those modules and serves the HTML from
- * `resources/read` as the `ui://` resource bodies.
+ * Bundles each MCP Apps View into a single self-contained HTML document and
+ * writes it as a TypeScript module. A View is the file `view.tsx` next to its
+ * tool (`src/domain/mcp/tools/<tool>/view.tsx`): a React component exported as
+ * `View`. Nothing else is registered: a tool folder that has a `view.tsx` has a
+ * View, and the code that mounts it is written here. The MCP server imports the
+ * generated modules and serves the HTML from `resources/read` as the `ui://`
+ * resource bodies.
  *
  * The View is a real browser React app: esbuild bundles React + the ext-apps
  * client bridge inline (the iframe has no module loader of its own), so the
@@ -11,7 +14,7 @@
  * Content-Security-Policy (`script-src 'unsafe-inline'`, nothing external)
  * allows without declaring any origin.
  *
- * Each generated module exports:
+ * Each generated module (`dist/views/<tool>.ts`) exports:
  *   - `html`: the document,
  *   - `contentHash`: the SHA-256 (hex) of that document. The server derives the
  *     View's `ui://` address from it, so hosts, which cache a View by its
@@ -26,9 +29,11 @@ import path from 'node:path';
 import { build } from 'esbuild';
 
 const root = path.resolve(import.meta.dirname, '..');
+const toolsDir = path.resolve(root, 'src/domain/mcp/tools');
 const outDir = path.resolve(root, 'dist/views');
 
 /** The index module of zod's locales, wherever the package manager put it. */
+
 // eslint-disable-next-line require-unicode-regexp -- esbuild hands the filter to Go's regexp engine, which rejects the JavaScript `u` flag
 const ZOD_LOCALES_INDEX = /zod[\\/]v4[\\/]locales[\\/]index\.js$/;
 
@@ -42,32 +47,40 @@ async function exists(file) {
   }
 }
 
-/** The app's name, as `src/utils/site.ts` gives it, for the page titles. */
+/** The app's name, as `src/domain/site.ts` gives it, for the page titles. */
 const SITE_NAME =
   /export const SITE_NAME = '([^']+)'/u.exec(
-    await readFile(path.resolve(root, 'src/utils/site.ts'), 'utf8'),
+    await readFile(path.resolve(root, 'src/domain/site.ts'), 'utf8'),
   )?.[1] ?? '';
 
 /**
- * The Views to bundle: every entry point `src/views/<name>.tsx` that mounts a
- * component of its own (`src/views/<name>-view.tsx`), titled with the app's
- * name and the View's ("chowdown recipe card").
+ * The Views to bundle: every tool folder with a `view.tsx`, titled with the
+ * app's name and the tool's ("chowdown get recipe").
  */
-const VIEW_FILES = await readdir(path.resolve(root, 'src/views'));
-const VIEW_CANDIDATES = VIEW_FILES.filter((file) =>
-  file.endsWith('-view.tsx'),
-).map((file) => file.slice(0, -'-view.tsx'.length));
-const VIEW_HAS_ENTRY = await Promise.all(
-  VIEW_CANDIDATES.map((name) =>
-    exists(path.resolve(root, `src/views/${name}.tsx`)),
-  ),
+const TOOL_ENTRIES = await readdir(toolsDir, { withFileTypes: true });
+const TOOL_NAMES = TOOL_ENTRIES.filter((entry) => entry.isDirectory()).map(
+  (entry) => entry.name,
 );
-const VIEWS = VIEW_CANDIDATES.filter((_name, index) => VIEW_HAS_ENTRY[index])
+const HAS_VIEW = await Promise.all(
+  TOOL_NAMES.map((name) => exists(path.resolve(toolsDir, name, 'view.tsx'))),
+);
+const VIEWS = TOOL_NAMES.filter((_name, index) => HAS_VIEW[index])
   .toSorted()
   .map((name) => ({
     name,
     title: `${SITE_NAME} ${name.replaceAll('-', ' ')}`,
   }));
+
+/** What mounts a View: the document's `#root` is filled with the component. */
+const MOUNT = `
+import { createRoot } from 'react-dom/client';
+import { View } from './view';
+
+const root = document.querySelector('#root');
+if (root) {
+  createRoot(root).render(<View />);
+}
+`;
 
 /**
  * Zod ships message catalogues for 50 languages and exposes them all as one
@@ -91,7 +104,12 @@ await mkdir(outDir, { recursive: true });
 // eslint-disable-next-line functional/no-loop-statements -- builds run in order and each logs its result
 for (const { name, title } of VIEWS) {
   const result = await build({
-    entryPoints: [path.resolve(root, `src/views/${name}.tsx`)],
+    stdin: {
+      contents: MOUNT,
+      resolveDir: path.resolve(toolsDir, name),
+      sourcefile: `${name}.tsx`,
+      loader: 'tsx',
+    },
     bundle: true,
     format: 'iife',
     minify: true,
@@ -102,7 +120,6 @@ for (const { name, title } of VIEWS) {
     define: { 'process.env.NODE_ENV': '"production"' },
     plugins: [slimZodLocales],
   });
-
   const js = result.outputFiles[0].text;
   const html = `<!doctype html>
 <html lang="en">
@@ -110,7 +127,6 @@ for (const { name, title } of VIEWS) {
 <body><div id="root"></div><script type="module">${js}</script></body>
 </html>`;
   const contentHash = createHash('sha256').update(html).digest('hex');
-
   await writeFile(
     path.resolve(outDir, `${name}.ts`),
     `// AUTO-GENERATED by scripts/build-views.mjs — do not edit by hand.\n` +

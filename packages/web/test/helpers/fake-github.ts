@@ -1,4 +1,4 @@
-import { GitHubApi } from '@/domain/github/api';
+import { GitHubClient } from '@/lib/github';
 
 /** One request the fake GitHub received. */
 export interface Request {
@@ -19,7 +19,7 @@ export function github(
 ) {
   const requests: Request[] = [];
   let next = firstNumber;
-  const api = new GitHubApi(
+  const api = new GitHubClient(
     'tok',
     async (input: unknown, init?: RequestInit) => {
       const method = init?.method ?? 'GET';
@@ -27,6 +27,7 @@ export function github(
       requests.push({
         method,
         path,
+
         // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- JSON.parse returns any, and the test reads the parsed text as the shape its fixture wrote
         body: JSON.parse(
           typeof init?.body === 'string' ? init.body : '{}',

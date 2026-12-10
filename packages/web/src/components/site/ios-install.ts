@@ -14,7 +14,7 @@
  * exposed). It lives here, alone and tested, so nothing else needs to guess.
  */
 
-import { BRAND_NAME } from '@/app/_brand';
+import { BRAND_NAME } from '@/domain/brand';
 
 /** The user agents of iPhones, iPods and iPads. */
 const IOS_DEVICE_PATTERN = /iPhone|iPad|iPod/u;

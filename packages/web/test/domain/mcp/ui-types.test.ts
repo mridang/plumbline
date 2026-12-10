@@ -2,11 +2,14 @@ import { describe, expect, it } from '@jest/globals';
 import Ajv2020 from 'ajv/dist/2020.js';
 
 import { toolNamed } from '@/domain/mcp/tool-definitions';
-import { domainListResult, reportData } from '@/domain/mcp/tool-results';
-import { isDomainListData, isReportData } from '@/views/guards';
-import type { Domain } from '@/domain/db/domains';
-import type { Report } from '@/domain/db/reports';
+import { ToolAnswers } from '@/domain/mcp/tool-answers';
+import { isDomainListData, isReportData } from '@/domain/mcp/apps/guards';
+import { testServices } from '../../helpers/graph';
+import type { Domain } from '@/domain/domains';
+import type { Report } from '@/domain/reports';
 import type { ReportData } from '@/domain/mcp/ui-types';
+
+const REPORT_RESOURCES = testServices().reports;
 
 const DOMAIN: Domain = {
   id: '00000000-0000-4000-8000-000000000001',
@@ -46,10 +49,12 @@ const REPORT: Report = {
 };
 
 /** What the server sends the report View. */
-const REPORT_DATA: ReportData = reportData(DOMAIN, REPORT);
+
+const answers = new ToolAnswers(REPORT_RESOURCES);
+const REPORT_DATA: ReportData = answers.reportData(DOMAIN, REPORT);
 
 /** What the server sends the domain-list View. */
-const LIST_CONTENT = domainListResult(
+const LIST_CONTENT = answers.domainListResult(
   [
     { domain: DOMAIN, checks: 10, latest: REPORT },
     { domain: { ...DOMAIN, id: 'd2', host: 'example.org' }, checks: 3 },

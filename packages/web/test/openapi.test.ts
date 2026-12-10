@@ -1,18 +1,11 @@
 import { readdir, readFile } from 'node:fs/promises';
 import path from 'node:path';
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  jest,
-} from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
 import { packageDirectorySync } from 'package-directory';
 import { ROUTE_MODULES } from './helpers/route-modules';
-import { APP_MIGRATIONS } from './lib/core/db/migrations';
-import { installCloudflareContext, sqliteD1 } from './lib/core/db/sqlite-d1';
+import { APP_MIGRATIONS } from './helpers/db/migrations';
+import { installCloudflareContext, sqliteD1 } from './helpers/db/sqlite-d1';
 
 /** Matches route file suffix. */
 const ROUTE_FILE_SUFFIX = /\/?route\.ts$/u;
@@ -30,12 +23,6 @@ const SNAKE_CASE_NAME = /^[a-z][a-z0-9_]*$/u;
 const HYPHEN_OR_TRAILING_SLASH = /(?:-|\/$)/u;
 
 const PACKAGE = packageDirectorySync({ cwd: import.meta.dirname })!;
-
-// eslint-disable-next-line tslop/no-module-mocking -- a route that signs a person out reads the cookie jar of the request in flight through next/headers; a test has none, so it gets an empty one
-jest.unstable_mockModule('next/headers', () => ({
-  cookies: async () => ({ get: () => undefined, getAll: () => [] }),
-  headers: async () => new Headers(),
-}));
 
 type Json = { [key: string]: unknown };
 interface Operation {
@@ -100,11 +87,16 @@ const pathOf = (file: string): string =>
     )}`;
 
 /**
- * The routes kept only so that an address still registered outside the code
- * (the GitHub App's callback and webhook URLs) keeps answering until the
- * registration is changed. They are not part of the contract.
+ * The routes that are not part of the contract: addresses still registered
+ * outside the code (the GitHub App's callback and webhook URLs) kept answering
+ * until the registration is changed, and the sign-in library's own endpoints
+ * (the Google and GitHub callbacks, the OAuth server), which it documents.
  */
-const ALIASES = new Set(['/api/github/callback', '/api/github/webhook']);
+const ALIASES = new Set([
+  '/api/github/callback',
+  '/api/github/webhook',
+  '/api/auth/[...all]',
+]);
 
 type Handler = (
   request: Request,
@@ -138,6 +130,7 @@ const registered = async (): Promise<
           key: `${method} ${pathname}`,
           path: pathname,
           method,
+
           // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the route module's exports are looked up by method name, and the table above lists only the methods it exports as handlers
           handler: module[method] as Handler,
         });
@@ -231,6 +224,7 @@ describe('openapi.json and the route files', () => {
         if (Number(code) < 400) {
           continue;
         }
+
         // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- a response's content is a JSON object when present, as the schema checks around it require
         const content = response(value)['content'] as Json | undefined;
         expect([key, code, Object.keys(content ?? {})]).toEqual([

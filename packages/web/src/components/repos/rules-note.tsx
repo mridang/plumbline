@@ -1,5 +1,5 @@
 import Link from 'next/link';
-import { countOf } from '@/lib/intl';
+import { intl } from '@/utils/intl';
 import type { ReactElement } from 'react';
 
 /** Where the schema of `plumbline.yaml` is served (see `schemas/plumbline.schema.json`). */
@@ -30,7 +30,7 @@ export function RulesNote({
       <p className="mt-1.5 max-w-3xl">
         {checks === undefined
           ? 'Only the checks your rules turn on are shown. '
-          : `These results cover the ${countOf(checks, 'check')} your rules turn on. `}
+          : `These results cover the ${intl.countOf(checks, 'check')} your rules turn on. `}
         They come from the <code className="font-mono">plumbline.yaml</code> in{' '}
         {repo}, or from <code className="font-mono">plumbline:recommended</code>{' '}
         when it has none. To check more, commit a{' '}

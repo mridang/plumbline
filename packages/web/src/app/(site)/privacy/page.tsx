@@ -1,6 +1,6 @@
 import { pageMetadata } from '@/app/_metadata';
 import { Container } from '@/components/ui/layout';
-import { CONTACT_EMAIL, PRIVACY_LAST_UPDATED } from '@/utils/site';
+import { CONTACT_EMAIL, PRIVACY_LAST_UPDATED } from '@/domain/site';
 
 import {
   LegalCode,

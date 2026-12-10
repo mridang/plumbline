@@ -6,9 +6,9 @@
  * outcomes first inside each section.
  */
 
-import { compareText } from '@/lib/intl';
-import type { IssueRef } from '@/domain/db/issue-history';
-import type { HintOutcome } from '@/domain/scan/outcome';
+import { intl } from '@/utils/intl';
+import type { IssueRef } from '@/domain/suite';
+import type { HintOutcome } from '@/domain/scans';
 
 /** An outcome, as the engine names it. */
 export type Status = HintOutcome['status'];
@@ -80,14 +80,14 @@ export function sectionsOf(
           ]
         : [];
     })
-    .toSorted((a, b) => a.order - b.order || compareText(a.title, b.title))
+    .toSorted((a, b) => a.order - b.order || intl.compareText(a.title, b.title))
     .map(({ id, title, hints: members }) => ({
       id,
       title,
       hints: members.toSorted(
         (a, b) =>
           STATUS_ORDER.indexOf(a.status) - STATUS_ORDER.indexOf(b.status) ||
-          compareText(a.name, b.name),
+          intl.compareText(a.name, b.name),
       ),
     }));
 }

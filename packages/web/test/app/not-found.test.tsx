@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { NOT_FOUND_LINK, NOT_FOUND_NOTE } from '@/app/_brand';
+import { NOT_FOUND_LINK, NOT_FOUND_NOTE } from '@/domain/brand';
 import NotFound, { metadata } from '@/app/not-found';
 import { html } from '../components/render';
 
