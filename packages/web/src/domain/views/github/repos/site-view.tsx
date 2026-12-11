@@ -19,7 +19,7 @@ import { StatusBadge } from './site-state';
 import { commitUrl } from './site-rows';
 import type { CheckSection } from './check-form';
 import type { Domain } from '@/domain/modules/domains';
-import type { IssueRef } from '@/domain/suite';
+import type { IssueRef } from '@/domain/modules/issues';
 import type { SiteStatus } from '@/domain/workflows';
 import type {
   Report,

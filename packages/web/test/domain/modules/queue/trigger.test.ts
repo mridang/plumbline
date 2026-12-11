@@ -37,7 +37,7 @@ const triggerOf = (
 ) => {
   const graph = new Services(db, env);
   return {
-    suite: graph.suite.state,
+    suite: graph.issues.state,
     disabled: graph.repositories.disabled,
     scheduledTrigger: new ScheduledTrigger(
       graph.findDueSites,

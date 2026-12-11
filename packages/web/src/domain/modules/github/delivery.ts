@@ -21,7 +21,8 @@
 
 import { sink } from '@/utils/log';
 import type { Delivery, DeploymentDetector } from './sync/detector';
-import type { SuiteService, SuiteRepository } from '@/domain/suite';
+import type { SuiteService } from '@/domain/suite';
+import type { DeliveryRepository } from './repositories/deliveries';
 import type { ScanJob, ScanQueue, SuiteJob } from '@/domain/modules/queue';
 import type { RepoSwitches } from './ports';
 import type { GithubRepository } from './repositories/links';
@@ -74,7 +75,7 @@ export interface GithubDeliveryDependencies {
   readonly queue: () => Parameters<GithubSuite['enqueueScan']>[0];
   readonly github: GithubRepository;
   readonly disabled: RepoSwitches;
-  readonly suiteRuns: () => SuiteRepository;
+  readonly deliveries: DeliveryRepository;
   readonly deployments: DeploymentDetector;
   readonly githubReader: GithubSyncService;
   readonly githubApi: GithubApiClient;
@@ -134,7 +135,7 @@ export class GithubDeliveryService {
     if (installationId === undefined) {
       return;
     }
-    const { suiteRuns, github, disabled, origins } = this.#deps;
+    const { deliveries, github, disabled, origins } = this.#deps;
     const deployed = this.#deps.suite().classifyDeployment(delivery);
     const owner = await github.ownerOfInstallation(installationId);
     const checkable =
@@ -149,7 +150,7 @@ export class GithubDeliveryService {
     }
     if (
       context.deliveryId !== null &&
-      !(await suiteRuns().claimDelivery(context.deliveryId))
+      !(await deliveries.claimDelivery(context.deliveryId))
     ) {
       return;
     }

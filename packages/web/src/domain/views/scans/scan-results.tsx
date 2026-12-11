@@ -18,7 +18,7 @@ import type { Tone } from '@/lib/ui';
 import type { Filter, OpenOverrides, Status } from './results';
 import type { ReactElement, ReactNode } from 'react';
 
-import type { IssueRef } from '@/domain/suite';
+import type { IssueRef } from '@/domain/modules/issues';
 import type { HintOutcome } from '@/domain/modules/scans';
 
 /** A scan under way or done, or a saved one: where the page ended up, and what has run. */

@@ -57,3 +57,13 @@ export const githubRepos = sqliteTable(
     index('idx_github_repos_name').on(table.full_name),
   ],
 );
+
+/** The id GitHub gave a webhook delivery, kept so a retried delivery is not handled twice. */
+export const webhookDeliveries = sqliteTable(
+  'webhook_deliveries',
+  {
+    delivery_id: text('delivery_id').primaryKey(),
+    received_at: text('received_at').notNull(),
+  },
+  (table) => [index('idx_webhook_deliveries_received').on(table.received_at)],
+);

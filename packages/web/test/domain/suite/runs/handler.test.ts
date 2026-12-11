@@ -4,9 +4,13 @@ import {
   SiteReconciler,
   readGitHubConfig,
 } from '@/domain/modules/github';
-import { CheckResults } from '@/domain/suite/findings/check-results';
+import {
+  CheckResults,
+  FindingDiffer,
+  PreviewBaseline,
+  SuiteRunBuilder,
+} from '@/domain/modules/reports';
 import { DeploymentRunner } from '@/domain/suite/runs/runner';
-import { FindingDiffer } from '@/domain/suite/findings/differ';
 import {
   GlobMatcher,
   RepoConfigLoader,
@@ -15,14 +19,12 @@ import {
   SuiteConfig,
 } from '@/domain/modules/config';
 import { PlanLimits } from '@/domain/modules/queue';
-import { PreviewBaseline } from '@/domain/suite/findings/baseline';
-import { RunDispatcher } from '@/domain/suite/runs/dispatcher';
-import { RunReportWriter } from '@/domain/suite/runs/report-writer';
 import {
   MAX_NEW_ISSUES,
+  RunDispatcher,
+  RunReportWriter,
   SuitePublisher,
-} from '@/domain/suite/issues/publisher';
-import { SuiteRunBuilder } from '@/domain/suite/runs/run-builder';
+} from '@/domain/modules/issues';
 import { Services, services } from '@/domain/services';
 import { createDatabase } from '@/domain/db';
 
@@ -36,8 +38,9 @@ import { sqliteD1 } from '../../../helpers/db/sqlite-d1';
 import { GITHUB_ENV } from '../../modules/github/github-test-kit';
 import { captureLogs } from '../../../helpers/logs';
 import { graphOf } from '../../../helpers/graph';
+import { checkLookup } from '../../../helpers/suite-parts';
 import type { RunDeps } from '@/domain/suite/runs/handler';
-import type { SuiteRun } from '@/domain/suite/runs/run-builder';
+import type { SuiteRun } from '@/domain/modules/reports';
 import type { Deployment } from '@/domain/suite/runs/runner';
 import type { GitHubConfig } from '@/domain/modules/github';
 
@@ -152,7 +155,7 @@ const handlerOf = (
 ) => {
   const graph = new Services(db, {});
   const repos = {
-    suite: graph.suite.state,
+    suite: graph.issues.state,
     runs: graph.reports.history,
     domains: graph.domains.repository,
     deployGaps: graph.repositories.deployGaps,
@@ -167,7 +170,7 @@ const handlerOf = (
   const baseline = new PreviewBaseline(globs);
   const addresses = new SiteAddressParser(graph.domains, graph.github);
   const suiteConfig = new SuiteConfig(addresses, configCatalogue);
-  const writer = new RunReportWriter(baseline);
+  const writer = new RunReportWriter(baseline, checkLookup);
   return new DeploymentHandler({
     runs: repos.runs,
     domains: repos.domains,
@@ -192,7 +195,7 @@ const handlerOf = (
       new PlanLimits(),
       addresses,
     ),
-    publisher: new SuitePublisher(repos.suite, writer),
+    publisher: new SuitePublisher(repos.suite, writer, checkLookup),
     dispatcher: new RunDispatcher(writer),
     rules,
     baseline,
@@ -247,7 +250,7 @@ describe('handleDeployment of the live site', () => {
       '`plumbline:recommended` rules were used',
     );
     expect(
-      await services(db).suite.state.issueOf(
+      await services(db).issues.state.issueOf(
         'acme/site',
         'site.test',
         'seo-viewport',
@@ -401,7 +404,7 @@ describe('handleDeployment of the live site, later deployments', () => {
     expect(later.calls.at(-1)?.path).toBe(
       '/repos/acme/site/issues/21/comments',
     );
-    const issueRow = await services(db).suite.state.issueOf(
+    const issueRow = await services(db).issues.state.issueOf(
       'acme/site',
       'site.test',
       'seo-viewport',
@@ -415,7 +418,7 @@ describe('handleDeployment of the live site, later deployments', () => {
       fetcher: github().fetcher,
       run: failing(),
     });
-    await services(db).suite.state.forgetIssue('acme/site', 21);
+    await services(db).issues.state.forgetIssue('acme/site', 21);
     const later = github();
     await deploy(
       db,
@@ -495,7 +498,7 @@ describe('handleDeployment of a repository whose checks are off', () => {
       await services(db).reports.history.latestRuns(7, 'site.test'),
     ).toEqual([]);
     expect(
-      await services(db).suite.state.issueOf(
+      await services(db).issues.state.issueOf(
         'acme/site',
         'site.test',
         'seo-viewport',
@@ -541,7 +544,7 @@ describe('handleDeployment of a repository whose plumbline.yaml turns checks off
     expect(String(note?.body['body'])).toContain(
       'turned off in `plumbline.yaml`',
     );
-    const issueRow = await services(db).suite.state.issueOf(
+    const issueRow = await services(db).issues.state.issueOf(
       'acme/site',
       'site.test',
       'seo-viewport',
@@ -724,7 +727,7 @@ describe('handleDeployment, the life of the issues', () => {
     expect(noteBody).toContain(
       '[`plumbline.yaml`](https://github.com/acme/site/blob/rules99/plumbline.yaml)',
     );
-    const issueRow = await services(db).suite.state.issueOf(
+    const issueRow = await services(db).issues.state.issueOf(
       'acme/site',
       'site.test',
       'seo-viewport',
@@ -739,7 +742,7 @@ describe('handleDeployment, the life of the issues', () => {
       fetcher: github().fetcher,
       run: failing(),
     });
-    const otherRow = await services(db).suite.state.issueOf(
+    const otherRow = await services(db).issues.state.issueOf(
       'acme/site',
       'other.test',
       'seo-viewport',
@@ -755,13 +758,13 @@ describe('handleDeployment, the life of the issues', () => {
       { ...live, sha: 'drop456' },
       { fetcher: next.fetcher, now: later('').now, run: failing() },
     );
-    const otherFixed = await services(db).suite.state.issueOf(
+    const otherFixed = await services(db).issues.state.issueOf(
       'acme/site',
       'other.test',
       'seo-viewport',
     );
     expect(otherFixed?.state).toBe('fixed');
-    const siteRow = await services(db).suite.state.issueOf(
+    const siteRow = await services(db).issues.state.issueOf(
       'acme/site',
       'site.test',
       'seo-viewport',

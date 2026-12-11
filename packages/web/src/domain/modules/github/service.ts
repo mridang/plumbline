@@ -17,13 +17,13 @@ import { GithubSignInRepository } from './repositories/sign-in';
 import { GithubRepository } from './repositories/links';
 import { GithubSyncService } from './sync/sync';
 import { RepoName } from './repo-name';
+import { DeliveryRepository } from './repositories/deliveries';
 import { SiteReconciler } from './sync/reconciler';
 import type { SyncAllResult, SyncResult } from './sync/sync';
 import type { GithubSuite } from './delivery';
 import type { RepoSwitches } from './ports';
 import type { GitHubIdentity } from './api-client';
 import type { Database } from '@/domain/db';
-import type { SuiteRepository } from '@/domain/suite';
 import type { DomainsService } from '@/domain/modules/domains';
 import type { Origin } from '@/lib/core';
 import type { GitHubConfig } from './config';
@@ -32,8 +32,6 @@ import type { GitHubConfig } from './config';
 export interface GithubDependencies {
   /** The database the sign-in link is read from. */
   readonly db: Database;
-  /** The suite's stored runs and deliveries, once the suite has been built. */
-  readonly suiteRuns: () => SuiteRepository;
   /** Whether a repository's checks are off. */
   readonly disabled: RepoSwitches;
   /** Reads host names. */
@@ -90,7 +88,7 @@ export class GithubService {
       queue: deps.queue,
       github: this.links,
       disabled: deps.disabled,
-      suiteRuns: deps.suiteRuns,
+      deliveries: new DeliveryRepository(deps.db),
       deployments: this.#detector,
       githubReader: this.#sync,
       githubApi: this.#api,

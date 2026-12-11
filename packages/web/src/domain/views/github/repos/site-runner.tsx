@@ -21,7 +21,7 @@ import {
 import { intl } from '@/utils/intl';
 import type { Scan } from '@/domain/views/scans';
 import type { ReactElement, ReactNode } from 'react';
-import type { IssueRef } from '@/domain/suite';
+import type { IssueRef } from '@/domain/modules/issues';
 
 /** Whether the finished scan has been saved yet. */
 type Saving =

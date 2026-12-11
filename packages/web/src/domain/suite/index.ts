@@ -9,13 +9,3 @@
 
 export { SuiteService } from './service';
 export type { DeploymentStatus } from './runs/runner';
-export { PreviewBaseline } from './findings/baseline';
-export { RunReportWriter } from './runs/report-writer';
-export { SuitePublisher } from './issues/publisher';
-export { CLAIM_MS } from './repositories/state';
-export type {
-  IssueState,
-  StoredIssue,
-  SuiteRepository,
-} from './repositories/state';
-export type { IssueRef } from './repositories/issue-history';

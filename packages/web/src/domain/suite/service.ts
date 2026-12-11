@@ -10,39 +10,30 @@
  */
 
 import { sink } from '@/utils/log';
-import { CheckResults } from './findings/check-results';
+import {
+  CheckResults,
+  FindingDiffer,
+  SuiteRunBuilder,
+} from '@/domain/modules/reports';
+import { ScannerService, SiteUnreachableError } from '@/domain/modules/scans';
 import { DeploymentHandler } from './runs/handler';
 import { DeploymentRunner } from './runs/runner';
-import { FindingDiffer } from './findings/differ';
-import { IssueEventHandler } from './issues/events';
-import { PreviewBaseline } from './findings/baseline';
-import { RepoPauser } from './issues/pauser';
-import { RunDispatcher } from './runs/dispatcher';
-import { RunReportWriter } from './runs/report-writer';
-import { ScannerService } from './scanning/service';
-import { SiteUnreachableError } from './scanning/scanner';
-import { SuitePublisher } from './issues/publisher';
-import { SuiteRunBuilder } from './runs/run-builder';
-import { IssueHistoryRepository } from './repositories/issue-history';
-import { SuiteRepository } from './repositories/state';
 import type { ConfigService, RepoConfigLoader } from '@/domain/modules/config';
 import type {
   PlanLimits,
   ScanJob,
   ScannerNamespace,
 } from '@/domain/modules/queue';
-import type { SuiteRun } from './runs/run-builder';
+import type { IssuesService } from '@/domain/modules/issues';
+import type { PreviewBaseline, SuiteRun } from '@/domain/modules/reports';
 import type { Live } from '@/domain/modules/live';
 import type { DomainsService } from '@/domain/modules/domains';
 import type { GithubService } from '@/domain/modules/github';
 import type { RepositoriesService } from '@/domain/modules/repositories';
 import type { ReportsService } from '@/domain/modules/reports';
-import type { Database } from '@/domain/db';
 
 /** What the suite is built from. */
 export interface SuiteDependencies {
-  /** The database the suite's runs, issues, previews and queue are kept in. */
-  readonly db: Database;
   /** Reads host names. */
   readonly domains: DomainsService;
   /** Checks what a scan found. */
@@ -53,18 +44,16 @@ export interface SuiteDependencies {
   readonly repositories: RepositoriesService;
   /** Reads `plumbline.yaml` and applies the rules. */
   readonly config: ConfigService;
+  /** The issues and check runs the checks leave on GitHub. */
+  readonly issues: IssuesService;
+  /** Sorts a preview's findings against the live site it is a copy of. */
+  readonly baseline: PreviewBaseline;
   /** What one Worker invocation may do, by plan. */
   readonly limits: PlanLimits;
-  /** Runs work after the response has been sent. */
-  readonly background: (work: Promise<unknown>) => void;
 }
 
 /** The checks of a repository's sites. */
 export class SuiteService {
-  /** The server's runs, issues and webhook deliveries. */
-  public readonly state: SuiteRepository;
-  /** What was said of each issue over time. */
-  public readonly issueHistory: IssueHistoryRepository;
   readonly #disabled: RepositoriesService['disabled'];
   readonly #github: GithubService;
   readonly #limits: PlanLimits;
@@ -74,8 +63,7 @@ export class SuiteService {
   readonly #runBuilder: SuiteRunBuilder;
   readonly #runner: DeploymentRunner;
   readonly #handler: DeploymentHandler;
-  readonly #issueEvents: IssueEventHandler;
-  readonly #pauser: RepoPauser;
+  readonly #issues: IssuesService;
 
   /**
    * Make the suite.
@@ -83,16 +71,12 @@ export class SuiteService {
    * @param deps - what the suite is built from
    */
   public constructor(deps: SuiteDependencies) {
-    const { db, domains, reports, github, background, repositories, config } =
-      deps;
+    const { domains, reports, github, repositories, config, issues } = deps;
     this.#limits = deps.limits;
-    this.issueHistory = new IssueHistoryRepository(db);
-    this.state = new SuiteRepository(db, this.issueHistory);
+    this.#issues = issues;
     const repos = {
-      suite: this.state,
       previewReports: reports.previews,
       domains: domains.repository,
-      github: github.links,
       disabled: repositories.disabled,
       deployGaps: repositories.deployGaps,
     };
@@ -100,13 +84,10 @@ export class SuiteService {
     this.#github = github;
     const { globs, rules, addresses } = config;
     const differ = new FindingDiffer();
-    const baseline = new PreviewBaseline(globs);
-    const reportWriter = new RunReportWriter(baseline);
+    const { baseline } = deps;
     this.#config = config.parser;
     this.#configLoader = config.loader;
     this.#runBuilder = new SuiteRunBuilder(reports, new CheckResults());
-    const dispatcher = new RunDispatcher(reportWriter);
-    const publisher = new SuitePublisher(repos.suite, reportWriter);
     this.#runner = new DeploymentRunner(
       reports.history,
       repos.domains,
@@ -114,21 +95,9 @@ export class SuiteService {
       this.#config,
       rules,
       differ,
-      reportWriter,
+      issues.report,
       this.#limits,
       addresses,
-    );
-    this.#issueEvents = new IssueEventHandler(
-      repos.disabled,
-      repos.suite,
-      publisher,
-    );
-    this.#pauser = new RepoPauser(
-      repos.disabled,
-      repos.github,
-      github,
-      publisher,
-      background,
     );
     this.#handler = new DeploymentHandler({
       runs: reports.history,
@@ -141,8 +110,8 @@ export class SuiteService {
       configLoader: this.#configLoader,
       suiteConfig: this.#config,
       runner: this.#runner,
-      publisher,
-      dispatcher,
+      publisher: issues.publisher,
+      dispatcher: issues.dispatcher,
       rules,
       baseline,
       globs,
@@ -218,9 +187,9 @@ export class SuiteService {
    * @param args - the app's slug, the delivery and a function that makes the GitHub client
    */
   public async handleIssueEvent(
-    ...args: Parameters<IssueEventHandler['handleIssueEvent']>
+    ...args: Parameters<IssuesService['events']['handleIssueEvent']>
   ): Promise<void> {
-    await this.#issueEvents.handleIssueEvent(...args);
+    await this.#issues.events.handleIssueEvent(...args);
   }
 
   /**
@@ -229,9 +198,9 @@ export class SuiteService {
    * @param args - the person, the repository and what can be given in place of the real thing
    */
   public async pauseRepo(
-    ...args: Parameters<RepoPauser['pauseRepo']>
+    ...args: Parameters<IssuesService['pauser']['pauseRepo']>
   ): Promise<void> {
-    await this.#pauser.pauseRepo(...args);
+    await this.#issues.pauser.pauseRepo(...args);
   }
 
   /**

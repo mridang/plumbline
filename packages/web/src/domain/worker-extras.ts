@@ -16,8 +16,8 @@ import type { ScanMessage, ScannerNamespace } from '@/domain/modules/queue';
 /** The Durable Object that streams a person's live updates (see `lib/cloudflare/user-hub.ts`). */
 export { UserHub } from '@/domain/modules/live/hub/user-hub';
 
-/** The Durable Object that runs the checks and asks a small probe container for the network (see `domain/suite/scanning/probe.ts`). */
-export { ProbeScanner } from '@/domain/suite/scanning/probe';
+/** The Durable Object that runs the checks and asks a small probe container for the network (see `domain/worker/probe.ts`). */
+export { ProbeScanner } from '@/domain/worker/probe';
 
 /** The handlers this app adds to the Worker, besides `fetch`: each builds the services of its own invocation. */
 export class WorkerExtras {

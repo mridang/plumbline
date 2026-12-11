@@ -50,3 +50,9 @@ export interface ReportsPorts {
   readonly limit: ManualRunLimit;
   readonly domains: DomainAddressing;
 }
+
+/** Matches the name of a deployment environment against a pattern of the configuration file. */
+export interface EnvironmentMatcher {
+  /** Whether `name` is matched by the glob `pattern`. */
+  matches(pattern: string, name: string): boolean;
+}

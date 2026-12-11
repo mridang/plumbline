@@ -86,7 +86,7 @@ export default async function RepoPage({
             { domainId: domain.id, host: domain.host },
             RUNS_SHOWN,
           ),
-          services(db).suite.issueHistory.issuesOf(repo, domain.host),
+          services(db).issues.history.issuesOf(repo, domain.host),
         ]);
         // The report asked for, else the newest run that kept one.
         const wanted =

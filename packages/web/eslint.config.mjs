@@ -444,7 +444,7 @@ export default [
           patterns: [
             {
               regex:
-                '^@/domain/(?!(?:live/hub/user-hub|suite/scanning/probe)$)[^/]+/.+',
+                '^@/domain/(?!(?:modules/live/hub/user-hub|worker/probe)$)[^/]+/.+',
               message: 'Import a package through its index.ts.',
             },
             { group: ['@/lib/*/*', '@/utils/*/*', '@/app/**'] },
@@ -458,7 +458,7 @@ export default [
     files: [
       'test/domain/mcp/http.test.ts',
       'test/domain/suite/runs/handler.test.ts',
-      'test/domain/suite/issues/publisher.test.ts',
+      'test/domain/modules/issues/publisher.test.ts',
     ],
     rules: { 'sonarjs/max-lines': 'off' },
   },

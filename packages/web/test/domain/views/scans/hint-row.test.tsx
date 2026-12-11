@@ -8,7 +8,7 @@ import {
   placeOf,
 } from '@/domain/views/scans/hint-row';
 import { html } from '../../../helpers/render';
-import type { IssueRef } from '@/domain/suite';
+import type { IssueRef } from '@/domain/modules/issues';
 import type { Finding, HintOutcome } from '@/domain/modules/scans';
 
 /** Matches the time element with the expected timestamp. */

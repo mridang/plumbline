@@ -35,10 +35,22 @@ export type { RunFinding } from './repositories/findings';
 /** The reports behind the checks on pull requests. */
 export { PreviewReportRepository } from './repositories/previews';
 export type { PreviewReportRow } from './repositories/previews';
+/** What a run found, compared with the run before and with a live site. */
+export { PreviewBaseline } from './findings/baseline';
+export type { Baseline, BaselineSite, Comparison } from './findings/baseline';
+export { FindingDiffer } from './findings/differ';
+export type { Changes } from './findings/differ';
+export { CheckResults } from './findings/check-results';
+export type { CheckResult, Finding } from './findings/check-results';
+/** Turning what a scan came to into the run that is stored and reported. */
+export { SuiteRunBuilder } from './run-builder';
+export type { CheckStatus, SuiteRun } from './run-builder';
+export type { ScannedOutcome, ScannedResult } from './scanned';
 export type {
   CheckCatalogue,
   Domain,
   DomainAddressing,
+  EnvironmentMatcher,
   ManualRunLimit,
   Parsed,
   ReportsPorts,

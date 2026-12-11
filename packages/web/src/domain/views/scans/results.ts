@@ -7,7 +7,7 @@
  */
 
 import { intl } from '@/utils/intl';
-import type { IssueRef } from '@/domain/suite';
+import type { IssueRef } from '@/domain/modules/issues';
 import type { HintOutcome } from '@/domain/modules/scans';
 
 /** An outcome, as the engine names it. */

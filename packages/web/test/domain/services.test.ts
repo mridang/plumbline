@@ -26,7 +26,7 @@ describe('services', () => {
   it('is made of one member for each capability', () => {
     const db = createDatabase(sqliteD1(...APP_MIGRATIONS).d1);
     const members = Object.keys(services(db));
-    expect(members).toHaveLength(18);
+    expect(members).toHaveLength(19);
     expect(members).toEqual(
       expect.arrayContaining([
         'badges',
@@ -38,6 +38,7 @@ describe('services', () => {
         'findVisibleRepo',
         'github',
         'identity',
+        'issues',
         'live',
         'mcp',
         'push',

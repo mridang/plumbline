@@ -233,25 +233,25 @@ describe('of, with the last deployment and the open issues', () => {
       signature: 's',
       reopens: 0,
     });
-    await services(db).suite.state.saveIssue(
+    await services(db).issues.state.saveIssue(
       'acme/site',
       'a.test',
       'csp',
       issue(1, 'open'),
     );
-    await services(db).suite.state.saveIssue(
+    await services(db).issues.state.saveIssue(
       'acme/site',
       'a.test',
       'hsts',
       issue(2, 'open'),
     );
-    await services(db).suite.state.saveIssue(
+    await services(db).issues.state.saveIssue(
       'acme/site',
       'a.test',
       'cors',
       issue(3, 'fixed'),
     );
-    await services(db).suite.state.saveIssue(
+    await services(db).issues.state.saveIssue(
       'acme/other',
       'z.test',
       'csp',

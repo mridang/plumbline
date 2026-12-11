@@ -35,7 +35,7 @@ const issues = new Api<DomainContext>({
     );
     return {
       items: domain.repo
-        ? await services().suite.issueHistory.issuesOf(domain.repo, domain.host)
+        ? await services().issues.history.issuesOf(domain.repo, domain.host)
         : [],
     };
   },

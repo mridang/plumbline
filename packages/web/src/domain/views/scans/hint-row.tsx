@@ -3,7 +3,7 @@ import { intl } from '@/utils/intl';
 import { ISSUE_STATE_LABELS, STATUS_LABELS } from './results';
 import type { Tone } from '@/lib/ui';
 import type { Status } from './results';
-import type { IssueRef } from '@/domain/suite';
+import type { IssueRef } from '@/domain/modules/issues';
 import type { Finding, FindingLink, HintOutcome } from '@/domain/modules/scans';
 
 import type { ReactElement } from 'react';

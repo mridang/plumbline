@@ -461,7 +461,7 @@ describe('POST /webhooks/github, issues', () => {
         'https://api.github.com/repos/acme/site/issues/12': () =>
           Response.json({ id: 12, number: 12, state: 'open' }),
       });
-      await services(createDatabase(made.d1)).suite.state.saveIssue(
+      await services(createDatabase(made.d1)).issues.state.saveIssue(
         'acme/site',
         'site.test',
         'seo-viewport',
@@ -470,7 +470,7 @@ describe('POST /webhooks/github, issues', () => {
     });
 
     const stored = async () =>
-      services(createDatabase(made.d1)).suite.state.issueOf(
+      services(createDatabase(made.d1)).issues.state.issueOf(
         'acme/site',
         'site.test',
         'seo-viewport',
@@ -492,7 +492,7 @@ describe('POST /webhooks/github, issues', () => {
     });
 
     it('notes an issue a person reopened', async () => {
-      await services(createDatabase(made.d1)).suite.state.saveIssue(
+      await services(createDatabase(made.d1)).issues.state.saveIssue(
         'acme/site',
         'site.test',
         'seo-viewport',

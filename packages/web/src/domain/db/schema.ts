@@ -28,6 +28,7 @@ export {
   githubInstallations,
   githubLinks,
   githubRepos,
+  webhookDeliveries,
 } from '../modules/github/schema';
 export { liveEvents } from '../modules/live/schema';
 export {
@@ -43,5 +44,4 @@ export {
   suiteCheckIssues,
   suiteIssueHistory,
   suiteIssues,
-  webhookDeliveries,
-} from '../suite/schema';
+} from '../modules/issues/schema';

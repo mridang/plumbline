@@ -1,0 +1,408 @@
+import { describe, expect, it } from '@jest/globals';
+import { services } from '@/domain/services';
+import { CLAIM_MS } from '@/domain/modules/issues/state';
+import { IssueHistoryRepository } from '@/domain/modules/issues/history';
+
+import { createDatabase } from '@/domain/db';
+
+import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
+import { sqliteD1 } from '../../../helpers/db/sqlite-d1';
+import { graphOf } from '../../../helpers/graph';
+
+const database = () => createDatabase(sqliteD1(...APP_MIGRATIONS).d1);
+
+const run = (host: string, message = 'x', userId = 1) => ({
+  userId,
+  host,
+  repo: 'acme/site',
+  sha: 'abc',
+  status: 200,
+  hash: 'h1',
+  findings: [{ id: 'a', severity: 'warning' as const, message }],
+});
+
+const SITE = 'acme/site';
+const A = 'a.test';
+
+const issue = (
+  number: number,
+  state: 'open' | 'fixed' | 'dismissed',
+  signature = 's',
+  reopens = 0,
+) => ({ number, state, signature, reopens });
+
+describe('the issue of a check: issueOf and saveIssue', () => {
+  it('know nothing of a check that has no issue', async () => {
+    expect(
+      await services(database()).issues.state.issueOf(SITE, A, 'seo-viewport'),
+    ).toBeUndefined();
+  });
+
+  it('remember the issue of a check of a host, with its state, signature and reopens', async () => {
+    const db = database();
+    await services(db).issues.state.saveIssue(
+      SITE,
+      A,
+      'seo-viewport',
+      issue(7, 'open', 'abc', 2),
+    );
+    expect(
+      await services(db).issues.state.issueOf(SITE, A, 'seo-viewport'),
+    ).toEqual(issue(7, 'open', 'abc', 2));
+  });
+
+  it('keep an issue for each check of a host, and the same check of two hosts apart (a monorepo)', async () => {
+    const db = database();
+    await services(db).issues.state.saveIssue(
+      SITE,
+      A,
+      'seo-viewport',
+      issue(1, 'open'),
+    );
+    await services(db).issues.state.saveIssue(
+      SITE,
+      A,
+      'seo-links',
+      issue(2, 'open'),
+    );
+    await services(db).issues.state.saveIssue(
+      SITE,
+      'b.test',
+      'seo-viewport',
+      issue(3, 'open'),
+    );
+    await services(db).issues.state.saveIssue(
+      'acme/other',
+      A,
+      'seo-viewport',
+      issue(4, 'fixed'),
+    );
+    const viewport = await services(db).issues.state.issueOf(
+      SITE,
+      A,
+      'seo-viewport',
+    );
+    expect(viewport?.number).toBe(1);
+    const links = await services(db).issues.state.issueOf(SITE, A, 'seo-links');
+    expect(links?.number).toBe(2);
+    const hostViewport = await services(db).issues.state.issueOf(
+      SITE,
+      'b.test',
+      'seo-viewport',
+    );
+    expect(hostViewport?.number).toBe(3);
+    const otherRepo = await services(db).issues.state.issueOf(
+      'acme/other',
+      A,
+      'seo-viewport',
+    );
+    expect(otherRepo?.number).toBe(4);
+    const ofHost = await services(db).issues.state.issuesOfHost(SITE, A);
+    expect(
+      [...ofHost.keys()].toSorted((a, b) => Number(a > b) - Number(a < b)),
+    ).toEqual(['seo-links', 'seo-viewport']);
+  });
+});
+
+describe('the issue of a check: replacing, listing, finding and forgetting', () => {
+  it('replace the issue of a check when it gets another, and record each in the history', async () => {
+    const db = database();
+    await services(db).issues.state.saveIssue(
+      SITE,
+      A,
+      'seo-viewport',
+      issue(7, 'open'),
+    );
+    await services(db).issues.state.saveIssue(
+      SITE,
+      A,
+      'seo-viewport',
+      issue(7, 'fixed'),
+    );
+    const fixed = await services(db).issues.state.issueOf(
+      SITE,
+      A,
+      'seo-viewport',
+    );
+    expect(fixed?.state).toBe('fixed');
+    await services(db).issues.state.saveIssue(
+      SITE,
+      A,
+      'seo-viewport',
+      issue(9, 'dismissed'),
+    );
+    expect(
+      await services(db).issues.state.issueOf(SITE, A, 'seo-viewport'),
+    ).toEqual(issue(9, 'dismissed'));
+    const history = await new IssueHistoryRepository(db).issuesOf(SITE, A);
+    expect(
+      history.map((index) => [index.number, index.state, index.checks]),
+    ).toEqual(
+      expect.arrayContaining([
+        [7, 'fixed', ['seo-viewport']],
+        [9, 'dismissed', ['seo-viewport']],
+      ]),
+    );
+  });
+
+  it('list the open issues of a repository with the host and check of each', async () => {
+    const db = database();
+    await services(db).issues.state.saveIssue(
+      SITE,
+      'b.test',
+      'seo-links',
+      issue(2, 'open'),
+    );
+    await services(db).issues.state.saveIssue(
+      SITE,
+      A,
+      'seo-viewport',
+      issue(1, 'open'),
+    );
+    await services(db).issues.state.saveIssue(
+      SITE,
+      A,
+      'seo-links',
+      issue(3, 'fixed'),
+    );
+    await services(db).issues.state.saveIssue(
+      'acme/other',
+      A,
+      'seo-links',
+      issue(4, 'open'),
+    );
+    const openIssues = await services(db).issues.state.openIssuesOf(SITE);
+    expect(
+      openIssues.map((index) => [index.host, index.check, index.number]),
+    ).toEqual([
+      [A, 'seo-viewport', 1],
+      ['b.test', 'seo-links', 2],
+    ]);
+  });
+
+  it('find an issue by its number in a repository, with the host and check it is about', async () => {
+    const db = database();
+    await services(db).issues.state.saveIssue(
+      SITE,
+      A,
+      'seo-viewport',
+      issue(1, 'open'),
+    );
+    await services(db).issues.state.saveIssue(
+      'acme/other',
+      'b.test',
+      'seo-links',
+      issue(1, 'open'),
+    );
+    expect(
+      await services(db).issues.state.issueNumbered(SITE, 1),
+    ).toMatchObject({
+      host: A,
+      check: 'seo-viewport',
+    });
+    expect(
+      await services(db).issues.state.issueNumbered('acme/other', 1),
+    ).toMatchObject({
+      host: 'b.test',
+      check: 'seo-links',
+    });
+    expect(
+      await services(db).issues.state.issueNumbered(SITE, 2),
+    ).toBeUndefined();
+  });
+
+  it('forget one issue and keep the rest', async () => {
+    const db = database();
+    await services(db).issues.state.saveIssue(
+      SITE,
+      A,
+      'seo-viewport',
+      issue(1, 'open'),
+    );
+    await services(db).issues.state.saveIssue(
+      SITE,
+      A,
+      'seo-links',
+      issue(2, 'open'),
+    );
+    await services(db).issues.state.forgetIssue(SITE, 1);
+    expect(
+      await services(db).issues.state.issueOf(SITE, A, 'seo-viewport'),
+    ).toBeUndefined();
+    expect(
+      await services(db).issues.state.issueOf(SITE, A, 'seo-links'),
+    ).toBeDefined();
+  });
+
+  it('read a state it does not know as open', async () => {
+    const made = sqliteD1(...APP_MIGRATIONS);
+    const db = createDatabase(made.d1);
+    made.raw
+      .prepare(
+        "INSERT INTO suite_check_issues (repo, host, check_id, number, state, signature) VALUES ('acme/site', 'a.test', 'x', 5, 'weird', '')",
+      )
+      .run();
+    const found = await services(db).issues.state.issueOf(SITE, A, 'x');
+    expect(found?.state).toBe('open');
+  });
+});
+
+describe('claimNewIssue and releaseIssueClaim', () => {
+  const then = new Date('2026-01-01T00:00:00.000Z');
+  const CHECK = 'seo-viewport';
+
+  it('gives the right to open an issue to one claimant only', async () => {
+    const db = database();
+    expect([
+      await services(db).issues.state.claimNewIssue(SITE, A, CHECK, then),
+      await services(db).issues.state.claimNewIssue(SITE, A, CHECK, then),
+    ]).toEqual([true, false]);
+    const claimed = await services(db).issues.state.issueOf(SITE, A, CHECK);
+    expect(claimed?.state).toBe('opening');
+  });
+
+  it('does not claim for a check that already has an issue', async () => {
+    const db = database();
+    await services(db).issues.state.saveIssue(SITE, A, CHECK, {
+      number: 1,
+      state: 'open',
+      signature: 's',
+      reopens: 0,
+    });
+    expect(
+      await services(db).issues.state.claimNewIssue(SITE, A, CHECK, then),
+    ).toBe(false);
+    const existing = await services(db).issues.state.issueOf(SITE, A, CHECK);
+    expect(existing?.number).toBe(1);
+  });
+
+  it('keeps checks, hosts and repositories apart', async () => {
+    const db = database();
+    expect(
+      await services(db).issues.state.claimNewIssue(SITE, A, CHECK, then),
+    ).toBe(true);
+    expect(
+      await services(db).issues.state.claimNewIssue(SITE, A, 'seo-links', then),
+    ).toBe(true);
+    expect(
+      await services(db).issues.state.claimNewIssue(
+        SITE,
+        'b.test',
+        CHECK,
+        then,
+      ),
+    ).toBe(true);
+    expect(
+      await services(db).issues.state.claimNewIssue(
+        'acme/other',
+        A,
+        CHECK,
+        then,
+      ),
+    ).toBe(true);
+  });
+
+  it('holds until CLAIM_MS has passed and is taken over from then on', async () => {
+    const db = database();
+    await services(db).issues.state.claimNewIssue(SITE, A, CHECK, then);
+    expect(
+      await services(db).issues.state.claimNewIssue(
+        SITE,
+        A,
+        CHECK,
+        new Date(then.getTime() + CLAIM_MS - 1),
+      ),
+    ).toBe(false);
+    expect(
+      await services(db).issues.state.claimNewIssue(
+        SITE,
+        A,
+        CHECK,
+        new Date(then.getTime() + CLAIM_MS),
+      ),
+    ).toBe(true);
+  });
+
+  it('can be given up, and then it can be claimed again', async () => {
+    const db = database();
+    await services(db).issues.state.claimNewIssue(SITE, A, CHECK, then);
+    await services(db).issues.state.releaseIssueClaim(SITE, A, CHECK);
+    expect(
+      await services(db).issues.state.issueOf(SITE, A, CHECK),
+    ).toBeUndefined();
+    expect(
+      await services(db).issues.state.claimNewIssue(SITE, A, CHECK, then),
+    ).toBe(true);
+  });
+
+  it('never gives up a real issue', async () => {
+    const db = database();
+    await services(db).issues.state.saveIssue(SITE, A, CHECK, {
+      number: 3,
+      state: 'open',
+      signature: 's',
+      reopens: 0,
+    });
+    await services(db).issues.state.releaseIssueClaim(SITE, A, CHECK);
+    const kept = await services(db).issues.state.issueOf(SITE, A, CHECK);
+    expect(kept?.number).toBe(3);
+  });
+});
+
+describe('the issues of the old kind, one for each host', () => {
+  /** A database holding an issue of the old kind, as migration 0016 left it. */
+  function withLegacy() {
+    const made = sqliteD1(...APP_MIGRATIONS);
+    const db = createDatabase(made.d1);
+    made.raw
+      .prepare(
+        "INSERT INTO suite_issues (repo, host, number, state, signature) VALUES ('acme/site', 'a.test', 12, 'open', 'sig'), ('acme/site', 'b.test', 13, 'dismissed', 'sig'), ('acme/other', 'a.test', 14, 'open', 'sig')",
+      )
+      .run();
+    made.raw
+      .prepare(
+        "INSERT INTO suite_issue_history (repo, host, number, state, opened_at, checks) VALUES ('acme/site', 'a.test', 12, 'open', '2026-01-01T00:00:00.000Z', '[\"x\",\"y\"]')",
+      )
+      .run();
+    return { made, db };
+  }
+
+  it('are found by host and by repository', async () => {
+    const { db } = withLegacy();
+    expect(await services(db).issues.state.legacyIssueOf(SITE, A)).toEqual({
+      number: 12,
+      state: 'open',
+    });
+    expect(
+      await services(db).issues.state.legacyIssueOf(SITE, 'c.test'),
+    ).toBeUndefined();
+    const legacy = await services(db).issues.state.legacyIssuesOf(SITE);
+    expect(legacy.map((index) => [index.host, index.number])).toEqual([
+      [A, 12],
+      ['b.test', 13],
+    ]);
+  });
+
+  it('are retired: forgotten, and left out of the history list', async () => {
+    const { db } = withLegacy();
+    expect(await new IssueHistoryRepository(db).issuesOf(SITE, A)).toHaveLength(
+      1,
+    );
+    await services(db).issues.state.retireLegacyIssue(SITE, A, 12);
+    expect(
+      await services(db).issues.state.legacyIssueOf(SITE, A),
+    ).toBeUndefined();
+    expect(
+      await services(db).issues.state.legacyIssueOf('acme/other', A),
+    ).toBeDefined();
+    expect(await new IssueHistoryRepository(db).issuesOf(SITE, A)).toEqual([]);
+  });
+
+  it('are forgotten when GitHub says the issue was deleted', async () => {
+    const { db } = withLegacy();
+    await services(db).issues.state.forgetIssue(SITE, 12);
+    expect(
+      await services(db).issues.state.legacyIssueOf(SITE, A),
+    ).toBeUndefined();
+  });
+});

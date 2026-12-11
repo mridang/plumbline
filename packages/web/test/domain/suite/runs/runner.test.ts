@@ -6,14 +6,14 @@ import { createDatabase } from '@/domain/db';
 
 import { MAX_SITES } from '@/domain/suite/runs/runner';
 import { PAID_LIMITS, ScanFailedError } from '@/domain/modules/queue';
-import { SiteUnreachableError } from '@/domain/suite/scanning/scanner';
+import { SiteUnreachableError } from '@/domain/modules/scans';
 
 import { RULE_SETS } from '../../../helpers/config';
 import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
 import { sqliteD1 } from '../../../helpers/db/sqlite-d1';
 import { HTTP_SCHEME } from '../../../helpers/data.js';
 import { graphOf } from '../../../helpers/graph';
-import type { SuiteRun } from '@/domain/suite/runs/run-builder';
+import type { SuiteRun } from '@/domain/modules/reports/run-builder';
 
 const classifier = services(
   createDatabase(sqliteD1(...APP_MIGRATIONS).d1),

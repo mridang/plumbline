@@ -13,7 +13,7 @@
 import { sink } from '@/utils/log';
 
 import { FREE_LIMITS } from '@/domain/modules/queue';
-import { SiteUnreachableError } from '../scanning/scanner';
+import { SiteUnreachableError } from '@/domain/modules/scans';
 import type { Deployment, Limits, PlanLimits } from '@/domain/modules/queue';
 import type {
   Level,
@@ -21,13 +21,15 @@ import type {
   SiteAddressParser,
   SuiteConfig,
 } from '@/domain/modules/config';
-import type { SuiteRunBuilder, SuiteRun } from './run-builder';
-import type { FindingDiffer, Changes } from '../findings/differ';
-import type { StoredFinding } from '../findings/diff';
-import type { RunReportWriter } from './report-writer';
+import type { RunReportWriter } from '@/domain/modules/issues';
 import type { DomainRepository } from '@/domain/modules/domains';
 import type {
+  Changes,
+  FindingDiffer,
+  RunFinding,
   RunHistoryRepository,
+  SuiteRun,
+  SuiteRunBuilder,
   StoredRun,
   SuiteRunKind,
 } from '@/domain/modules/reports';
@@ -72,7 +74,7 @@ export interface SiteOutcome {
   readonly unchanged?: boolean;
   readonly changes?: Changes;
   /** What the site has wrong now, under the rules of the run. */
-  readonly findings?: readonly StoredFinding[];
+  readonly findings?: readonly RunFinding[];
   /** The checks that did not finish this time (they timed out). */
   readonly notRun?: readonly string[];
   /** The address that was checked. */

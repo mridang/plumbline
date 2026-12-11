@@ -4,7 +4,7 @@
  * The composition root: every service of the app, built once over one
  * {@link Database} and one set of settings, in dependency order. Code that runs
  * for a request asks {@link services} for it and reads the service it needs
- * (`services().domains`, `services().suite.state`); a test builds a
+ * (`services().domains`, `services().issues.state`); a test builds a
  * `Services` over its own database. Nothing else constructs a service, so how
  * they are wired lives here.
  */
@@ -50,7 +50,8 @@ import { Broadcaster, LiveService } from '@/domain/modules/live';
 import { RepositoriesService } from '@/domain/modules/repositories';
 import { McpService } from '@/domain/mcp';
 import { PushService } from '@/domain/modules/push';
-import { ReportsService } from '@/domain/modules/reports';
+import { PreviewBaseline, ReportsService } from '@/domain/modules/reports';
+import { IssuesService } from '@/domain/modules/issues';
 import {
   ScansService,
   secondsUntilNextRun,
@@ -163,6 +164,7 @@ export class Services {
   readonly repositories: RepositoriesService;
   readonly config: ConfigService;
   readonly queue: QueueService;
+  readonly issues: IssuesService;
   readonly suite: SuiteService;
   readonly identity: IdentityService;
   readonly badges: BadgeService;
@@ -282,7 +284,6 @@ export class Services {
     this.github = new GithubService({
       db,
       disabled: this.repositories.disabled,
-      suiteRuns: () => this.suite.state,
       domains: this.domains,
       config: readGitHubConfig(settings),
       fetcher: outbound,
@@ -326,15 +327,36 @@ export class Services {
       },
       sender: scanQueue,
     });
+    const baseline = new PreviewBaseline(this.config.globs);
+    this.issues = new IssuesService(db, {
+      checks: { find: (id) => findCheck(id), has: (id) => isCheckId(id) },
+      comparisons: baseline,
+      disabled: {
+        isRepoDisabled: async (repo) =>
+          this.repositories.disabled.isRepoDisabled(repo),
+        disableRepo: async (userId, repo, at) =>
+          this.repositories.disabled.disableRepo(userId, repo, at),
+        stopChecking: async (repo) =>
+          this.repositories.disabled.stopChecking(repo),
+      },
+      github: {
+        installationOfRepo: async (repo) =>
+          this.github.links.installationOfRepo(repo),
+        isConfigured: () => this.github.config !== null,
+        installationClient: async (installationId) =>
+          this.github.installationClient(installationId),
+      },
+      background,
+    });
     this.suite = new SuiteService({
-      db,
       domains: this.domains,
       reports: this.reports,
       github: this.github,
       repositories: this.repositories,
       config: this.config,
+      issues: this.issues,
+      baseline,
       limits: this.queue.limits,
-      background,
     });
     this.push = new PushService(
       db,

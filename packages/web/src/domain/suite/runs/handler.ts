@@ -24,12 +24,14 @@ import type {
   DomainsService,
 } from '@/domain/modules/domains';
 import type {
+  FindingDiffer,
+  PreviewBaseline,
   PreviewReportRepository,
+  RunFinding,
   RunHistoryRepository,
 } from '@/domain/modules/reports';
+import type { RunDispatcher, SuitePublisher } from '@/domain/modules/issues';
 import type { Deployment, DeploymentRunner, Deps } from './runner';
-import type { StoredFinding } from '../findings/diff';
-import type { FindingDiffer } from '../findings/differ';
 import type {
   GlobMatcher,
   RepoConfigLoader,
@@ -38,9 +40,6 @@ import type {
   SiteAddressParser,
   SuiteConfig,
 } from '@/domain/modules/config';
-import type { PreviewBaseline } from '../findings/baseline';
-import type { RunDispatcher } from './dispatcher';
-import type { SuitePublisher } from '../issues/publisher';
 
 /** What the work can be given in place of the real thing, for tests. */
 export interface RunDeps extends Deps {
@@ -172,7 +171,7 @@ export class DeploymentHandler {
     userId: number,
     deployed: Readonly<Deployment>,
     rules: DeploymentRules,
-  ): Promise<{ host: string; findings: readonly StoredFinding[] } | null> {
+  ): Promise<{ host: string; findings: readonly RunFinding[] } | null> {
     const host = this.#d.baseline.baselineHost({
       environment: deployed.name,
       sites: await this.#d.domains.listDomainsOfRepo(userId, deployed.repo),

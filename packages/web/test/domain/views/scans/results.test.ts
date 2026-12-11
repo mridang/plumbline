@@ -10,7 +10,7 @@ import {
   sectionsOf,
   setAll,
 } from '@/domain/views/scans/results';
-import type { IssueRef } from '@/domain/suite';
+import type { IssueRef } from '@/domain/modules/issues';
 import type { HintOutcome } from '@/domain/modules/scans';
 
 /** A hint with the given id, outcome and section. */
