@@ -94,6 +94,7 @@ const model = <const S extends ModelDefinition>(
   const schema = z.object(definition);
   const checked = new WeakMap<object, ModelFields<S>>();
 
+  /** The base every model extends: the wire schema and the parse contract. */
   class Base {
     /** The Zod schema of the wire form. */
     public static readonly schema = schema;

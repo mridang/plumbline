@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { entityTag, ifMatchSatisfied } from '@/lib/api/etag';
+import { entityTag, ifMatchSatisfied, ifNoneMatchHit } from '@/lib/api/etag';
 
 /** Matches quoted hex etag. */
 const QUOTED_HEX_ETAG = /^"[0-9a-f]{16}"$/u;
@@ -28,5 +28,20 @@ describe('ifMatchSatisfied', () => {
 
   it('refuses it when no tag matches', () => {
     expect(ifMatchSatisfied('"x"', '"abc"')).toBe(false);
+  });
+});
+
+describe('ifNoneMatchHit', () => {
+  it('is false when the header is absent', () => {
+    expect(ifNoneMatchHit(null, '"abc"')).toBe(false);
+  });
+
+  it('is true for a matching tag or a wildcard', () => {
+    expect(ifNoneMatchHit('"abc"', '"abc"')).toBe(true);
+    expect(ifNoneMatchHit('*', '"abc"')).toBe(true);
+  });
+
+  it('is false when nothing matches', () => {
+    expect(ifNoneMatchHit('"x"', '"abc"')).toBe(false);
   });
 });

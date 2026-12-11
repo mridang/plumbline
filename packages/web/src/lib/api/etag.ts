@@ -58,6 +58,25 @@ export function ifMatchSatisfied(
 }
 
 /**
+ * Whether an `If-None-Match` header says the client already has `current`, so
+ * a read may answer 304 instead of the body.
+ *
+ * @param header - the `If-None-Match` header, or null
+ * @param current - the resource's current tag
+ * @returns whether the client's copy is current
+ */
+export function ifNoneMatchHit(
+  header: string | null,
+  current: string,
+): boolean {
+  if (header === null) {
+    return false;
+  }
+  const tags = tagsIn(header);
+  return tags.includes('*') || tags.includes(current);
+}
+
+/**
  * Refuse a write (412) whose `If-Match` does not match the resource as it is
  * now.
  *

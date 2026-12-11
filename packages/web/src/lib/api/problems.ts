@@ -14,22 +14,43 @@
 
 /** The members of a problem document. */
 export interface ProblemBody {
+  /** The URI of the problem type. */
   readonly type: string;
+  /** A short summary of the problem type. */
   readonly title: string;
+  /** The HTTP status code. */
   readonly status: number;
+  /** An explanation specific to this occurrence. */
   readonly detail?: string;
   /** Extension member: per-field validation messages. */
   readonly errors?: readonly string[];
 }
 
-/** Build a problem response. */
+/**
+ * Build a problem response (RFC 9457).
+ *
+ * @param status - the HTTP status code
+ * @param type - the URI of the problem type
+ * @param title - a short summary of the problem type
+ * @param detail - an explanation specific to this occurrence
+ * @param extra - per-field errors and extra response headers
+ * @param extra.errors - per-field validation messages
+ * @param extra.headers - extra response headers
+ * @returns the response carrying the problem document
+ */
 export function problem(
   status: number,
   type: string,
   title: string,
   detail?: string,
   extra: {
+    /**
+     *
+     */
     readonly errors?: readonly string[];
+    /**
+     *
+     */
     readonly headers?: Readonly<Record<string, string>>;
   } = {},
 ): Response {

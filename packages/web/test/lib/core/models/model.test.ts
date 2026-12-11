@@ -1,8 +1,8 @@
 import { describe, expect, it } from '@jest/globals';
 import { z } from 'zod';
 
-import type { ModelIssue } from '@/lib/core';
 import { Model, isoDate, ModelError } from '@/lib/core';
+import type { ModelIssue } from '@/lib/core';
 
 const ID = '0b6b2a3e-6a4e-4d8e-9d5a-2f1c7e9a4b10';
 const WHEN = '2026-12-11T09:30:00.000Z';
