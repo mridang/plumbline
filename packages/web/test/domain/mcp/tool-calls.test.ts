@@ -1,20 +1,23 @@
-import { afterEach, describe, expect, it, jest } from '@jest/globals';
-import { addDomain } from '@/domain/db/domains';
-import { callTool, callToolOrExplain } from '@/domain/mcp/tool-calls';
+import { describe, expect, it } from '@jest/globals';
+import { Services } from '@/domain/services';
 import {
   BackendFailureError,
   InvalidToolArgumentsError,
   UnknownToolError,
 } from '@/lib/mcp';
-import { APP_MIGRATIONS } from '../../lib/core/db/migrations';
-import { sqliteDatabase } from '../../lib/core/db/sqlite-db';
+
+import { callTool, callToolOrExplain } from '@/domain/mcp/tool-calls';
+import { APP_MIGRATIONS } from '../../helpers/db/migrations';
+import { sqliteDatabase } from '../../helpers/db/sqlite-db';
 import { double } from '../../helpers/double';
+import { captureLogs } from '../../helpers/logs';
+import { graphOf } from '../../helpers/graph';
+import type { ToolResult } from '@/lib/mcp';
+import type { User } from '@/domain/db';
 import type { ToolServices } from '@/domain/mcp/tool-services';
 import type { ToolContent } from '@/domain/mcp/tool-context';
 
-import type { Database } from '@/domain/db/client';
-import type { User } from '@/domain/db/users';
-import type { ToolResult } from '@/domain/mcp/tool-results';
+const logs = captureLogs();
 
 /** Matches invalid get domain arguments. */
 const INVALID_GET_DOMAIN_ARGUMENTS =
@@ -34,7 +37,7 @@ function setup() {
     user: Readonly<User> = USER,
   ): Promise<ToolResult<ToolContent>> =>
     callTool(user, args === undefined ? { name } : { name, arguments: args }, {
-      openDatabase: () => db,
+      graph: () => new Services(db, {}),
     });
   return { db, raw, call };
 }
@@ -44,17 +47,13 @@ function textOf(result: ToolResult<ToolContent>): string {
   return result.content.map((block) => block.text).join('\n');
 }
 
-/** A database that throws on every query. */
-const brokenDatabase = (): Database => {
+/** Services that cannot be built, as when the database is down. */
+const brokenGraph = (): Services => {
   throw new Error('D1 is down');
 };
 
 /** Services whose database cannot be opened, for the calls that never reach it. */
-const brokenServices: ToolServices = { openDatabase: brokenDatabase };
-
-afterEach(() => {
-  jest.restoreAllMocks();
-});
+const brokenServices: ToolServices = { graph: brokenGraph };
 
 describe('callTool — the request', () => {
   it.each([
@@ -113,19 +112,33 @@ describe('callTool — the request', () => {
   });
 
   it('opens no database for arguments that do not fit', async () => {
-    const open = jest.fn(brokenDatabase);
+    const opened: string[] = [];
     await callTool(
       USER,
       { name: 'get_domain', arguments: {} },
-      { openDatabase: open },
+      {
+        graph: () => {
+          opened.push('opened');
+          return brokenGraph();
+        },
+      },
     );
-    expect(open.mock.calls).toEqual([]);
+    expect(opened).toEqual([]);
   });
 
   it('opens no database to list the checks', async () => {
-    const open = jest.fn(brokenDatabase);
-    await callTool(USER, { name: 'list_checks' }, { openDatabase: open });
-    expect(open.mock.calls).toEqual([]);
+    const opened: string[] = [];
+    await callTool(
+      USER,
+      { name: 'list_checks' },
+      {
+        graph: () => {
+          opened.push('opened');
+          return brokenGraph();
+        },
+      },
+    );
+    expect(opened).toEqual([]);
   });
 
   it('reports a database that fails as a backend failure', async () => {
@@ -136,7 +149,7 @@ describe('callTool — the request', () => {
 
   it('accepts a host given under its other spelling', async () => {
     const { db, call } = setup();
-    await addDomain(db, USER.id, 'example.com');
+    await graphOf(db).domains.repository.addDomain(USER.id, 'example.com');
     const result = await call('get_domain', { host: 'example.com' });
     expect(result.isError).toBeUndefined();
   });
@@ -144,7 +157,6 @@ describe('callTool — the request', () => {
 
 describe('callToolOrExplain', () => {
   it('explains a database failure to the assistant, as a tool error', async () => {
-    jest.spyOn(console, 'error').mockImplementation(() => undefined);
     const result = await callToolOrExplain(
       USER,
       { name: 'list_domains' },
@@ -162,16 +174,13 @@ describe('callToolOrExplain', () => {
   });
 
   it('keeps what failed out of the answer, and in the log', async () => {
-    const log = jest
-      .spyOn(console, 'error')
-      .mockImplementation(() => undefined);
     const result = await callToolOrExplain(
       USER,
       { name: 'list_domains' },
       brokenServices,
     );
     expect(textOf(result)).not.toContain('D1 is down');
-    expect(JSON.stringify(log.mock.calls)).toContain('D1 is down');
+    expect(JSON.stringify(logs.args('error'))).toContain('D1 is down');
   });
 
   it('still throws an unknown tool for the router to answer', async () => {
@@ -186,13 +195,13 @@ describe('callToolOrExplain', () => {
       await callToolOrExplain(
         USER,
         { name: 'list_domains' },
-        { openDatabase: () => db },
+        { graph: () => new Services(db, {}) },
       ),
     ).toEqual(
       await callTool(
         USER,
         { name: 'list_domains' },
-        { openDatabase: () => db },
+        { graph: () => new Services(db, {}) },
       ),
     );
   });

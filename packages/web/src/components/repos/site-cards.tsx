@@ -17,9 +17,9 @@ import { cn } from '@/components/ui/cn';
 import { Badge } from '@/components/ui-app/badge';
 import { CountsBar } from '@/components/ui-app/counts-bar';
 import { RelativeTime } from '@/components/ui-app/relative-time';
-import { countOf } from '@/lib/intl';
+import { intl } from '@/utils/intl';
 import type { ChecksControl } from '@/components/repos/checks-control';
-import type { RepoStatus, SiteStatus } from '@/domain/db/live';
+import type { RepoStatus, SiteStatus } from '@/domain/live';
 import type { ReactElement } from 'react';
 
 /** A label and its value, side by side, for a card's small facts. */
@@ -50,8 +50,8 @@ function SiteBlock({
 }>): ReactElement {
   const checked = site.checked_at !== null;
   const problems = [
-    site.errors > 0 ? countOf(site.errors, 'error') : '',
-    site.warnings > 0 ? countOf(site.warnings, 'warning') : '',
+    site.errors > 0 ? intl.countOf(site.errors, 'error') : '',
+    site.warnings > 0 ? intl.countOf(site.warnings, 'warning') : '',
   ].filter((part) => part !== '');
   return (
     <li className="space-y-2 py-3 first:pt-0 last:pb-0">
@@ -150,7 +150,7 @@ export function SiteCard({
             />
           )}
           <p className="flex flex-wrap items-center gap-1.5 text-xs text-muted">
-            <span>{countOf(repo.sites.length, 'site')}</span>
+            <span>{intl.countOf(repo.sites.length, 'site')}</span>
             {repo.sites.length > 1 && overall !== null ? (
               <ResultBadge result={overall} />
             ) : null}

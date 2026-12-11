@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import { FixPromptBox } from '@/components/scan/fix-prompt-box';
 import { html } from '../render';
-import type { HintOutcome } from '@/domain/scan/outcome';
+import type { HintOutcome } from '@/domain/scans';
 
 const hint = (status: HintOutcome['status']): HintOutcome => ({
   id: 'a',

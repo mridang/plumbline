@@ -13,11 +13,11 @@ import {
   formatCountdown,
   nextRunAt,
   secondsLeft,
-} from '@/domain/scan/manual-run';
-import { countOf } from '@/lib/intl';
+} from '@/domain/scans';
+import { intl } from '@/utils/intl';
 import type { Scan } from '@/components/scan/scan-results';
 import type { ReactElement, ReactNode } from 'react';
-import type { IssueRef } from '@/domain/db/issue-history';
+import type { IssueRef } from '@/domain/suite';
 
 /** Whether the finished scan has been saved yet. */
 type Saving =
@@ -109,7 +109,7 @@ export function SiteRunner({
     wait > 0 ? (
       <span suppressHydrationWarning>Run again in {formatCountdown(wait)}</span>
     ) : (
-      `Run ${countOf(checks.length, 'check')}`
+      `Run ${intl.countOf(checks.length, 'check')}`
     );
   const label: ReactNode = running ? 'Running…' : idleLabel;
 

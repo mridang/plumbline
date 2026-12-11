@@ -1,4 +1,4 @@
-import { countOf } from '@/lib/intl';
+import { intl } from '@/utils/intl';
 import { Container, Eyebrow, Heading } from '@/components/ui/layout';
 import type { ReactElement } from 'react';
 
@@ -53,7 +53,7 @@ export function Coverage({
                   {area.title}
                 </Heading>
                 <span className="shrink-0 rounded-full bg-brand/8 px-2.5 py-0.5 text-xs font-semibold text-brand tabular-nums">
-                  {countOf(area.checks, 'check')}
+                  {intl.countOf(area.checks, 'check')}
                 </span>
               </div>
               <p className="mt-3 line-clamp-4 text-sm leading-relaxed text-muted">

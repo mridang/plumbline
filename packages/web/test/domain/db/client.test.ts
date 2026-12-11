@@ -1,12 +1,9 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { createDatabase, getDatabase } from '@/domain/db/client';
+import { createDatabase, getDatabase } from '@/domain/db';
 import { domains } from '@/domain/db/schema';
-import { APP_MIGRATIONS } from '../../lib/core/db/migrations';
-import {
-  installCloudflareContext,
-  sqliteD1,
-} from '../../lib/core/db/sqlite-d1';
+import { APP_MIGRATIONS } from '../../helpers/db/migrations';
+import { installCloudflareContext, sqliteD1 } from '../../helpers/db/sqlite-d1';
 
 /** Compares strings in the default locale order, built once. */
 const collator = new Intl.Collator();
@@ -43,6 +40,24 @@ describe('getDatabase', () => {
     try {
       const rows = await getDatabase().select().from(domains);
       expect(rows.map((row) => row.host)).toEqual(['example.com']);
+    } finally {
+      restore();
+    }
+  });
+
+  it('gives the same client for the same binding and another for another', () => {
+    const first = sqliteD1();
+    const second = sqliteD1();
+    const restore = installCloudflareContext(first.d1);
+    try {
+      const once = getDatabase();
+      expect(getDatabase()).toBe(once);
+      const restoreSecond = installCloudflareContext(second.d1);
+      try {
+        expect(getDatabase()).not.toBe(once);
+      } finally {
+        restoreSecond();
+      }
     } finally {
       restore();
     }

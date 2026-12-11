@@ -14,6 +14,7 @@ export interface GitHubConfig {
   readonly slug: string;
   /** The app's OAuth client id and secret (proves who a GitHub user is). */
   readonly clientId: string;
+  /** The app's OAuth client secret. */
   readonly clientSecret: string;
   /** The app's private key (PKCS#1 or PKCS#8 PEM). */
   readonly privateKey: string;
@@ -23,15 +24,26 @@ export interface GitHubConfig {
 
 /** The environment names the settings come from. */
 export interface GitHubEnv {
+  /** The app's numeric id. */
   readonly GITHUB_APP_ID?: string;
+  /** The app's URL name. */
   readonly GITHUB_APP_SLUG?: string;
+  /** The app's OAuth client id. */
   readonly GITHUB_CLIENT_ID?: string;
+  /** The app's OAuth client secret. */
   readonly GITHUB_CLIENT_SECRET?: string;
+  /** The app's private key. */
   readonly GITHUB_PRIVATE_KEY?: string;
+  /** The secret GitHub signs webhook deliveries with. */
   readonly GITHUB_WEBHOOK_SECRET?: string;
 }
 
-/** The settings, or null when any is missing. */
+/**
+ * The settings, or null when any is missing.
+ *
+ * @param env - the Worker's environment
+ * @returns the settings, or `null`
+ */
 export function readGitHubConfig(
   env: Readonly<GitHubEnv>,
 ): GitHubConfig | null {

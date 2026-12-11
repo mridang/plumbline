@@ -1,62 +1,50 @@
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
-import { NextRequest } from 'next/server';
 
 import { GET } from '@/app/auth/github/route';
-
-import { APP_MIGRATIONS } from '../../../lib/core/db/migrations';
+import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
 import {
   installCloudflareContext,
   sqliteD1,
-} from '../../../lib/core/db/sqlite-d1';
-import { GITHUB_ENV } from '../../../domain/github/github-test-kit';
-
-/** Matches uuid format. */
-const UUID_FORMAT = /^[0-9a-f-]{36}$/u;
+} from '../../../helpers/db/sqlite-d1';
+import { AUTH_ENV } from '../../../helpers/session';
 
 let restore: () => void;
 
-const start = (query = '') =>
-  GET(new NextRequest(`https://plumbline.test/auth/github${query}`));
-
 beforeEach(() => {
-  restore = installCloudflareContext(
-    sqliteD1(...APP_MIGRATIONS).d1,
-    GITHUB_ENV,
-  );
+  restore = installCloudflareContext(sqliteD1(...APP_MIGRATIONS).d1, {
+    ...AUTH_ENV,
+    GITHUB_CLIENT_ID: 'gh-client',
+    GITHUB_CLIENT_SECRET: 'gh-secret',
+  });
 });
 afterEach(() => restore());
 
 describe('GET /auth/github', () => {
-  it('sends the browser to GitHub with a one-time state it remembers in a cookie', async () => {
-    const response = start();
-    const location = new URL(response.headers.get('location') ?? '');
-    expect(location.origin + location.pathname).toBe(
+  it('sends the browser to GitHub, coming back to the library’s callback', async () => {
+    const res = await GET(
+      new Request('https://plumbline.apps.mrida.ng/auth/github'),
+    );
+    const target = new URL(res.headers.get('location') ?? '');
+    expect(`${target.origin}${target.pathname}`).toBe(
       'https://github.com/login/oauth/authorize',
     );
-    expect(location.searchParams.get('redirect_uri')).toBe(
-      'https://plumbline.test/auth/github/callback',
-    );
-    const state = location.searchParams.get('state');
-    expect(state).toMatch(UUID_FORMAT);
-    expect(response.headers.get('set-cookie')).toContain(
-      `plumbline_oauth_state=${state}`,
+    expect(target.searchParams.get('client_id')).toBe('gh-client');
+    expect(target.searchParams.get('redirect_uri')).toBe(
+      'https://plumbline.apps.mrida.ng/auth/github/callback',
     );
   });
 
-  it('remembers where to land afterwards, when it is a path on this site', async () => {
-    const kept = start('?returnTo=%2Fdashboard');
-    expect(kept.headers.get('set-cookie')).toContain(
-      'plumbline_return_to=%2Fdashboard',
-    );
-    const refused = start('?returnTo=https%3A%2F%2Fevil.test');
-    expect(refused.headers.get('set-cookie')).not.toContain('evil');
-  });
-
-  it('sends people back to the sign-in page when the app has no GitHub settings', async () => {
+  it('turns back to the sign-in page when GitHub is not set up here', async () => {
     restore();
-    restore = installCloudflareContext(sqliteD1(...APP_MIGRATIONS).d1, {});
-    expect(start().headers.get('location')).toBe(
-      'https://plumbline.test/login?error=github',
+    restore = installCloudflareContext(
+      sqliteD1(...APP_MIGRATIONS).d1,
+      AUTH_ENV,
+    );
+    const res = await GET(
+      new Request('https://plumbline.apps.mrida.ng/auth/github'),
+    );
+    expect(res.headers.get('location')).toBe(
+      'https://plumbline.apps.mrida.ng/login?error=auth',
     );
   });
 });

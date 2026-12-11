@@ -1,23 +1,17 @@
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  jest,
-} from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
+import { createDatabase } from '@/domain/db';
 
-import { createDatabase } from '@/domain/db/client';
-import { clearGap, noteGap } from '@/domain/db/deploy-gaps';
-import { addDomain } from '@/domain/db/domains';
-import { replaceAccess } from '@/domain/db/access';
-import { APP_MIGRATIONS } from '../../../../../lib/core/db/migrations';
+import { NOT_FOUND, redirectedTo } from '../../../../../helpers/redirect';
+import { AUTH_ENV, pageSession, signUp } from '../../../../../helpers/session';
+
+import { APP_MIGRATIONS } from '../../../../../helpers/db/migrations';
 import {
   installCloudflareContext,
   sqliteD1,
-} from '../../../../../lib/core/db/sqlite-d1';
+} from '../../../../../helpers/db/sqlite-d1';
 import { htmlAt } from '../../../../../components/render';
-import type { Database } from '@/domain/db/client';
+import { graphOf } from '../../../../../helpers/graph';
+import type { Database } from '@/domain/db';
 import type { ReactElement } from 'react';
 
 /** Matches the repository heading with its icon and site label. */
@@ -31,55 +25,27 @@ const RUN_CHECKS_BUTTON_PATTERN = /Run \d+ checks/u;
 const SELECTED_SITE_TAB_PATTERN =
   /aria-selected="true"[^>]*href="\/repos\/acme\/site\?site=www\.example\.com"/u;
 
-/** What the page asked Next to redirect to; `redirect` throws, as the real one does. */
-class RedirectedError extends Error {
-  override name = 'RedirectedError';
-  constructor(readonly to: string) {
-    super(`redirected to ${to}`);
-  }
-}
-
-/** Thrown by `notFound`, as the real one throws. */
-class NotFoundError extends Error {
-  override name = 'NotFoundError';
-}
-
-/** The signed-in user, or null for nobody. */
-interface UserState {
-  user: { id: number } | null;
-}
-
-/** The signed-in user, or null for nobody. */
-const state: UserState = { user: null };
-
-// eslint-disable-next-line tslop/no-module-mocking -- next/navigation is imported directly by the code under test, which has no injection point; ESM needs the module replaced before the import
-jest.unstable_mockModule('next/navigation', () => ({
-  redirect: (to: string) => {
-    throw new RedirectedError(to);
-  },
-  notFound: () => {
-    throw new NotFoundError();
-  },
-  useRouter: () => ({ push: () => undefined, refresh: () => undefined }),
-  usePathname: () => '/repos/acme/site',
-}));
-// eslint-disable-next-line tslop/no-module-mocking -- @/lib/core/auth/current-user is imported directly by the code under test, which has no injection point; ESM needs the module replaced before the import
-jest.unstable_mockModule('@/lib/core/auth/current-user', () => ({
-  getCurrentUser: async () => state.user,
-}));
-
 const { default: RepoPage, metadata } =
   await import('@/app/(site)/repos/[owner]/[repo]/page');
 
 let db: Database;
 let restore: () => void;
+/** The Cookie header of the signed-in caller, or null for nobody. */
+let cookie: string | null;
 
 beforeEach(async () => {
-  state.user = { id: 1 };
-  const { d1 } = sqliteD1(...APP_MIGRATIONS);
+  const { d1, raw } = sqliteD1(...APP_MIGRATIONS);
   db = createDatabase(d1);
-  restore = installCloudflareContext(d1, { SESSION_SECRET: 'a-secret' });
-  await addDomain(db, 1, 'site.example.com', 'acme/site');
+  restore = installCloudflareContext(d1, {
+    ...AUTH_ENV,
+    ...pageSession(() => cookie),
+  });
+  cookie = await signUp(raw, 1);
+  await graphOf(db).domains.repository.addDomain(
+    1,
+    'site.example.com',
+    'acme/site',
+  );
 });
 
 afterEach(() => restore());
@@ -109,7 +75,7 @@ async function page(
 
 describe('RepoPage, a deployment with no address', () => {
   it('says which environment reports none and how to fix it', async () => {
-    await noteGap(db, 'acme/site', 'prd_foo');
+    await graphOf(db).github.deployGaps.noteGap('acme/site', 'prd_foo');
     const html = await page();
     expect(html).toContain(
       'The prd_foo deployment of this repository reports no address.',
@@ -119,17 +85,17 @@ describe('RepoPage, a deployment with no address', () => {
   });
 
   it('names every environment when there are several', async () => {
-    await noteGap(db, 'acme/site', 'prd_foo');
-    await noteGap(db, 'acme/site', 'micro_svc');
+    await graphOf(db).github.deployGaps.noteGap('acme/site', 'prd_foo');
+    await graphOf(db).github.deployGaps.noteGap('acme/site', 'micro_svc');
     expect(await page()).toContain(
       'The micro_svc, prd_foo deployments of this repository report no address.',
     );
   });
 
   it('says nothing once the environment reports an address, or for another repository', async () => {
-    await noteGap(db, 'acme/site', 'prd_foo');
-    await noteGap(db, 'acme/other', 'production');
-    await clearGap(db, 'acme/site', 'prd_foo');
+    await graphOf(db).github.deployGaps.noteGap('acme/site', 'prd_foo');
+    await graphOf(db).github.deployGaps.noteGap('acme/other', 'production');
+    await graphOf(db).github.deployGaps.clearGap('acme/site', 'prd_foo');
     expect(await page()).not.toContain('reports no address');
   });
 });
@@ -140,21 +106,25 @@ describe('RepoPage', () => {
   });
 
   it('sends someone not signed in to sign in and back to this repository', async () => {
-    state.user = null;
+    cookie = null;
     await expect(render('acme', 'site')).rejects.toEqual(
-      new RedirectedError(
+      redirectedTo(
         `/auth/login?returnTo=${encodeURIComponent('/repos/acme/site')}`,
       ),
     );
   });
 
   it('is not found for a name that cannot be a repository', async () => {
-    await expect(render('acme', '..')).rejects.toBeInstanceOf(NotFoundError);
+    await expect(render('acme', '..')).rejects.toEqual(NOT_FOUND);
   });
 
   it('is not found for a repository the person cannot see', async () => {
-    await addDomain(db, 2, 'other.example.com', 'acme/other');
-    await expect(render('acme', 'other')).rejects.toBeInstanceOf(NotFoundError);
+    await graphOf(db).domains.repository.addDomain(
+      2,
+      'other.example.com',
+      'acme/other',
+    );
+    await expect(render('acme', 'other')).rejects.toEqual(NOT_FOUND);
   });
 
   it('is headed with the Octocat and the repository, and links to it on GitHub', async () => {
@@ -198,7 +168,11 @@ describe('RepoPage', () => {
   });
 
   it('has a tab for each site when there are several, the one asked for selected', async () => {
-    await addDomain(db, 1, 'www.example.com', 'acme/site');
+    await graphOf(db).domains.repository.addDomain(
+      1,
+      'www.example.com',
+      'acme/site',
+    );
     const out = await page('acme', 'site', { site: 'www.example.com' });
     expect(out).toContain('role="tablist"');
     expect(out.match(/role="tab"/gu)).toHaveLength(2);
@@ -208,14 +182,22 @@ describe('RepoPage', () => {
   });
 
   it('shows the first site when the address asks for one that is not there', async () => {
-    await addDomain(db, 1, 'www.example.com', 'acme/site');
+    await graphOf(db).domains.repository.addDomain(
+      1,
+      'www.example.com',
+      'acme/site',
+    );
     const out = await page('acme', 'site', { site: 'nothing.example.com' });
     expect(out.match(/aria-selected="true"/gu)).toHaveLength(1);
   });
 
   it('shows how a site someone else keeps stands, without controls', async () => {
-    await addDomain(db, 2, 'theirs.example.com', 'acme/site');
-    await replaceAccess(db, 1, ['acme/site']);
+    await graphOf(db).domains.repository.addDomain(
+      2,
+      'theirs.example.com',
+      'acme/site',
+    );
+    await graphOf(db).live.access.replaceAccess(1, ['acme/site']);
     const out = await page();
     expect(out).toContain('Other sites of this repository');
     expect(out).toContain('theirs.example.com');
@@ -223,8 +205,12 @@ describe('RepoPage', () => {
   });
 
   it('shows the history of the sites the person keeps, and not of others’', async () => {
-    await addDomain(db, 2, 'theirs.example.com', 'acme/site');
-    await replaceAccess(db, 1, ['acme/site']);
+    await graphOf(db).domains.repository.addDomain(
+      2,
+      'theirs.example.com',
+      'acme/site',
+    );
+    await graphOf(db).live.access.replaceAccess(1, ['acme/site']);
     const out = await page();
     expect(out).toContain('site.example.com');
     expect(out).not.toContain('aria-label="theirs.example.com"');

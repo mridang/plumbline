@@ -1,7 +1,10 @@
 import { describe, expect, it } from '@jest/globals';
 import Ajv2020 from 'ajv/dist/2020.js';
+import { TOOL_SCOPES } from '@/domain/mcp/tool-context';
+import { TOOL_REGISTRY } from '@/domain/mcp/tools';
+import { SCOPE_READ } from '@/domain/mcp/app';
+import { jsonSchema } from '@/lib/mcp';
 
-import { unsupportedKeywords, validateJson } from '@/lib/mcp';
 import { TOOLS, toolNamed } from '@/domain/mcp/tool-definitions';
 import {
   CHECKS_PAGE_DEFAULT,
@@ -12,7 +15,6 @@ import {
   DOMAIN_LIST_RESOURCE_URI,
   REPORT_RESOURCE_URI,
 } from '@/domain/mcp/ui-resources';
-import { SCOPE_READ, scopeForTool } from '@/lib/oauth';
 import type { JsonSchema } from '@/lib/mcp';
 
 /** Matches the phrases that guide a model on when to call a tool. */
@@ -138,14 +140,14 @@ describe('the input schemas', () => {
   it.each(TOOLS.map((t) => [t.name] as const))(
     '%s uses only keywords the server’s own checker acts on',
     (name) => {
-      expect(unsupportedKeywords(inputOf(name))).toEqual([]);
+      expect(jsonSchema.unsupportedKeywords(inputOf(name))).toEqual([]);
     },
   );
 
   it.each(Object.entries(GOOD_ARGUMENTS))(
     '%s accepts its good arguments, by the server’s checker and by Ajv',
     (name, args) => {
-      expect(validateJson(inputOf(name), args)).toEqual([]);
+      expect(jsonSchema.validateJson(inputOf(name), args)).toEqual([]);
       expect(createAjv().validate(inputOf(name), args)).toBe(true);
     },
   );
@@ -165,26 +167,28 @@ describe('the input schemas', () => {
     '%s refuses a blank domain',
     (name) => {
       expect(
-        validateJson(inputOf(name), { domain: ' '.repeat(3) }),
+        jsonSchema.validateJson(inputOf(name), { domain: ' '.repeat(3) }),
       ).not.toEqual([]);
     },
   );
 
   it('refuses a page of checks larger than the cap', () => {
     expect(
-      validateJson(inputOf('list_checks'), { limit: CHECKS_PAGE_MAX + 1 }),
+      jsonSchema.validateJson(inputOf('list_checks'), {
+        limit: CHECKS_PAGE_MAX + 1,
+      }),
     ).not.toEqual([]);
   });
 
   it('refuses a negative offset', () => {
-    expect(validateJson(inputOf('list_checks'), { offset: -1 })).not.toEqual(
-      [],
-    );
+    expect(
+      jsonSchema.validateJson(inputOf('list_checks'), { offset: -1 }),
+    ).not.toEqual([]);
   });
 
   it('refuses a blank check name', () => {
     expect(
-      validateJson(inputOf('configure_checks'), {
+      jsonSchema.validateJson(inputOf('configure_checks'), {
         domain: 'example.com',
         enable: [' '],
       }),
@@ -193,15 +197,17 @@ describe('the input schemas', () => {
 
   it('takes no arguments for list_repositories', () => {
     expect(
-      validateJson(inputOf('list_repositories'), { domain: 'x' }),
+      jsonSchema.validateJson(inputOf('list_repositories'), { domain: 'x' }),
     ).not.toEqual([]);
-    expect(validateJson(inputOf('list_repositories'), {})).toEqual([]);
+    expect(jsonSchema.validateJson(inputOf('list_repositories'), {})).toEqual(
+      [],
+    );
   });
 
   it('takes no arguments for list_domains', () => {
-    expect(validateJson(inputOf('list_domains'), { domain: 'x' })).not.toEqual(
-      [],
-    );
+    expect(
+      jsonSchema.validateJson(inputOf('list_domains'), { domain: 'x' }),
+    ).not.toEqual([]);
   });
 });
 
@@ -227,6 +233,7 @@ describe('the Views', () => {
     ]);
     for (const tool of withViews) {
       const meta = metaOf(tool.name);
+
       // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the test reads this value as { resourceUri: string; }, which the values it was built from or the checks around it establish
       const uri = (meta['ui'] as { resourceUri: string }).resourceUri;
       expect(uris).toContain(uri);
@@ -268,7 +275,12 @@ describe('what each tool says about signing in', () => {
   it.each(TOOLS.map((t) => [t.name, t] as const))(
     '%s asks for the scope the server will check for it',
     (name, tool) => {
-      const expected = [{ type: 'oauth2', scopes: [scopeForTool(name)] }];
+      const expected = [
+        {
+          type: 'oauth2',
+          scopes: [TOOL_SCOPES.scopeFor(TOOL_REGISTRY.named(name)!)],
+        },
+      ];
       expect(tool.securitySchemes).toEqual(expected);
       expect(tool._meta['securitySchemes']).toEqual(expected);
     },
@@ -300,7 +312,7 @@ describe('titles and annotations', () => {
   it('marks a tool read-only exactly when its token scope is read-only', () => {
     for (const tool of TOOLS) {
       expect(tool.annotations.readOnlyHint).toBe(
-        scopeForTool(tool.name) === SCOPE_READ,
+        TOOL_SCOPES.scopeFor(TOOL_REGISTRY.named(tool.name)!) === SCOPE_READ,
       );
     }
   });

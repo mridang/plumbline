@@ -18,6 +18,6 @@ export function double<T>(value: NoInfer<DeepPartial<T>>): T {
  * that has members the type does not describe.
  */
 export function stub<T>(value: unknown): T {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- a stand-in for a host object carries the members the code under test uses, whatever the type says
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- a double has only the members the code under test reads, which is what makes it a double
   return value as T;
 }

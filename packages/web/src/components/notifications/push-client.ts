@@ -11,7 +11,11 @@
 import { problemError } from '@/components/api/problem-message';
 import { WORKER_URL } from '@/components/site/service-worker';
 import { isIosSafari } from '@/components/site/ios-install';
-import { subscriptionId } from '@/lib/push/subscription-id';
+import { base64 } from '@/utils/base64';
+import { SubscriptionIds } from '@/lib/push';
+
+/** Works out the id a subscription has in a path. */
+const subscriptionIds = new SubscriptionIds();
 
 /** Whether this browser can receive notifications, and if not, what would let it. */
 export type PushSupport =
@@ -43,9 +47,7 @@ export function pushSupport(caps: PushCapabilities): PushSupport {
 
 /** The `applicationServerKey` bytes for a base64url VAPID public key. */
 export function keyBytes(base64url: string): Uint8Array<ArrayBuffer> {
-  const base64 = base64url.replaceAll('-', '+').replaceAll('_', '/');
-  const binary = atob(base64.padEnd(Math.ceil(base64.length / 4) * 4, '='));
-  return Uint8Array.from(binary, (character) => character.codePointAt(0) ?? 0);
+  return new Uint8Array(base64.decodeUrl(base64url));
 }
 
 /** The part of a browser subscription the page uses. */
@@ -88,7 +90,7 @@ async function checked(response: Response): Promise<Response> {
 
 /** The address of one of the person's subscriptions. */
 async function addressOf(subscription: BrowserSubscription): Promise<string> {
-  return `/api/users/self/push/subscriptions/${await subscriptionId(subscription.endpoint)}`;
+  return `/api/users/self/push/subscriptions/${await subscriptionIds.idFor(subscription.endpoint)}`;
 }
 
 /** A subscription as the API takes it: its address and keys. */

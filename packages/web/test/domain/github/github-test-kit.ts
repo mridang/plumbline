@@ -1,7 +1,5 @@
 import { createHmac } from 'node:crypto';
 
-import { jest } from '@jest/globals';
-
 import { generateKeyPairAsync } from '../../helpers/crypto';
 
 const { privateKey } = await generateKeyPairAsync('rsa', {
@@ -29,24 +27,41 @@ export function signed(
 }
 
 /**
- * Answer every `fetch` the code under test makes to GitHub, by the start of the
- * address (the first matching entry wins). A request nobody answers for throws.
- * Returns the addresses requested, as `METHOD url`.
+ * A GitHub that answers in memory. Its `fetcher` is a real `fetch` function the
+ * code under test is given through the Worker settings (`fetcher`), answering by
+ * the start of the address (the first matching entry wins); a request nobody
+ * answers for throws.
  */
-export function fakeGitHub(
-  answers: Readonly<Record<string, () => Response>>,
-): string[] {
-  const requested: string[] = [];
-  jest.spyOn(globalThis, 'fetch').mockImplementation(async (input, init) => {
+export class FakeGitHub {
+  /** The addresses requested since the last {@link FakeGitHub.answers}, as `METHOD url`. */
+  requested: string[] = [];
+
+  #answers: Readonly<Record<string, () => Response>> = {};
+
+  /** The `fetch` to hand to the code under test. */
+  readonly fetcher: typeof fetch = async (input, init) => {
     const url = input instanceof Request ? input.url : String(input);
-    requested.push(`${init?.method ?? 'GET'} ${url}`);
-    const key = Object.keys(answers).find((prefix) => url.startsWith(prefix));
+    this.requested.push(`${init?.method ?? 'GET'} ${url}`);
+    const key = Object.keys(this.#answers).find((prefix) =>
+      url.startsWith(prefix),
+    );
     if (!key) {
       throw new Error(`Unexpected request in a test: ${url}`);
     }
-    return answers[key]!();
-  });
-  return requested;
+    return this.#answers[key]!();
+  };
+
+  /**
+   * Answer the requests that follow from `answers`, forgetting the earlier ones.
+   *
+   * @param answers - the response for each start of an address
+   * @returns the addresses requested from now on
+   */
+  answers(answers: Readonly<Record<string, () => Response>>): string[] {
+    this.#answers = answers;
+    this.requested = [];
+    return this.requested;
+  }
 }
 
 /** The answers of a GitHub where installation 5 of `acme` has one deployed repository. */

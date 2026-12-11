@@ -2,12 +2,40 @@
  * Disconnect an app: its access and refresh tokens stop working immediately.
  *
  *   DELETE /api/users/self/connections/:grant_id → 204.
- *
- * The behaviour lives in the `connectionItem` controller; this file only mounts it.
  */
 
-import { connectionItem } from '@/domain/api/connections';
+import { appOrigins } from '@/lib/cloudflare';
+import { Api, ApiError } from '@/lib/api';
+import { services } from '@/domain/services';
 
 export const dynamic = 'force-dynamic';
 
-export const { DELETE } = connectionItem.handlers();
+/** The caller and the connection the path names. */
+interface GrantContext {
+  readonly uid: number;
+  readonly consentId: string;
+}
+
+/** The API of one connection. */
+const connection = new Api<GrantContext>({
+  origin: (request) => appOrigins.of(request),
+  auth: {
+    authenticate: async (request, params) => ({
+      uid: await services().auth.liveUid(request),
+      consentId: params['grant-id'] ?? '',
+    }),
+  },
+}).on('DELETE', {
+  handle: async ({ caller }) => {
+    if (
+      !(await services().account.connections.revokeConnectedApp(
+        caller.uid,
+        caller.consentId,
+      ))
+    ) {
+      throw ApiError.notFound('connected app');
+    }
+  },
+});
+
+export const { DELETE } = connection.handlers();

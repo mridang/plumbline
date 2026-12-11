@@ -1,72 +1,64 @@
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  jest,
-} from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 import { NextRequest } from 'next/server';
+import { GET } from '@/app/auth/github/link/callback/route';
+import { createDatabase } from '@/domain/db';
 
-import { listDomains } from '@/domain/db/domains';
-import { getLink, listInstallations, listRepos } from '@/domain/db/github';
-import { createDatabase } from '@/domain/db/client';
-import { APP_MIGRATIONS } from '../../../../../lib/core/db/migrations';
+import { APP_MIGRATIONS } from '../../../../../helpers/db/migrations';
 import {
   installCloudflareContext,
   sqliteD1,
-} from '../../../../../lib/core/db/sqlite-d1';
+} from '../../../../../helpers/db/sqlite-d1';
 import {
   DEPLOYED_APP,
   GITHUB_ENV,
-  fakeGitHub,
+  FakeGitHub,
 } from '../../../../../domain/github/github-test-kit';
+import { AUTH_ENV, signUp } from '../../../../../helpers/session';
+import { captureLogs } from '../../../../../helpers/logs';
+import { graphOf } from '../../../../../helpers/graph';
+
+captureLogs();
 
 /** Matches the GitHub state cookie being cleared. */
 const CLEARED_STATE_COOKIE_PATTERN = /plumbline_github_state=;/u;
 
-interface UserState {
-  user: { id: number } | null;
-}
-
-const state: UserState = { user: { id: 7 } };
-// eslint-disable-next-line tslop/no-module-mocking -- @/lib/core/auth/current-user is imported directly by the code under test, which has no injection point; ESM needs the module replaced before the import
-jest.unstable_mockModule('@/lib/core/auth/current-user', () => ({
-  getCurrentUser: async () => state.user,
-}));
-
-const { GET } = await import('@/app/auth/github/link/callback/route');
+const github = new FakeGitHub();
 
 let restore: () => void;
 let made: ReturnType<typeof sqliteD1>;
+/** The Cookie header of the signed-in caller, or null for nobody. */
+let signedIn: string | null;
 
-beforeEach(() => {
-  state.user = { id: 7 };
+beforeEach(async () => {
   made = sqliteD1(...APP_MIGRATIONS);
-  restore = installCloudflareContext(made.d1, GITHUB_ENV);
+  restore = installCloudflareContext(made.d1, {
+    ...AUTH_ENV,
+    ...GITHUB_ENV,
+    fetcher: github.fetcher,
+  });
+  signedIn = await signUp(made.raw, 7);
 });
 
-afterEach(() => {
-  restore();
-  jest.restoreAllMocks();
-});
+afterEach(() => restore());
 
 const call = async (
   query: string,
-  cookie: string | null = 'plumbline_github_state=github.abc',
+  state: string | null = 'plumbline_github_state=github.abc',
 ) =>
   GET(
     new NextRequest(
       `https://plumbline.test/auth/github/link/callback${query}`,
       {
-        headers: cookie ? { cookie } : {},
+        headers: {
+          cookie: [state, signedIn].filter(Boolean).join('; '),
+        },
       },
     ),
   );
 
 describe('GET /auth/github/link/callback', () => {
   it('links the GitHub account to the signed-in person, records their installations and reads their repositories', async () => {
-    fakeGitHub(DEPLOYED_APP);
+    github.answers(DEPLOYED_APP);
     const res = await call('?code=c1&state=github.abc');
     expect(res.headers.get('location')).toBe('https://plumbline.test/github');
     expect(res.headers.get('set-cookie')).toMatch(CLEARED_STATE_COOKIE_PATTERN);
@@ -74,15 +66,15 @@ describe('GET /auth/github/link/callback', () => {
       made.raw.prepare('SELECT user_id, repo FROM user_repositories').all(),
     ).toEqual([{ user_id: 7, repo: 'acme/site' }]);
     const db = createDatabase(made.d1);
-    expect(await getLink(db, 7)).toMatchObject({
+    expect(await graphOf(db).github.links.getLink(7)).toMatchObject({
       github_id: 9,
       login: 'mridang',
     });
-    const installations = await listInstallations(db, 7);
+    const installations = await graphOf(db).github.links.listInstallations(7);
     expect(installations.map((index) => index.installation_id)).toEqual([5]);
-    const repos = await listRepos(db, 7);
+    const repos = await graphOf(db).github.links.listRepos(7);
     expect(repos.map((r) => r.hosts)).toEqual([['site.example.com']]);
-    const domains = await listDomains(db, 7);
+    const domains = await graphOf(db).domains.repository.listDomains(7);
     expect(domains.map((d) => [d.host, d.repo])).toEqual([
       ['site.example.com', 'acme/site'],
     ]);
@@ -104,7 +96,7 @@ describe('GET /auth/github/link/callback', () => {
   });
 
   it('sends someone who is not signed in to sign in', async () => {
-    state.user = null;
+    signedIn = null;
     const response = await call('?code=c1&state=github.abc');
     expect(response.headers.get('location')).toBe(
       'https://plumbline.test/auth/login?returnTo=%2Fgithub',
@@ -119,7 +111,7 @@ describe('GET /auth/github/link/callback', () => {
   });
 
   it('says so when the GitHub account belongs to someone else', async () => {
-    fakeGitHub(DEPLOYED_APP);
+    github.answers(DEPLOYED_APP);
     made.raw
       .prepare(
         "INSERT INTO github_links VALUES (3, 9, 'mridang', 'now', 'now')",
@@ -132,8 +124,7 @@ describe('GET /auth/github/link/callback', () => {
   });
 
   it('reports a failure to reach GitHub without details', async () => {
-    jest.spyOn(console, 'error').mockImplementation(() => undefined);
-    fakeGitHub({
+    github.answers({
       'https://github.com/login/oauth/access_token': () =>
         new Response('no', { status: 500 }),
     });
@@ -144,8 +135,7 @@ describe('GET /auth/github/link/callback', () => {
   });
 
   it('says so when the connection worked but no installation could be read', async () => {
-    jest.spyOn(console, 'error').mockImplementation(() => undefined);
-    fakeGitHub({
+    github.answers({
       ...DEPLOYED_APP,
       'https://api.github.com/app/installations/5/access_tokens': () =>
         new Response('{}', { status: 401 }),
@@ -158,7 +148,7 @@ describe('GET /auth/github/link/callback', () => {
 
   it('says so when GitHub is not set up', async () => {
     restore();
-    restore = installCloudflareContext(made.d1, {});
+    restore = installCloudflareContext(made.d1, AUTH_ENV);
     const response = await call('?code=c1&state=github.abc');
     expect(response.headers.get('location')).toBe(
       'https://plumbline.test/github?error=unavailable',

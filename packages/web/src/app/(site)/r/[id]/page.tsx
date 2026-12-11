@@ -1,11 +1,11 @@
 import { notFound } from 'next/navigation';
+import { services } from '@/domain/services';
 
 import { Card } from '@/components/ui/card';
 import { Container } from '@/components/ui/layout';
 import { PageHeader } from '@/components/ui/page-header';
-import { findCheck } from '@/domain/checks/catalogue';
-import { getDatabase } from '@/domain/db/client';
-import { getPreviewReport } from '@/domain/db/preview-reports';
+import { findCheck } from '@/domain/checks';
+
 import type { ReactElement } from 'react';
 import type { Metadata } from 'next';
 
@@ -37,7 +37,7 @@ export default async function ReportPage({
   params,
 }: Props): Promise<ReactElement> {
   const { id } = await params;
-  const report = await getPreviewReport(getDatabase(), id);
+  const report = await services().suite.previewReports.getPreviewReport(id);
   if (!report) {
     notFound();
   }

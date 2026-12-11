@@ -1,10 +1,10 @@
+import { structuredData } from '@/domain/seo';
 import { Coverage } from '@/components/landing/coverage';
 import { FinalCta } from '@/components/landing/final-cta';
 import { Hero } from '@/components/landing/hero';
 import { HowItWorks } from '@/components/landing/how-it-works';
 import { WaysIn } from '@/components/landing/ways-in';
-import { CHECKS, SECTIONS, checksPerSection } from '@/domain/checks/catalogue';
-import { jsonLdText, landingJsonLd } from '@/lib/core/seo';
+import { CHECKS, SECTIONS, checksPerSection } from '@/domain/checks';
 import type { ReactElement } from 'react';
 
 /**
@@ -19,8 +19,11 @@ export default function Home(): ReactElement {
     <>
       <script
         type="application/ld+json"
-        // eslint-disable-next-line react/no-danger -- JSON-LD must be emitted as raw script text; jsonLdText escapes it
-        dangerouslySetInnerHTML={{ __html: jsonLdText(landingJsonLd()) }}
+
+        // eslint-disable-next-line react/no-danger -- JSON-LD must be emitted as raw script text; the text is escaped so it cannot close the script
+        dangerouslySetInnerHTML={{
+          __html: structuredData.text(structuredData.landing()),
+        }}
       />
       <Hero checks={CHECKS.length} />
       <Coverage

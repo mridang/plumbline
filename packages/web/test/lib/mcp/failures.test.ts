@@ -1,6 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-
-import { NoExplanations } from '@/lib/mcp';
+import { NoExplanations } from '@/lib/mcp/failures';
 
 describe('NoExplanations', () => {
   it('recognises nothing, so every failure is handled further up', () => {

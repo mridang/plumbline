@@ -1,18 +1,14 @@
 import { redirect } from 'next/navigation';
+import { services } from '@/domain/services';
 
 import { filterOf } from '@/components/repos/site-filter';
 import { viewOf } from '@/components/repos/site-rows';
 import { Container } from '@/components/ui/layout';
 import { PageHeading } from '@/components/ui-app/page-heading';
-import { getDatabase } from '@/domain/db/client';
-import {
-  disabledRepos,
-  fileDisabledRepos,
-  manageableRepos,
-} from '@/domain/db/disabled';
-import { overviewOf } from '@/domain/db/live';
-import { serverNow } from '@/lib/clock';
-import { getCurrentUser } from '@/lib/core/auth/current-user';
+import { getDatabase } from '@/domain/db';
+
+import { systemClock } from '@/utils/clock';
+import { getCurrentUser } from '@/domain/session';
 
 import { LiveOverview } from './_components/live-overview';
 import type { ReactElement } from 'react';
@@ -44,10 +40,10 @@ export default async function DashboardPage({
   const filter = filterOf({ status, paused });
   const db = getDatabase();
   const [repos, pausedRepos, manageable, fileOff] = await Promise.all([
-    overviewOf(db, user.id),
-    disabledRepos(db, user.id),
-    manageableRepos(db, user.id),
-    fileDisabledRepos(db, user.id),
+    services(db).live.repository.overviewOf(user.id),
+    services(db).github.disabled.disabledRepos(user.id),
+    services(db).github.disabled.manageableRepos(user.id),
+    services(db).github.disabled.fileDisabledRepos(user.id),
   ]);
   const pausedList = [...pausedRepos].toSorted(
     (a, b) => Number(a > b) - Number(a < b),
@@ -81,7 +77,7 @@ export default async function DashboardPage({
           fileOff={fileOffList}
           filter={filter}
           view={viewOf(view)}
-          now={serverNow()}
+          now={systemClock.nowMs()}
         />
       </Container>
     </>

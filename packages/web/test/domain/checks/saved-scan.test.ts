@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import { CHECKS, findCheck } from '@/domain/checks/catalogue';
 import { savedScan } from '@/domain/checks/saved-scan';
-import type { ReportResource } from '@/domain/api/report-resource';
+import type { ReportResource } from '@/domain/reports';
 
 const REPORT: ReportResource = {
   id: 'r1',

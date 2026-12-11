@@ -15,14 +15,8 @@
  * package (the tests hold its checks to that union).
  */
 
-import {
-  CHECKS,
-  PROFILES,
-  SECTIONS,
-  SET_INFOS,
-  TIERS,
-} from '@/domain/checks/catalogue';
-import type { Check, SetInfo, SetKind, Tier } from '@/domain/checks/catalogue';
+import { CHECKS, PROFILES, SECTIONS, SET_INFOS, TIERS } from './catalogue';
+import type { Check, SetInfo, SetKind, Tier } from './catalogue';
 
 /** One rule set and the checks it holds. */
 // eslint-disable-next-line unicorn/prevent-abbreviations -- exported type name that other modules import

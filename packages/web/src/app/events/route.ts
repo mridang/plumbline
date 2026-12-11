@@ -9,25 +9,28 @@
  * that reconnects is replayed what it missed (`Last-Event-ID`, or `after`).
  */
 
-import { requireLiveUid } from '@/domain/api/auth';
-import { openEventStream } from '@/lib/cloudflare/event-stream';
-import { parseResume } from '@/lib/cloudflare/sse';
-import { getEnv } from '@/lib/core/runtime';
-import type { HubNamespace } from '@/lib/cloudflare/broadcaster';
+import { runtime } from '@/lib/cloudflare';
+import { services } from '@/domain/services';
+import { HubEventStreams, SseResume } from '@/domain/live';
+import type { HubNamespace } from '@/domain/live';
 
 export const dynamic = 'force-dynamic';
 
+/** Reads where a reconnecting client wants to resume. */
+const resumes = new SseResume();
+
 /** Stream the person's events, resuming after the position the client last saw. */
 export async function GET(request: Request): Promise<Response> {
-  const auth = await requireLiveUid(request);
+  const auth = await services().auth.requireLiveUid(request);
   if (!auth.ok) {
     return auth.response;
   }
-  return openEventStream(
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the binding is typed as a generic Durable Object namespace, and HubNamespace is the narrow view of it that the stream reads
-    getEnv().USER_HUB as unknown as HubNamespace,
+  return new HubEventStreams(
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the Durable Object binding is typed for no methods; the hub's own namespace type is the contract this app wrote
+    runtime.env().USER_HUB as unknown as HubNamespace,
+  ).open(
     String(auth.value),
-    parseResume(
+    resumes.parse(
       request.headers.get('last-event-id'),
       new URL(request.url).searchParams.get('after'),
     ),

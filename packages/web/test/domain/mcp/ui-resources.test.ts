@@ -16,10 +16,10 @@ import {
   hashedResourceUri,
   viewToolMeta,
 } from '@/domain/mcp/ui-resources';
-import { SITE_URL } from '@/utils/site';
+import { SITE_URL } from '@/domain/site';
 
-const report = await import('../../../dist/views/report');
-const domainList = await import('../../../dist/views/domain-list');
+const report = await import('../../../dist/views/get-report');
+const domainList = await import('../../../dist/views/list-domains');
 
 /** Matches module script block. */
 const MODULE_SCRIPT_BLOCK = /<script type="module">[\s\S]*<\/script>/u;

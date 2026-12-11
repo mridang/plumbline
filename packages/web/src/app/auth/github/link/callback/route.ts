@@ -8,23 +8,14 @@
  */
 
 import { NextResponse } from 'next/server';
+import { services } from '@/domain/services';
+import { sink } from '@/utils/log';
+import { appOrigins } from '@/lib/cloudflare';
 
-import { linkAccount, saveInstallation } from '@/domain/db/github';
-import { getDatabase } from '@/domain/db/client';
-import { replaceAccess } from '@/domain/db/access';
-import {
-  accessibleRepositories,
-  exchangeCode,
-  identify,
-} from '@/domain/github/oauth';
-import {
-  githubConfig,
-  GITHUB_PATH,
-  GITHUB_STATE_COOKIE,
-  syncAllOf,
-} from '@/domain/github/service';
-import { getCurrentUser } from '@/lib/core/auth/current-user';
-import { appOrigin } from '@/lib/core/origin';
+import { getDatabase } from '@/domain/db';
+
+import { GITHUB_PATH, GITHUB_STATE_COOKIE } from '@/domain/github';
+import { getCurrentUser } from '@/domain/session';
 import type { NextRequest } from 'next/server';
 
 /** Back to the GitHub page with the one-time cookie cleared. */
@@ -36,9 +27,9 @@ function back(origin: string, flag: string | null): NextResponse {
 }
 
 export async function GET(request: NextRequest): Promise<NextResponse> {
-  const origin = appOrigin(request);
-  const config = githubConfig();
-  if (!config) {
+  const origin = appOrigins.of(request);
+  const { github } = services();
+  if (!github.config) {
     return back(origin, 'unavailable');
   }
   const { searchParams } = new URL(request.url);
@@ -47,7 +38,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   if (!state || !expected || state !== expected) {
     return back(origin, 'state');
   }
-  const user = await getCurrentUser();
+  const user = await getCurrentUser(request.headers);
   if (!user) {
     return NextResponse.redirect(
       `${origin}/auth/login?returnTo=${encodeURIComponent(GITHUB_PATH)}`,
@@ -59,15 +50,14 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   }
   const db = getDatabase();
   try {
-    const token = await exchangeCode(config, code);
-    const identity = await identify(token);
-    if (!(await linkAccount(db, user.id, identity))) {
+    const token = await github.userToken(code);
+    const identity = await github.identify(token);
+    if (!(await services(db).github.links.linkAccount(user.id, identity))) {
       return back(origin, 'taken');
     }
     // eslint-disable-next-line functional/no-loop-statements -- installations are saved one after another, in order
     for (const installation of identity.installations) {
-      await saveInstallation(
-        db,
+      await services(db).github.links.saveInstallation(
         user.id,
         installation.id,
         installation.account,
@@ -75,19 +65,18 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     }
     // What the person can reach is read now, so the dashboard shows them
     // the sites of every repository they can see, not only their own.
-    await replaceAccess(
-      db,
+    await services(db).live.access.replaceAccess(
       user.id,
-      await accessibleRepositories(token, identity.installations),
+      await github.accessibleRepositories(token, identity.installations),
     );
   } catch (error) {
-    console.error('github sign-in failed', error);
+    sink.error('github sign-in failed', error);
     return back(origin, 'failed');
   }
   // Read now, not in the background: the person lands on /github straight
   // after this, and the list must already be there. A failing installation
-  // is skipped inside syncAllOf, so this cannot fail the connection.
-  const synced = await syncAllOf(db, config, user.id);
+  // is skipped inside syncAll, so this cannot fail the connection.
+  const synced = await services(db).github.syncAll(user.id);
   return back(
     origin,
     synced.failures.length > 0 && synced.repositories === 0 ? 'read' : null,

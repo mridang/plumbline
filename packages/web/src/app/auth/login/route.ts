@@ -1,13 +1,13 @@
 /**
- * Start the Google sign-in flow. Signing in asks Google for identity only.
- * Generates a one-time `state`, stores it in a short-lived httpOnly cookie for
- * the callback to validate (CSRF protection), and redirects the browser to
- * Google's consent screen. Refuses, saying what is missing, when the server is
- * not set up for signing in: it never falls back to a made-up secret.
+ * @packageDocumentation
  *
- * The behaviour lives in the app's sign-in kit; this file only mounts it.
+ * `GET /auth/login`: sign in with Google, then land on `returnTo` (a path on
+ * this site) or the dashboard.
  */
 
-import { authKit } from '@/domain/auth/kit';
+import { services } from '@/domain/services';
 
-export const GET = authKit.loginHandler();
+export const dynamic = 'force-dynamic';
+
+export const GET = async (request: Request) =>
+  services().auth.startSignIn(request, 'google');

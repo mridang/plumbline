@@ -6,45 +6,43 @@
  *
  *   POST /mcp  — JSON-RPC 2.0 (one message, or a batch for older clients).
  *
- * The routing lives in `respondToMcp` (`src/lib/mcp/http.ts`), which the
- * conformance harness runs too; this file only supplies the real token check
- * and this site's origin.
+ * The routing lives in the shared `McpEndpoint` of `lib/mcp`; the service
+ * (`services().mcp`) supplies this app's token check, people, limits and
+ * protocol server, and this file only gives each method its handler.
  */
 
-import { authenticateMcpRequest } from '@/domain/mcp/auth';
-import { respondToMcp } from '@/domain/mcp/http';
-import { appOrigin } from '@/lib/core/origin';
-
-/** Answer any request to the endpoint with the real token check. */
-async function respond(request: Request): Promise<Response> {
-  return respondToMcp(request, appOrigin(request), authenticateMcpRequest);
-}
+import { appOrigins } from '@/lib/cloudflare';
+import { services } from '@/domain/services';
 
 /**
  * `POST /mcp`: handle a JSON-RPC message (or batch) from an assistant.
- * Answers 200 with the reply (404 for an unknown method in the newest
- * revision), 202 for notifications, 400 for a malformed message or mismatched
- * headers, 401 without a valid bearer token, 403 for an origin that is not
+ * Answers 200 with the reply, 202 for notifications, 400 for a malformed
+ * message, 401 without a valid bearer token, 403 for an origin that is not
  * allowed or a token that lacks the scope the call needs, 413 for a body over
  * 1 MiB, 429 (with `Retry-After`) for a user over their rate limit and 503 (with
  * `Retry-After`) when the token could not be checked.
+ *
+ * `GET /mcp` and `DELETE /mcp`: a request with no event stream and no session
+ * to end, refused with 405 (`Allow: POST, OPTIONS`) once the origin is allowed.
+ *
+ * `OPTIONS /mcp`: the CORS preflight. Answers 204 with the CORS headers for an
+ * allowed origin, or 403 for one that is not.
  */
-export const POST = respond;
+export async function POST(request: Request): Promise<Response> {
+  return services().mcp.respond(request, appOrigins.of(request));
+}
 
-/**
- * `GET /mcp`: the server offers no event stream, so a valid caller gets 405
- * (`Allow: POST, OPTIONS`); everyone else gets the same 401 or 403 as `POST`.
- */
-export const GET = respond;
+/** `GET /mcp`: refused with 405, see {@link POST}. */
+export async function GET(request: Request): Promise<Response> {
+  return services().mcp.respond(request, appOrigins.of(request));
+}
 
-/**
- * `DELETE /mcp`: there is no session to end, so a valid caller gets 405
- * (`Allow: POST, OPTIONS`); everyone else gets the same 401 or 403 as `POST`.
- */
-export const DELETE = respond;
+/** `DELETE /mcp`: refused with 405, see {@link POST}. */
+export async function DELETE(request: Request): Promise<Response> {
+  return services().mcp.respond(request, appOrigins.of(request));
+}
 
-/**
- * `OPTIONS /mcp`: the CORS preflight. Answers 204 with the CORS headers for
- * an allowed origin, or 403 for one that is not.
- */
-export const OPTIONS = respond;
+/** `OPTIONS /mcp`: the CORS preflight, see {@link POST}. */
+export async function OPTIONS(request: Request): Promise<Response> {
+  return services().mcp.respond(request, appOrigins.of(request));
+}

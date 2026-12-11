@@ -1,14 +1,14 @@
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
+import { createDatabase } from '@/domain/db';
 
 import { GET } from '@/app/api/previews/[id]/route';
-import { createDatabase } from '@/domain/db/client';
-import { savePreviewReport } from '@/domain/db/preview-reports';
 
-import { APP_MIGRATIONS } from '../../../../lib/core/db/migrations';
+import { APP_MIGRATIONS } from '../../../../helpers/db/migrations';
 import {
   installCloudflareContext,
   sqliteD1,
-} from '../../../../lib/core/db/sqlite-d1';
+} from '../../../../helpers/db/sqlite-d1';
+import { graphOf } from '../../../../helpers/graph';
 
 let restore: () => void;
 let db: ReturnType<typeof createDatabase>;
@@ -27,7 +27,7 @@ const get = async (id: string) =>
 
 describe('GET /api/previews/{id}', () => {
   it('gives the report to whoever has the link, without signing in', async () => {
-    const id = await savePreviewReport(db, {
+    const id = await graphOf(db).suite.previewReports.savePreviewReport({
       repo: 'acme/site',
       sha: 'abc1234',
       url: 'https://pr-3.site.test/',

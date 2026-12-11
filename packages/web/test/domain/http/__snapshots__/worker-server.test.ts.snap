@@ -1,0 +1,923 @@
+// Jest Snapshot v1, https://jestjs.io/docs/snapshot-testing
+
+exports[`WorkerServer — pinned response headers pins a 404 from the app 1`] = `
+[
+  [
+    "content-security-policy",
+    "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
+  ],
+  [
+    "content-type",
+    "text/plain",
+  ],
+  [
+    "cross-origin-opener-policy",
+    "same-origin",
+  ],
+  [
+    "cross-origin-resource-policy",
+    "same-site",
+  ],
+  [
+    "origin-agent-cluster",
+    "?1",
+  ],
+  [
+    "permissions-policy",
+    "accelerometer=(), autoplay=(), camera=(), clipboard-read=(), clipboard-write=(self), cross-origin-isolated=(), display-capture=(), encrypted-media=(), fullscreen=(), gamepad=(), geolocation=(), gyroscope=(), hid=(), idle-detection=(), interest-cohort=(), keyboard-map=(), magnetometer=(), microphone=(), midi=(), payment=(), picture-in-picture=(), publickey-credentials-get=(), screen-wake-lock=(), serial=(), sync-xhr=(), unload=(), usb=(), web-share=(), xr-spatial-tracking=()",
+  ],
+  [
+    "referrer-policy",
+    "strict-origin-when-cross-origin",
+  ],
+  [
+    "reporting-endpoints",
+    "csp-endpoint="/csp/reports"",
+  ],
+  [
+    "strict-transport-security",
+    "max-age=63072000; includeSubDomains; preload",
+  ],
+  [
+    "x-content-type-options",
+    "nosniff",
+  ],
+  [
+    "x-dns-prefetch-control",
+    "off",
+  ],
+  [
+    "x-flow-id",
+    "<uuid>",
+  ],
+  [
+    "x-frame-options",
+    "DENY",
+  ],
+  [
+    "x-permitted-cross-domain-policies",
+    "none",
+  ],
+  [
+    "x-robots-tag",
+    "noindex, nofollow",
+  ],
+]
+`;
+
+exports[`WorkerServer — pinned response headers pins a limiter refusal 1`] = `
+[
+  [
+    "cache-control",
+    "no-store",
+  ],
+  [
+    "content-security-policy",
+    "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
+  ],
+  [
+    "content-type",
+    "text/plain; charset=utf-8",
+  ],
+  [
+    "cross-origin-opener-policy",
+    "same-origin",
+  ],
+  [
+    "cross-origin-resource-policy",
+    "same-site",
+  ],
+  [
+    "origin-agent-cluster",
+    "?1",
+  ],
+  [
+    "permissions-policy",
+    "accelerometer=(), autoplay=(), camera=(), clipboard-read=(), clipboard-write=(self), cross-origin-isolated=(), display-capture=(), encrypted-media=(), fullscreen=(), gamepad=(), geolocation=(), gyroscope=(), hid=(), idle-detection=(), interest-cohort=(), keyboard-map=(), magnetometer=(), microphone=(), midi=(), payment=(), picture-in-picture=(), publickey-credentials-get=(), screen-wake-lock=(), serial=(), sync-xhr=(), unload=(), usb=(), web-share=(), xr-spatial-tracking=()",
+  ],
+  [
+    "referrer-policy",
+    "strict-origin-when-cross-origin",
+  ],
+  [
+    "reporting-endpoints",
+    "csp-endpoint="/csp/reports"",
+  ],
+  [
+    "retry-after",
+    "60",
+  ],
+  [
+    "strict-transport-security",
+    "max-age=63072000; includeSubDomains; preload",
+  ],
+  [
+    "x-content-type-options",
+    "nosniff",
+  ],
+  [
+    "x-dns-prefetch-control",
+    "off",
+  ],
+  [
+    "x-flow-id",
+    "<uuid>",
+  ],
+  [
+    "x-frame-options",
+    "DENY",
+  ],
+  [
+    "x-permitted-cross-domain-policies",
+    "none",
+  ],
+  [
+    "x-robots-tag",
+    "noindex, nofollow",
+  ],
+]
+`;
+
+exports[`WorkerServer — pinned response headers pins a private page 1`] = `
+[
+  [
+    "cache-control",
+    "private, no-cache",
+  ],
+  [
+    "content-security-policy",
+    "default-src 'none'; script-src 'self' 'nonce-<n>' 'strict-dynamic'; style-src 'self' 'nonce-<n>'; img-src 'self' data: https://lh3.googleusercontent.com; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; media-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests; report-to csp-endpoint; report-uri /csp/reports",
+  ],
+  [
+    "content-type",
+    "text/html; charset=utf-8",
+  ],
+  [
+    "cross-origin-opener-policy",
+    "same-origin",
+  ],
+  [
+    "cross-origin-resource-policy",
+    "same-site",
+  ],
+  [
+    "origin-agent-cluster",
+    "?1",
+  ],
+  [
+    "permissions-policy",
+    "accelerometer=(), autoplay=(), camera=(), clipboard-read=(), clipboard-write=(self), cross-origin-isolated=(), display-capture=(), encrypted-media=(), fullscreen=(), gamepad=(), geolocation=(), gyroscope=(), hid=(), idle-detection=(), interest-cohort=(), keyboard-map=(), magnetometer=(), microphone=(), midi=(), payment=(), picture-in-picture=(), publickey-credentials-get=(), screen-wake-lock=(), serial=(), sync-xhr=(), unload=(), usb=(), web-share=(), xr-spatial-tracking=()",
+  ],
+  [
+    "referrer-policy",
+    "strict-origin-when-cross-origin",
+  ],
+  [
+    "reporting-endpoints",
+    "csp-endpoint="/csp/reports"",
+  ],
+  [
+    "strict-transport-security",
+    "max-age=63072000; includeSubDomains; preload",
+  ],
+  [
+    "x-content-type-options",
+    "nosniff",
+  ],
+  [
+    "x-dns-prefetch-control",
+    "off",
+  ],
+  [
+    "x-flow-id",
+    "<uuid>",
+  ],
+  [
+    "x-frame-options",
+    "DENY",
+  ],
+  [
+    "x-permitted-cross-domain-policies",
+    "none",
+  ],
+  [
+    "x-robots-tag",
+    "noindex, nofollow",
+  ],
+]
+`;
+
+exports[`WorkerServer — pinned response headers pins a public page 1`] = `
+[
+  [
+    "cache-control",
+    "private, no-cache",
+  ],
+  [
+    "content-security-policy",
+    "default-src 'none'; script-src 'self' 'nonce-<n>' 'strict-dynamic'; style-src 'self' 'nonce-<n>'; img-src 'self' data: https://lh3.googleusercontent.com; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; media-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests; report-to csp-endpoint; report-uri /csp/reports",
+  ],
+  [
+    "content-type",
+    "text/html; charset=utf-8",
+  ],
+  [
+    "cross-origin-opener-policy",
+    "same-origin",
+  ],
+  [
+    "cross-origin-resource-policy",
+    "same-site",
+  ],
+  [
+    "origin-agent-cluster",
+    "?1",
+  ],
+  [
+    "permissions-policy",
+    "accelerometer=(), autoplay=(), camera=(), clipboard-read=(), clipboard-write=(self), cross-origin-isolated=(), display-capture=(), encrypted-media=(), fullscreen=(), gamepad=(), geolocation=(), gyroscope=(), hid=(), idle-detection=(), interest-cohort=(), keyboard-map=(), magnetometer=(), microphone=(), midi=(), payment=(), picture-in-picture=(), publickey-credentials-get=(), screen-wake-lock=(), serial=(), sync-xhr=(), unload=(), usb=(), web-share=(), xr-spatial-tracking=()",
+  ],
+  [
+    "referrer-policy",
+    "strict-origin-when-cross-origin",
+  ],
+  [
+    "reporting-endpoints",
+    "csp-endpoint="/csp/reports"",
+  ],
+  [
+    "strict-transport-security",
+    "max-age=63072000; includeSubDomains; preload",
+  ],
+  [
+    "x-content-type-options",
+    "nosniff",
+  ],
+  [
+    "x-dns-prefetch-control",
+    "off",
+  ],
+  [
+    "x-flow-id",
+    "<uuid>",
+  ],
+  [
+    "x-frame-options",
+    "DENY",
+  ],
+  [
+    "x-permitted-cross-domain-policies",
+    "none",
+  ],
+]
+`;
+
+exports[`WorkerServer — pinned response headers pins a standard file, robots.txt 1`] = `
+[
+  [
+    "cache-control",
+    "public, max-age=3600",
+  ],
+  [
+    "content-security-policy",
+    "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
+  ],
+  [
+    "content-type",
+    "text/plain; charset=utf-8",
+  ],
+  [
+    "cross-origin-opener-policy",
+    "same-origin",
+  ],
+  [
+    "cross-origin-resource-policy",
+    "cross-origin",
+  ],
+  [
+    "origin-agent-cluster",
+    "?1",
+  ],
+  [
+    "permissions-policy",
+    "accelerometer=(), autoplay=(), camera=(), clipboard-read=(), clipboard-write=(self), cross-origin-isolated=(), display-capture=(), encrypted-media=(), fullscreen=(), gamepad=(), geolocation=(), gyroscope=(), hid=(), idle-detection=(), interest-cohort=(), keyboard-map=(), magnetometer=(), microphone=(), midi=(), payment=(), picture-in-picture=(), publickey-credentials-get=(), screen-wake-lock=(), serial=(), sync-xhr=(), unload=(), usb=(), web-share=(), xr-spatial-tracking=()",
+  ],
+  [
+    "referrer-policy",
+    "strict-origin-when-cross-origin",
+  ],
+  [
+    "reporting-endpoints",
+    "csp-endpoint="/csp/reports"",
+  ],
+  [
+    "strict-transport-security",
+    "max-age=63072000; includeSubDomains; preload",
+  ],
+  [
+    "x-content-type-options",
+    "nosniff",
+  ],
+  [
+    "x-dns-prefetch-control",
+    "off",
+  ],
+  [
+    "x-flow-id",
+    "<uuid>",
+  ],
+  [
+    "x-frame-options",
+    "DENY",
+  ],
+  [
+    "x-permitted-cross-domain-policies",
+    "none",
+  ],
+]
+`;
+
+exports[`WorkerServer — pinned response headers pins a static icon served by the shell 1`] = `
+[
+  [
+    "cache-control",
+    "public, max-age=86400",
+  ],
+  [
+    "content-security-policy",
+    "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
+  ],
+  [
+    "content-type",
+    "image/png",
+  ],
+  [
+    "cross-origin-opener-policy",
+    "same-origin",
+  ],
+  [
+    "cross-origin-resource-policy",
+    "cross-origin",
+  ],
+  [
+    "origin-agent-cluster",
+    "?1",
+  ],
+  [
+    "permissions-policy",
+    "accelerometer=(), autoplay=(), camera=(), clipboard-read=(), clipboard-write=(self), cross-origin-isolated=(), display-capture=(), encrypted-media=(), fullscreen=(), gamepad=(), geolocation=(), gyroscope=(), hid=(), idle-detection=(), interest-cohort=(), keyboard-map=(), magnetometer=(), microphone=(), midi=(), payment=(), picture-in-picture=(), publickey-credentials-get=(), screen-wake-lock=(), serial=(), sync-xhr=(), unload=(), usb=(), web-share=(), xr-spatial-tracking=()",
+  ],
+  [
+    "referrer-policy",
+    "strict-origin-when-cross-origin",
+  ],
+  [
+    "strict-transport-security",
+    "max-age=63072000; includeSubDomains; preload",
+  ],
+  [
+    "x-content-type-options",
+    "nosniff",
+  ],
+  [
+    "x-dns-prefetch-control",
+    "off",
+  ],
+  [
+    "x-flow-id",
+    "<uuid>",
+  ],
+  [
+    "x-frame-options",
+    "DENY",
+  ],
+  [
+    "x-permitted-cross-domain-policies",
+    "none",
+  ],
+]
+`;
+
+exports[`WorkerServer — pinned response headers pins an API response 1`] = `
+[
+  [
+    "content-security-policy",
+    "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
+  ],
+  [
+    "content-type",
+    "application/json",
+  ],
+  [
+    "cross-origin-opener-policy",
+    "same-origin",
+  ],
+  [
+    "cross-origin-resource-policy",
+    "same-site",
+  ],
+  [
+    "origin-agent-cluster",
+    "?1",
+  ],
+  [
+    "permissions-policy",
+    "accelerometer=(), autoplay=(), camera=(), clipboard-read=(), clipboard-write=(self), cross-origin-isolated=(), display-capture=(), encrypted-media=(), fullscreen=(), gamepad=(), geolocation=(), gyroscope=(), hid=(), idle-detection=(), interest-cohort=(), keyboard-map=(), magnetometer=(), microphone=(), midi=(), payment=(), picture-in-picture=(), publickey-credentials-get=(), screen-wake-lock=(), serial=(), sync-xhr=(), unload=(), usb=(), web-share=(), xr-spatial-tracking=()",
+  ],
+  [
+    "referrer-policy",
+    "strict-origin-when-cross-origin",
+  ],
+  [
+    "reporting-endpoints",
+    "csp-endpoint="/csp/reports"",
+  ],
+  [
+    "strict-transport-security",
+    "max-age=63072000; includeSubDomains; preload",
+  ],
+  [
+    "x-content-type-options",
+    "nosniff",
+  ],
+  [
+    "x-dns-prefetch-control",
+    "off",
+  ],
+  [
+    "x-flow-id",
+    "<uuid>",
+  ],
+  [
+    "x-frame-options",
+    "DENY",
+  ],
+  [
+    "x-permitted-cross-domain-policies",
+    "none",
+  ],
+  [
+    "x-robots-tag",
+    "noindex, nofollow",
+  ],
+]
+`;
+
+exports[`WorkerServer — pinned response headers pins the CSP report endpoint 1`] = `
+[
+  [
+    "cache-control",
+    "private, no-cache",
+  ],
+  [
+    "content-security-policy",
+    "default-src 'none'; script-src 'self' 'nonce-<n>' 'strict-dynamic'; style-src 'self' 'nonce-<n>'; img-src 'self' data: https://lh3.googleusercontent.com; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; media-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests; report-to csp-endpoint; report-uri /csp/reports",
+  ],
+  [
+    "content-type",
+    "text/html; charset=utf-8",
+  ],
+  [
+    "cross-origin-opener-policy",
+    "same-origin",
+  ],
+  [
+    "cross-origin-resource-policy",
+    "same-site",
+  ],
+  [
+    "origin-agent-cluster",
+    "?1",
+  ],
+  [
+    "permissions-policy",
+    "accelerometer=(), autoplay=(), camera=(), clipboard-read=(), clipboard-write=(self), cross-origin-isolated=(), display-capture=(), encrypted-media=(), fullscreen=(), gamepad=(), geolocation=(), gyroscope=(), hid=(), idle-detection=(), interest-cohort=(), keyboard-map=(), magnetometer=(), microphone=(), midi=(), payment=(), picture-in-picture=(), publickey-credentials-get=(), screen-wake-lock=(), serial=(), sync-xhr=(), unload=(), usb=(), web-share=(), xr-spatial-tracking=()",
+  ],
+  [
+    "referrer-policy",
+    "strict-origin-when-cross-origin",
+  ],
+  [
+    "reporting-endpoints",
+    "csp-endpoint="/csp/reports"",
+  ],
+  [
+    "strict-transport-security",
+    "max-age=63072000; includeSubDomains; preload",
+  ],
+  [
+    "x-content-type-options",
+    "nosniff",
+  ],
+  [
+    "x-dns-prefetch-control",
+    "off",
+  ],
+  [
+    "x-flow-id",
+    "<uuid>",
+  ],
+  [
+    "x-frame-options",
+    "DENY",
+  ],
+  [
+    "x-permitted-cross-domain-policies",
+    "none",
+  ],
+  [
+    "x-robots-tag",
+    "noindex, nofollow",
+  ],
+]
+`;
+
+exports[`WorkerServer — pinned response headers pins the approval screen, with its opener rule and redirect-form policy 1`] = `
+[
+  [
+    "content-security-policy",
+    "default-src 'none'; script-src 'self' 'nonce-<n>' 'strict-dynamic'; style-src 'self' 'nonce-<n>'; img-src 'self' data: https://lh3.googleusercontent.com; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; media-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'self'; frame-ancestors 'none'; upgrade-insecure-requests; report-to csp-endpoint; report-uri /csp/reports",
+  ],
+  [
+    "content-type",
+    "text/html; charset=utf-8",
+  ],
+  [
+    "cross-origin-opener-policy",
+    "unsafe-none",
+  ],
+  [
+    "cross-origin-resource-policy",
+    "same-site",
+  ],
+  [
+    "origin-agent-cluster",
+    "?1",
+  ],
+  [
+    "permissions-policy",
+    "accelerometer=(), autoplay=(), camera=(), clipboard-read=(), clipboard-write=(self), cross-origin-isolated=(), display-capture=(), encrypted-media=(), fullscreen=(), gamepad=(), geolocation=(), gyroscope=(), hid=(), idle-detection=(), interest-cohort=(), keyboard-map=(), magnetometer=(), microphone=(), midi=(), payment=(), picture-in-picture=(), publickey-credentials-get=(), screen-wake-lock=(), serial=(), sync-xhr=(), unload=(), usb=(), web-share=(), xr-spatial-tracking=()",
+  ],
+  [
+    "referrer-policy",
+    "strict-origin-when-cross-origin",
+  ],
+  [
+    "reporting-endpoints",
+    "csp-endpoint="/csp/reports"",
+  ],
+  [
+    "strict-transport-security",
+    "max-age=63072000; includeSubDomains; preload",
+  ],
+  [
+    "x-content-type-options",
+    "nosniff",
+  ],
+  [
+    "x-dns-prefetch-control",
+    "off",
+  ],
+  [
+    "x-flow-id",
+    "<uuid>",
+  ],
+  [
+    "x-frame-options",
+    "DENY",
+  ],
+  [
+    "x-permitted-cross-domain-policies",
+    "none",
+  ],
+  [
+    "x-robots-tag",
+    "noindex, nofollow",
+  ],
+]
+`;
+
+exports[`WorkerServer — pinned response headers pins the health answer 1`] = `
+[
+  [
+    "cache-control",
+    "no-store",
+  ],
+  [
+    "content-security-policy",
+    "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
+  ],
+  [
+    "content-type",
+    "application/json",
+  ],
+  [
+    "cross-origin-opener-policy",
+    "same-origin",
+  ],
+  [
+    "cross-origin-resource-policy",
+    "same-site",
+  ],
+  [
+    "origin-agent-cluster",
+    "?1",
+  ],
+  [
+    "permissions-policy",
+    "accelerometer=(), autoplay=(), camera=(), clipboard-read=(), clipboard-write=(self), cross-origin-isolated=(), display-capture=(), encrypted-media=(), fullscreen=(), gamepad=(), geolocation=(), gyroscope=(), hid=(), idle-detection=(), interest-cohort=(), keyboard-map=(), magnetometer=(), microphone=(), midi=(), payment=(), picture-in-picture=(), publickey-credentials-get=(), screen-wake-lock=(), serial=(), sync-xhr=(), unload=(), usb=(), web-share=(), xr-spatial-tracking=()",
+  ],
+  [
+    "referrer-policy",
+    "strict-origin-when-cross-origin",
+  ],
+  [
+    "reporting-endpoints",
+    "csp-endpoint="/csp/reports"",
+  ],
+  [
+    "strict-transport-security",
+    "max-age=63072000; includeSubDomains; preload",
+  ],
+  [
+    "x-content-type-options",
+    "nosniff",
+  ],
+  [
+    "x-dns-prefetch-control",
+    "off",
+  ],
+  [
+    "x-flow-id",
+    "<uuid>",
+  ],
+  [
+    "x-frame-options",
+    "DENY",
+  ],
+  [
+    "x-permitted-cross-domain-policies",
+    "none",
+  ],
+  [
+    "x-robots-tag",
+    "noindex, nofollow",
+  ],
+]
+`;
+
+exports[`WorkerServer — pinned response headers pins the home page with a domain query and a session cookie 1`] = `
+[
+  [
+    "cache-control",
+    "private, no-cache",
+  ],
+  [
+    "content-security-policy",
+    "default-src 'none'; script-src 'self' 'nonce-<n>' 'strict-dynamic'; style-src 'self' 'nonce-<n>'; img-src 'self' data: https://lh3.googleusercontent.com; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; media-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests; report-to csp-endpoint; report-uri /csp/reports",
+  ],
+  [
+    "content-type",
+    "text/html; charset=utf-8",
+  ],
+  [
+    "cross-origin-opener-policy",
+    "same-origin",
+  ],
+  [
+    "cross-origin-resource-policy",
+    "same-site",
+  ],
+  [
+    "origin-agent-cluster",
+    "?1",
+  ],
+  [
+    "permissions-policy",
+    "accelerometer=(), autoplay=(), camera=(), clipboard-read=(), clipboard-write=(self), cross-origin-isolated=(), display-capture=(), encrypted-media=(), fullscreen=(), gamepad=(), geolocation=(), gyroscope=(), hid=(), idle-detection=(), interest-cohort=(), keyboard-map=(), magnetometer=(), microphone=(), midi=(), payment=(), picture-in-picture=(), publickey-credentials-get=(), screen-wake-lock=(), serial=(), sync-xhr=(), unload=(), usb=(), web-share=(), xr-spatial-tracking=()",
+  ],
+  [
+    "referrer-policy",
+    "strict-origin-when-cross-origin",
+  ],
+  [
+    "reporting-endpoints",
+    "csp-endpoint="/csp/reports"",
+  ],
+  [
+    "strict-transport-security",
+    "max-age=63072000; includeSubDomains; preload",
+  ],
+  [
+    "x-content-type-options",
+    "nosniff",
+  ],
+  [
+    "x-dns-prefetch-control",
+    "off",
+  ],
+  [
+    "x-flow-id",
+    "<uuid>",
+  ],
+  [
+    "x-frame-options",
+    "DENY",
+  ],
+  [
+    "x-permitted-cross-domain-policies",
+    "none",
+  ],
+]
+`;
+
+exports[`WorkerServer — pinned response headers pins the home page with a domain query and no session cookie 1`] = `
+[
+  [
+    "cache-control",
+    "private, no-cache",
+  ],
+  [
+    "content-security-policy",
+    "default-src 'none'; script-src 'self' 'nonce-<n>' 'strict-dynamic'; style-src 'self' 'nonce-<n>'; img-src 'self' data: https://lh3.googleusercontent.com; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; media-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests; report-to csp-endpoint; report-uri /csp/reports",
+  ],
+  [
+    "content-type",
+    "text/html; charset=utf-8",
+  ],
+  [
+    "cross-origin-opener-policy",
+    "same-origin",
+  ],
+  [
+    "cross-origin-resource-policy",
+    "same-site",
+  ],
+  [
+    "origin-agent-cluster",
+    "?1",
+  ],
+  [
+    "permissions-policy",
+    "accelerometer=(), autoplay=(), camera=(), clipboard-read=(), clipboard-write=(self), cross-origin-isolated=(), display-capture=(), encrypted-media=(), fullscreen=(), gamepad=(), geolocation=(), gyroscope=(), hid=(), idle-detection=(), interest-cohort=(), keyboard-map=(), magnetometer=(), microphone=(), midi=(), payment=(), picture-in-picture=(), publickey-credentials-get=(), screen-wake-lock=(), serial=(), sync-xhr=(), unload=(), usb=(), web-share=(), xr-spatial-tracking=()",
+  ],
+  [
+    "referrer-policy",
+    "strict-origin-when-cross-origin",
+  ],
+  [
+    "reporting-endpoints",
+    "csp-endpoint="/csp/reports"",
+  ],
+  [
+    "strict-transport-security",
+    "max-age=63072000; includeSubDomains; preload",
+  ],
+  [
+    "x-content-type-options",
+    "nosniff",
+  ],
+  [
+    "x-dns-prefetch-control",
+    "off",
+  ],
+  [
+    "x-flow-id",
+    "<uuid>",
+  ],
+  [
+    "x-frame-options",
+    "DENY",
+  ],
+  [
+    "x-permitted-cross-domain-policies",
+    "none",
+  ],
+]
+`;
+
+exports[`WorkerServer — pinned response headers pins the home page with no session cookie 1`] = `
+[
+  [
+    "cache-control",
+    "private, no-cache",
+  ],
+  [
+    "content-security-policy",
+    "default-src 'none'; script-src 'self' 'nonce-<n>' 'strict-dynamic'; style-src 'self' 'nonce-<n>'; img-src 'self' data: https://lh3.googleusercontent.com; font-src 'self'; connect-src 'self'; manifest-src 'self'; worker-src 'self'; media-src 'none'; object-src 'none'; frame-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'; upgrade-insecure-requests; report-to csp-endpoint; report-uri /csp/reports",
+  ],
+  [
+    "content-type",
+    "text/html; charset=utf-8",
+  ],
+  [
+    "cross-origin-opener-policy",
+    "same-origin",
+  ],
+  [
+    "cross-origin-resource-policy",
+    "same-site",
+  ],
+  [
+    "origin-agent-cluster",
+    "?1",
+  ],
+  [
+    "permissions-policy",
+    "accelerometer=(), autoplay=(), camera=(), clipboard-read=(), clipboard-write=(self), cross-origin-isolated=(), display-capture=(), encrypted-media=(), fullscreen=(), gamepad=(), geolocation=(), gyroscope=(), hid=(), idle-detection=(), interest-cohort=(), keyboard-map=(), magnetometer=(), microphone=(), midi=(), payment=(), picture-in-picture=(), publickey-credentials-get=(), screen-wake-lock=(), serial=(), sync-xhr=(), unload=(), usb=(), web-share=(), xr-spatial-tracking=()",
+  ],
+  [
+    "referrer-policy",
+    "strict-origin-when-cross-origin",
+  ],
+  [
+    "reporting-endpoints",
+    "csp-endpoint="/csp/reports"",
+  ],
+  [
+    "strict-transport-security",
+    "max-age=63072000; includeSubDomains; preload",
+  ],
+  [
+    "x-content-type-options",
+    "nosniff",
+  ],
+  [
+    "x-dns-prefetch-control",
+    "off",
+  ],
+  [
+    "x-flow-id",
+    "<uuid>",
+  ],
+  [
+    "x-frame-options",
+    "DENY",
+  ],
+  [
+    "x-permitted-cross-domain-policies",
+    "none",
+  ],
+]
+`;
+
+exports[`WorkerServer — pinned response headers pins the service worker served by the shell 1`] = `
+[
+  [
+    "cache-control",
+    "no-cache",
+  ],
+  [
+    "content-security-policy",
+    "frame-ancestors 'none'; base-uri 'self'; form-action 'self'; object-src 'none'",
+  ],
+  [
+    "content-type",
+    "application/javascript",
+  ],
+  [
+    "cross-origin-opener-policy",
+    "same-origin",
+  ],
+  [
+    "cross-origin-resource-policy",
+    "same-site",
+  ],
+  [
+    "origin-agent-cluster",
+    "?1",
+  ],
+  [
+    "permissions-policy",
+    "accelerometer=(), autoplay=(), camera=(), clipboard-read=(), clipboard-write=(self), cross-origin-isolated=(), display-capture=(), encrypted-media=(), fullscreen=(), gamepad=(), geolocation=(), gyroscope=(), hid=(), idle-detection=(), interest-cohort=(), keyboard-map=(), magnetometer=(), microphone=(), midi=(), payment=(), picture-in-picture=(), publickey-credentials-get=(), screen-wake-lock=(), serial=(), sync-xhr=(), unload=(), usb=(), web-share=(), xr-spatial-tracking=()",
+  ],
+  [
+    "referrer-policy",
+    "strict-origin-when-cross-origin",
+  ],
+  [
+    "strict-transport-security",
+    "max-age=63072000; includeSubDomains; preload",
+  ],
+  [
+    "x-content-type-options",
+    "nosniff",
+  ],
+  [
+    "x-dns-prefetch-control",
+    "off",
+  ],
+  [
+    "x-flow-id",
+    "<uuid>",
+  ],
+  [
+    "x-frame-options",
+    "DENY",
+  ],
+  [
+    "x-permitted-cross-domain-policies",
+    "none",
+  ],
+]
+`;

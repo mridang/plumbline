@@ -1,6 +1,6 @@
 import Link from 'next/link';
 
-import { BRAND_NAME } from '@/app/_brand';
+import { BRAND_NAME } from '@/domain/brand';
 import { BrandMark } from '@/components/site/logo';
 import { SkipLink } from '@/components/site/skip-link';
 import { Container, Eyebrow, Heading } from '@/components/ui/layout';

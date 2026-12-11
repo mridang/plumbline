@@ -8,12 +8,12 @@
  */
 
 import { NextResponse } from 'next/server';
-import { appOrigin } from '@/lib/core/origin';
+import { appOrigins } from '@/lib/cloudflare';
 import type { NextRequest } from 'next/server';
 
 export function GET(request: NextRequest): NextResponse {
   const { search } = new URL(request.url);
   return NextResponse.redirect(
-    `${appOrigin(request)}/auth/github/link/callback${search}`,
+    `${appOrigins.of(request)}/auth/github/link/callback${search}`,
   );
 }

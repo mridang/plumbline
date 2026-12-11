@@ -18,8 +18,8 @@ describe('GET /.well-known/oauth-protected-resource', () => {
     const res = await get();
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({
-      resource: 'https://app.test/mcp',
-      authorization_servers: ['https://app.test'],
+      resource: 'https://plumbline.apps.mrida.ng/mcp',
+      authorization_servers: ['https://plumbline.apps.mrida.ng/api/auth'],
     });
   });
 
@@ -27,7 +27,7 @@ describe('GET /.well-known/oauth-protected-resource', () => {
     const res = await get(['mcp']);
     expect(res.status).toBe(200);
     expect(await res.json()).toMatchObject({
-      resource: 'https://app.test/mcp',
+      resource: 'https://plumbline.apps.mrida.ng/mcp',
     });
   });
 

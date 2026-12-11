@@ -9,10 +9,10 @@
  * scanned address and the findings goes in.
  */
 
-import { countOf } from '@/lib/intl';
+import { intl } from '@/utils/intl';
 import { placeOf } from './hint-row';
 import { sectionsOf } from './results';
-import type { Finding, HintOutcome } from '@/domain/scan/outcome';
+import type { Finding, HintOutcome } from '@/domain/scans';
 
 /** The most findings written out for one check; the rest are counted. */
 export const MAX_FINDINGS = 8;
@@ -107,7 +107,7 @@ export function fixPrompt(
   return [
     `# Fix the problems Plumbline found on ${scan.finalUrl}`,
     '',
-    `Plumbline scanned ${scan.finalUrl}, which is served by ${project}, and found ${countOf(problems.length, 'check')} needing attention. For each one below, find where the project produces the problem, make the smallest change that fixes it and leave unrelated code alone. Some fixes are headers, redirects or files served from the site root; make them wherever the project sets them (server or framework config, middleware, templates or the static assets).`,
+    `Plumbline scanned ${scan.finalUrl}, which is served by ${project}, and found ${intl.countOf(problems.length, 'check')} needing attention. For each one below, find where the project produces the problem, make the smallest change that fixes it and leave unrelated code alone. Some fixes are headers, redirects or files served from the site root; make them wherever the project sets them (server or framework config, middleware, templates or the static assets).`,
     '',
     ...sections.flatMap((section, index) => [
       `## ${section.title}`,

@@ -13,16 +13,13 @@ import { buttonClass } from '@/components/ui/button';
 import { Badge } from '@/components/ui-app/badge';
 import { EmptyState } from '@/components/ui-app/empty-state';
 import { RelativeTime } from '@/components/ui-app/relative-time';
-import { reportResource } from '@/domain/api/report-resource';
-import { CHECKS, enabledChecks } from '@/domain/checks/catalogue';
-import { savedScan } from '@/domain/checks/saved-scan';
-import { compareText } from '@/lib/intl';
+import { CHECKS, enabledChecks, savedScan } from '@/domain/checks';
+import { intl } from '@/utils/intl';
 import type { CheckSection } from '@/components/repos/check-form';
-import type { Domain } from '@/domain/db/domains';
-import type { IssueRef } from '@/domain/db/issue-history';
-import type { SiteStatus } from '@/domain/db/live';
-import type { Report } from '@/domain/db/reports';
-import type { RunSummary } from '@/domain/db/runs';
+import type { Domain } from '@/domain/domains';
+import type { IssueRef } from '@/domain/suite';
+import type { SiteStatus } from '@/domain/live';
+import type { Report, RunSummary, ReportsService } from '@/domain/reports';
 import type { ReactElement } from 'react';
 
 /** Every check, grouped by report section in the report's own order. */
@@ -45,7 +42,7 @@ export function sections(): CheckSection[] {
           ]
         : [];
     })
-    .toSorted((a, b) => a.order - b.order || compareText(a.title, b.title))
+    .toSorted((a, b) => a.order - b.order || intl.compareText(a.title, b.title))
     .map(({ id, title, checks }) => ({ id, title, checks }));
 }
 
@@ -105,6 +102,7 @@ export function SiteView({
   runs,
   issues,
   shown,
+  reports,
   view,
   hrefFor,
   settingsHref,
@@ -121,6 +119,8 @@ export function SiteView({
   issues: readonly IssueRef[];
   /** The report drawn in full. */
   shown: Report | undefined;
+  /** Turns the shown report into what the results view draws. */
+  reports: ReportsService;
   view: 'results' | 'settings';
   /** Where a run's report is shown. */
   hrefFor: (runId: string) => string;
@@ -156,7 +156,7 @@ export function SiteView({
       return (
         <>
           <ScanResults
-            scan={savedScan(reportResource(shown))}
+            scan={savedScan(reports.reportResource(shown))}
             repository={repo}
             issuesByCheck={byCheck}
             now={now}

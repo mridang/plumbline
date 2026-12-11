@@ -1,4 +1,4 @@
-import { describe, expect, it, jest } from '@jest/globals';
+import { describe, expect, it } from '@jest/globals';
 import { createElement } from 'react';
 
 import {
@@ -45,9 +45,9 @@ describe('runInstall', () => {
   it('shows the prompt, then waits for the person’s answer', async () => {
     const order: string[] = [];
     const event = Object.assign(new Event('beforeinstallprompt'), {
-      prompt: jest.fn(async () => {
+      prompt: async () => {
         order.push('prompt');
-      }),
+      },
       userChoice: Promise.resolve({ outcome: 'accepted' as const }).then(
         (choice) => {
           order.push('answer');

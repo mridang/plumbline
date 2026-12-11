@@ -11,7 +11,7 @@ import { NO_FILTER, queryOf } from '@/components/repos/site-filter';
 import { WORST_FIRST } from '@/components/repos/site-state';
 import type { ChecksControl } from '@/components/repos/checks-control';
 import type { Filter } from '@/components/repos/site-filter';
-import type { RepoStatus, SiteStatus } from '@/domain/db/live';
+import type { RepoStatus, SiteStatus } from '@/domain/live';
 
 /** Orders names the way the viewer's locale does. */
 const NAME_COLLATOR = new Intl.Collator();

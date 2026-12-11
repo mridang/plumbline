@@ -1,12 +1,41 @@
 /**
- * Every check plumbline can run.
+ * Every check plumbline can run: public, cacheable and paged, with an optional
+ * `group` filter.
  *
  *   GET /api/checks[?group=tls] → 200, a page of checks.
- *
- * The behaviour lives in the `checksCollection` controller; this file only
- * mounts it.
  */
 
-import { checksCollection } from '@/domain/api/checks';
+import { z } from 'zod';
+import { Model } from '@/lib/core';
 
-export const { GET } = checksCollection.handlers();
+import { appOrigins } from '@/lib/cloudflare';
+import { Api } from '@/lib/api';
+import { CHECKS, GROUPS, isGroup, checksInGroup } from '@/domain/checks';
+
+/** The catalogue changes only with a deploy, so a shared cache may keep it a while. */
+const CACHEABLE = { 'Cache-Control': 'public, max-age=300' } as const;
+
+/** The filter a request may carry. */
+class QueryModel extends Model({
+  group: z
+    .string()
+    .refine(isGroup, { message: `must be one of ${GROUPS.join(', ')}.` })
+    .optional(),
+}) {}
+
+/** The API of `/api/checks`: the catalogue is public, so nobody is signed in to it. */
+const checks = new Api<null>({
+  origin: (request) => appOrigins.of(request),
+  auth: { authenticate: () => null },
+}).on('GET', {
+  list: true,
+  headers: CACHEABLE,
+  input: QueryModel.schema,
+  handle: ({ input, page }) =>
+    page.slice(
+      input.group === undefined ? CHECKS : checksInGroup(input.group),
+      (check) => ({ key: check.id, id: check.id }),
+    ),
+});
+
+export const { GET } = checks.handlers();

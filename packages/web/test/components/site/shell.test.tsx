@@ -1,32 +1,15 @@
-import { beforeEach, describe, expect, it, jest } from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
+import { SiteShell } from '@/components/site/shell';
+import { APP_MIGRATIONS } from '../../helpers/db/migrations';
+import { installCloudflareContext, sqliteD1 } from '../../helpers/db/sqlite-d1';
+import { AUTH_ENV, pageSession, signUp } from '../../helpers/session';
 
 import { htmlAt } from '../render';
-import type { User } from '@/domain/db/users';
 
-/** Who the shell finds signed in. */
-interface ShellState {
-  user: User | null;
-}
-const state: ShellState = { user: null };
-
-// eslint-disable-next-line tslop/no-module-mocking -- @/lib/core/auth/current-user is imported directly by the code under test, which has no injection point; ESM needs the module replaced before the import
-jest.unstable_mockModule('@/lib/core/auth/current-user', () => ({
-  getCurrentUser: async () => state.user,
-  getLiveSessionUid: async () => state.user?.id ?? null,
-  getSession: async () => null,
-  getSessionUid: async () => state.user?.id ?? null,
-}));
-
-// eslint-disable-next-line tslop/no-module-mocking -- @/domain/db/client is imported directly by the code under test, which has no injection point; ESM needs the module replaced before the import
-jest.unstable_mockModule('@/domain/db/client', () => ({
-  getDatabase: () => ({}),
-}));
-// eslint-disable-next-line tslop/no-module-mocking -- @/domain/db/account-state is imported directly by the code under test, which has no injection point; ESM needs the module replaced before the import
-jest.unstable_mockModule('@/domain/db/account-state', () => ({
-  connectionState: async () => ({ github: false, assistants: false }),
-}));
-
-const { SiteShell } = await import('@/components/site/shell');
+let restore: () => void;
+let raw: ReturnType<typeof sqliteD1>['raw'];
+/** The Cookie header of the signed-in caller, or null for nobody. */
+let cookie: string | null;
 
 /** The shell around a page, rendered as the server would. */
 async function shell(): Promise<string> {
@@ -36,8 +19,16 @@ async function shell(): Promise<string> {
 }
 
 beforeEach(() => {
-  state.user = null;
+  const made = sqliteD1(...APP_MIGRATIONS);
+  raw = made.raw;
+  restore = installCloudflareContext(made.d1, {
+    ...AUTH_ENV,
+    ...pageSession(() => cookie),
+  });
+  cookie = null;
 });
+
+afterEach(() => restore());
 
 describe('SiteShell', () => {
   it('puts the skip link first, then the header, the page in main, and the footer', async () => {
@@ -58,16 +49,8 @@ describe('SiteShell', () => {
   });
 
   it('shows the dashboard and the account menu to the person signed in', async () => {
-    state.user = {
-      id: 1,
-      google_sub: 'g1',
-      email: 'ada@example.com',
-      name: 'Ada',
-      picture: null,
-      session_epoch: 0,
-      created_at: '2026-01-01T00:00:00.000Z',
-      updated_at: '2026-01-01T00:00:00.000Z',
-    };
+    cookie = await signUp(raw, 1, 'ada@example.com');
+    raw.prepare("UPDATE users SET name = 'Ada' WHERE id = 1").run();
     const out = await shell();
     expect(out).toContain('href="/dashboard"');
     expect(out).toContain('Hi Ada');

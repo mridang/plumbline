@@ -1,5 +1,4 @@
-import { describe, expect, it, jest } from '@jest/globals';
-
+import { describe, expect, it } from '@jest/globals';
 import {
   Popover,
   PopoverLabel,
@@ -13,6 +12,8 @@ import {
   supportsAnchorPositioning,
   supportsPopover,
 } from '@/components/ui/popover';
+import { recorder } from '../../helpers/recorder';
+
 import { html, htmlAt } from '../render';
 
 /** Matches panel id attribute. */
@@ -118,11 +119,9 @@ describe('supportsPopover', () => {
 
 describe('supportsAnchorPositioning', () => {
   it('asks the browser whether it understands position-area', () => {
-    const supports = jest.fn<(property: string, value: string) => boolean>(
-      () => true,
-    );
+    const supports = recorder((_property: string, _value: string) => true);
     expect(supportsAnchorPositioning({ supports })).toBe(true);
-    expect(supports).toHaveBeenCalledWith('position-area', 'bottom');
+    expect(supports.calls).toContainEqual(['position-area', 'bottom']);
   });
 
   it('is false when the browser says no', () => {
@@ -148,10 +147,10 @@ describe('fallbackPlacement', () => {
 
 describe('applyPlacement', () => {
   it('hands the stylesheet the two custom properties it reads, in pixels', () => {
-    const set = jest.fn();
+    const set = recorder((_name: string, _value: string) => undefined);
     applyPlacement({ setProperty: set }, { top: 56, right: 20 });
-    expect(set).toHaveBeenCalledWith('--popover-top', '56px');
-    expect(set).toHaveBeenCalledWith('--popover-right', '20px');
+    expect(set.calls).toContainEqual(['--popover-top', '56px']);
+    expect(set.calls).toContainEqual(['--popover-right', '20px']);
   });
 });
 
@@ -212,19 +211,19 @@ describe('Popover inside the app', () => {
 
 describe('escapeHandler', () => {
   it('closes the panel and puts focus back on the button for Escape', () => {
-    const close = jest.fn();
-    const focusButton = jest.fn();
+    const close = recorder(() => undefined);
+    const focusButton = recorder(() => undefined);
     escapeHandler(close, focusButton)({ key: 'Escape' });
-    expect(close.mock.calls).toEqual([[]]);
-    expect(focusButton.mock.calls).toEqual([[]]);
+    expect(close.calls).toEqual([[]]);
+    expect(focusButton.calls).toEqual([[]]);
   });
 
   it('leaves every other key to whatever has focus', () => {
-    const close = jest.fn();
-    const focusButton = jest.fn();
+    const close = recorder(() => undefined);
+    const focusButton = recorder(() => undefined);
     escapeHandler(close, focusButton)({ key: 'ArrowDown' });
     escapeHandler(close, focusButton)({ key: 'Tab' });
-    expect(close.mock.calls).toEqual([]);
-    expect(focusButton.mock.calls).toEqual([]);
+    expect(close.calls).toEqual([]);
+    expect(focusButton.calls).toEqual([]);
   });
 });

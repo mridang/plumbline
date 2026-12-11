@@ -1,18 +1,24 @@
-import { describe, expect, it, jest } from '@jest/globals';
+import { describe, expect, it } from '@jest/globals';
 
 import {
   registerWhenLoaded,
   ServiceWorker,
   WORKER_URL,
 } from '@/components/site/service-worker';
+import { recorder } from '../../helpers/recorder';
+
 import { html } from '../render';
 import type { WorkerEnvironment } from '@/components/site/service-worker';
+
+/** The `register` of a browser that takes every worker. */
+const registerOf = () =>
+  recorder(async (_script: string, _options: { scope: string }) => undefined);
 
 /** A browser stand-in: production, with service workers, still loading. */
 function browser(
   overrides: Partial<WorkerEnvironment> = {},
-): WorkerEnvironment & { register: jest.Mock } {
-  const register = jest.fn(async () => undefined);
+): WorkerEnvironment & { register: ReturnType<typeof registerOf> } {
+  const register = registerOf();
   return {
     production: true,
     serviceWorker: { register },
@@ -33,7 +39,7 @@ describe('registerWhenLoaded', () => {
   it('registers at once when the page has already loaded', () => {
     const env = browser({ readyState: 'complete' });
     registerWhenLoaded(env);
-    expect(env.register).toHaveBeenCalledWith(WORKER_URL, { scope: '/' });
+    expect(env.register.calls).toEqual([[WORKER_URL, { scope: '/' }]]);
   });
 
   it('waits for the load event when the page is still loading', () => {
@@ -45,31 +51,31 @@ describe('registerWhenLoaded', () => {
       },
     });
     registerWhenLoaded(env);
-    expect(env.register).not.toHaveBeenCalled();
+    expect(env.register.calls).toEqual([]);
     for (const listener of listeners) {
       listener();
     }
-    expect(env.register).toHaveBeenCalledWith(WORKER_URL, { scope: '/' });
+    expect(env.register.calls).toEqual([[WORKER_URL, { scope: '/' }]]);
   });
 
   it('hands back the way to stop waiting', () => {
-    const stop = jest.fn();
+    const stop = recorder(() => undefined);
     const cleanup = registerWhenLoaded(browser({ onLoad: () => stop }));
     expect(cleanup).toBe(stop);
     cleanup?.();
-    expect(stop).toHaveBeenCalledTimes(1);
+    expect(stop.calls).toHaveLength(1);
   });
 
   it('does nothing in development, where a worker would keep stale pages', () => {
     const env = browser({ production: false, readyState: 'complete' });
     expect(registerWhenLoaded(env)).toBeUndefined();
-    expect(env.register).not.toHaveBeenCalled();
+    expect(env.register.calls).toEqual([]);
   });
 
   it('does nothing in a browser without service workers', () => {
     const env = { ...browser({ readyState: 'complete' }) };
     delete env.serviceWorker;
     expect(registerWhenLoaded(env)).toBeUndefined();
-    expect(env.register).not.toHaveBeenCalled();
+    expect(env.register.calls).toEqual([]);
   });
 });

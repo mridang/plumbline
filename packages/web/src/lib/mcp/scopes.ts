@@ -1,3 +1,4 @@
+import type { AnyMcpTool, ToolAnnotations } from './tool';
 /**
  * @packageDocumentation
  *
@@ -10,13 +11,13 @@
  * somewhere else.
  */
 
-import type { AnyMcpTool, ToolAnnotations } from './tool';
-
 /** Which scope a call needs, as the app names its scopes. */
 export interface ScopePolicy {
   /**
    * The scope a call to this tool needs.
-   * @param tool - The tool being advertised or called.
+   *
+   * @param tool - the tool
+   * @returns the scope the tool needs
    */
   scopeFor(tool: AnyMcpTool): string;
 }
@@ -31,19 +32,28 @@ export interface ScopePolicy {
  * declare its effects to compile at all.
  */
 export class ReadWriteScopes implements ScopePolicy {
+  /** The scope that only reads. */
   readonly #read: string;
+  /** The scope that also changes things. */
   readonly #write: string;
 
   /**
-   * @param read - The scope that may only read.
-   * @param write - The scope that may also change things.
+   * Make the policy.
+   *
+   * @param read - the scope that only reads
+   * @param write - the scope that also changes things
    */
   constructor(read: string, write: string) {
     this.#read = read;
     this.#write = write;
   }
 
-  /** The read scope for a read-only tool, else the write scope. */
+  /**
+   * The read scope for a read-only tool, else the write scope.
+   *
+   * @param tool - the tool
+   * @returns the scope the tool needs
+   */
   scopeFor(tool: AnyMcpTool): string {
     return tool.annotations.readOnlyHint ? this.#read : this.#write;
   }

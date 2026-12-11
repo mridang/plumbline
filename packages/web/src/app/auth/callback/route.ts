@@ -1,17 +1,14 @@
 /**
- * Google's way back into the app.
+ * @packageDocumentation
  *
- * Signing in: validates the `state`, exchanges the code, loads the identity,
- * records the user, issues the session cookie and sends them on (to the app's
- * landing page unless they came from somewhere specific). An app can have other
- * asks that come back the same way (see `EXTRA_PURPOSES` in `app.ts`); the
- * `state` says which one this was, and the app's own flow (see `hooks.ts`)
- * finishes it. Any failure sends them back with a fixed flag rather than
- * leaking details.
- *
- * The behaviour lives in the app's sign-in kit; this file only mounts it.
+ * `GET /auth/callback`: where Google sends the browser back after consent. The
+ * path is the one registered with Google, so Better Auth's Google callback
+ * handles the request here.
  */
 
-import { authKit } from '@/domain/auth/kit';
+import { services } from '@/domain/services';
 
-export const GET = authKit.callbackHandler();
+export const dynamic = 'force-dynamic';
+
+export const GET = async (request: Request): Promise<Response> =>
+  services().auth.callback(request, 'google');

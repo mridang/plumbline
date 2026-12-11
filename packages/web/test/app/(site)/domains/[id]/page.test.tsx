@@ -1,24 +1,19 @@
-import {
-  afterEach,
-  beforeEach,
-  describe,
-  expect,
-  it,
-  jest,
-} from '@jest/globals';
+import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
+import { createDatabase } from '@/domain/db';
 
-import { CHECKS } from '@/domain/checks/catalogue';
-import { createDatabase } from '@/domain/db/client';
-import { addDomain, setDomainChecks } from '@/domain/db/domains';
-import { saveReport } from '@/domain/db/reports';
-import { APP_MIGRATIONS } from '../../../../lib/core/db/migrations';
+import { CHECKS } from '@/domain/checks';
+import { NOT_FOUND, redirectedTo } from '../../../../helpers/redirect';
+import { AUTH_ENV, pageSession, signUp } from '../../../../helpers/session';
+
+import { APP_MIGRATIONS } from '../../../../helpers/db/migrations';
 import {
   installCloudflareContext,
   sqliteD1,
-} from '../../../../lib/core/db/sqlite-d1';
+} from '../../../../helpers/db/sqlite-d1';
 import { htmlAt } from '../../../../components/render';
-import type { Domain } from '@/domain/db/domains';
-import type { Database } from '@/domain/db/client';
+import { graphOf } from '../../../../helpers/graph';
+import type { Domain } from '@/domain/domains';
+import type { Database } from '@/domain/db';
 import type { ReactElement } from 'react';
 
 /** Matches the CSP check checkbox rendered as checked. */
@@ -29,56 +24,29 @@ const CSP_CHECKBOX_CHECKED_PATTERN =
 const ETAG_CHECKBOX_NAMED_PATTERN =
   /id="check-etag"[^>]* name="checks" value="etag"/u;
 
-/** What the page asked Next to redirect to; `redirect` throws, as the real one does. */
-class RedirectedError extends Error {
-  override name = 'RedirectedError';
-  constructor(readonly to: string) {
-    super(`redirected to ${to}`);
-  }
-}
-
-/** Thrown by `notFound`, as the real one throws. */
-class NotFoundError extends Error {
-  override name = 'NotFoundError';
-}
-
-/** The signed-in user, or null for nobody. */
-interface UserState {
-  user: { id: number } | null;
-}
-
-/** The signed-in user, or null for nobody. */
-const state: UserState = { user: null };
-
-// eslint-disable-next-line tslop/no-module-mocking -- next/navigation is imported directly by the code under test, which has no injection point; ESM needs the module replaced before the import
-jest.unstable_mockModule('next/navigation', () => ({
-  redirect: (to: string) => {
-    throw new RedirectedError(to);
-  },
-  notFound: () => {
-    throw new NotFoundError();
-  },
-  useRouter: () => ({ push: () => undefined, refresh: () => undefined }),
-  usePathname: () => '/',
-}));
-// eslint-disable-next-line tslop/no-module-mocking -- @/lib/core/auth/current-user is imported directly by the code under test, which has no injection point; ESM needs the module replaced before the import
-jest.unstable_mockModule('@/lib/core/auth/current-user', () => ({
-  getCurrentUser: async () => state.user,
-}));
-
 const { default: DomainPage, metadata } =
   await import('@/app/(site)/domains/[id]/page');
 
 let db: Database;
 let restore: () => void;
+let raw: ReturnType<typeof sqliteD1>['raw'];
+/** The Cookie header of the signed-in caller, or null for nobody. */
+let cookie: string | null;
 let domain: Domain;
 
 beforeEach(async () => {
-  state.user = { id: 1 };
-  const { d1 } = sqliteD1(...APP_MIGRATIONS);
-  db = createDatabase(d1);
-  restore = installCloudflareContext(d1);
-  ({ domain } = await addDomain(db, 1, 'example.com'));
+  const made = sqliteD1(...APP_MIGRATIONS);
+  raw = made.raw;
+  db = createDatabase(made.d1);
+  restore = installCloudflareContext(made.d1, {
+    ...AUTH_ENV,
+    ...pageSession(() => cookie),
+  });
+  cookie = await signUp(raw, 1);
+  ({ domain } = await graphOf(db).domains.repository.addDomain(
+    1,
+    'example.com',
+  ));
 });
 
 afterEach(() => restore());
@@ -111,7 +79,7 @@ async function page(
 
 /** Save a report of the domain with this many failed checks. */
 async function report(failed: number, message = 'No CSP') {
-  return saveReport(db, 1, domain.id, {
+  return graphOf(db).reports.records.saveReport(1, domain.id, {
     url: 'https://example.com/',
     passed: 0,
     warned: 0,
@@ -135,20 +103,20 @@ describe('DomainPage', () => {
   });
 
   it('sends someone not signed in to sign in and back to this domain', async () => {
-    state.user = null;
+    cookie = null;
     const back = `/domains/${domain.id}`;
     await expect(render(domain.id)).rejects.toEqual(
-      new RedirectedError(`/auth/login?returnTo=${encodeURIComponent(back)}`),
+      redirectedTo(`/auth/login?returnTo=${encodeURIComponent(back)}`),
     );
   });
 
   it('is not found for an id that is not a domain id', async () => {
-    await expect(render('not-an-id')).rejects.toBeInstanceOf(NotFoundError);
+    await expect(render('not-an-id')).rejects.toEqual(NOT_FOUND);
   });
 
   it('is not found for someone else’s domain', async () => {
-    state.user = { id: 2 };
-    await expect(render(domain.id)).rejects.toBeInstanceOf(NotFoundError);
+    cookie = await signUp(raw, 2);
+    await expect(render(domain.id)).rejects.toEqual(NOT_FOUND);
   });
 
   it('is headed with the domain', async () => {
@@ -156,7 +124,7 @@ describe('DomainPage', () => {
   });
 
   it('counts the checks chosen for the domain, on the button that opens the choice', async () => {
-    await setDomainChecks(db, 1, domain.id, ['csp']);
+    await graphOf(db).domains.repository.setDomainChecks(1, domain.id, ['csp']);
     expect(await page()).toContain(`Choose checks (1/${CHECKS.length})`);
   });
 
@@ -211,14 +179,14 @@ describe('DomainPage', () => {
   });
 
   it('lists every check in the form, ticked as chosen', async () => {
-    await setDomainChecks(db, 1, domain.id, ['csp']);
+    await graphOf(db).domains.repository.setDomainChecks(1, domain.id, ['csp']);
     expect(await page(domain.id, undefined, 'settings')).toMatch(
       CSP_CHECKBOX_CHECKED_PATTERN,
     );
   });
 
   it('leaves the checks that were not chosen unticked', async () => {
-    await setDomainChecks(db, 1, domain.id, ['csp']);
+    await graphOf(db).domains.repository.setDomainChecks(1, domain.id, ['csp']);
     expect(await page(domain.id, undefined, 'settings')).toMatch(
       ETAG_CHECKBOX_NAMED_PATTERN,
     );
@@ -229,29 +197,25 @@ describe('DomainPage', () => {
   });
 
   it('sends a domain found in a repository to the repository’s page, at that site', async () => {
-    const { domain: found } = await addDomain(
-      db,
+    const { domain: found } = await graphOf(db).domains.repository.addDomain(
       1,
       'found.example.com',
       'acme/site',
     );
     await expect(render(found.id)).rejects.toEqual(
-      new RedirectedError('/repos/acme/site?site=found.example.com'),
+      redirectedTo('/repos/acme/site?site=found.example.com'),
     );
   });
 
   it('keeps the report picked when it sends the person on', async () => {
-    const { domain: found } = await addDomain(
-      db,
+    const { domain: found } = await graphOf(db).domains.repository.addDomain(
       1,
       'found.example.com',
       'acme/site',
     );
     const picked = crypto.randomUUID();
     await expect(render(found.id, picked)).rejects.toEqual(
-      new RedirectedError(
-        `/repos/acme/site?site=found.example.com&report=${picked}`,
-      ),
+      redirectedTo(`/repos/acme/site?site=found.example.com&report=${picked}`),
     );
   });
 });

@@ -1,0 +1,155 @@
+/**
+ * @packageDocumentation
+ *
+ * The pages anyone can see are the same for every signed-out visitor, so the
+ * Worker keeps a copy of each at the edge and answers from it in a few
+ * milliseconds, without waking the app. Anyone with a session cookie bypasses
+ * this entirely and always gets the live, personal page. A deploy changes the
+ * cache key (the version id is part of it), so a new release never serves HTML
+ * that points at old, replaced scripts. A copy is not a way round the rate
+ * limits: the request is counted first.
+ */
+
+import { replacingHeaders } from '../headers/replace';
+import {
+  HOST_PORT_SUFFIX,
+  LOOPBACK_IPV4_CALLER,
+  LOCAL_HOSTS,
+  MAX_PARAMS,
+  MAX_VALUE_LENGTH,
+  STORABLE_TYPES,
+} from './constants';
+import type { EdgeCachePolicyOptions } from './options';
+
+/**
+ * Decides what the edge may keep, and under what key.
+ *
+ * @public
+ */
+export class EdgeCachePolicy {
+  /**
+   * Make the policy.
+   *
+   * @param options - the pages, parameters and lifetime of this site's copies
+   */
+  public constructor(private readonly options: EdgeCachePolicyOptions) {}
+
+  /**
+   * Whether this request may be answered from (and added to) the edge copy: a
+   * plain GET of one of the kept pages, with no query or only the allowed
+   * parameters, from someone with no session, and not on a developer's own
+   * machine.
+   *
+   * @param request - the incoming request
+   * @returns `true` when this request may be answered from (and added to) the edge copy: a
+   */
+  public isCacheable(request: Request): boolean {
+    if (request.method !== 'GET') {
+      return false;
+    }
+    const url = new URL(request.url);
+    // Whether the request was made on a developer's own machine: to a local
+    // address, or from a loopback address. `wrangler dev` rewrites both the
+    // request's URL and its `Host` header to the address in the app's route, but
+    // it still reports the caller as `::1` or `127.0.0.1` in `cf-connecting-ip`,
+    // which Cloudflare sets itself and a visitor cannot choose.
+    const host = (request.headers.get('host') ?? '')
+      .toLowerCase()
+      .replace(HOST_PORT_SUFFIX, '');
+    const caller = request.headers.get('cf-connecting-ip') ?? '';
+    const local =
+      LOCAL_HOSTS.has(url.hostname) ||
+      LOCAL_HOSTS.has(host) ||
+      caller === '::1' ||
+      LOOPBACK_IPV4_CALLER.test(caller);
+    if (!this.options.pages.has(url.pathname) || local) {
+      return false;
+    }
+    if (this.allowedQuery(url) === null) {
+      return false;
+    }
+    if (request.headers.has('authorization')) {
+      return false;
+    }
+    // Any session cookie, valid or not, means "treat as someone's own page".
+    const cookie = request.headers.get('cookie') ?? '';
+    const { sessionCookie } = this.options;
+    return sessionCookie === undefined || !cookie.includes(`${sessionCookie}=`);
+  }
+
+  /**
+   * The cache key for a page at one release: the path and the allowed
+   * parameters, sorted by name, so the order a caller wrote them in makes no
+   * difference. Only for a request {@link EdgeCachePolicy.isCacheable} accepted.
+   *
+   * @param request - the incoming request
+   * @param version - the release's version id
+   * @returns the request used as the cache key
+   */
+  public keyFor(request: Request, version: string): Request {
+    const url = new URL(request.url);
+    const query = this.allowedQuery(url)?.toString() ?? '';
+    const search = query ? `?${query}` : '';
+    return new Request(
+      `https://edge.${this.options.siteName.toLowerCase()}.invalid/${encodeURIComponent(version)}${url.pathname}${search}`,
+    );
+  }
+
+  /**
+   * A copy of the response fit to keep, or null if it isn't (an error, a
+   * redirect, something that isn't a page or a feed, or anything that sets a
+   * cookie). The copy is marked public so the edge cache accepts it.
+   *
+   * @param response - the app's response
+   * @returns a copy fit to keep, or `null`
+   */
+  public storableCopy(response: Response): Response | null {
+    if (
+      response.status !== 200 ||
+      response.headers.has('set-cookie') ||
+      !STORABLE_TYPES.some((type) =>
+        (response.headers.get('content-type') ?? '').startsWith(type),
+      )
+    ) {
+      return null;
+    }
+    return new Response(response.clone().body, {
+      status: response.status,
+      statusText: response.statusText,
+      headers: replacingHeaders(response.headers, {
+        'Cache-Control': `public, max-age=${this.options.ttlSeconds}`,
+      }),
+    });
+  }
+
+  /**
+   * The query of a request reduced to what a kept page may carry, sorted by
+   * name, or null if it carries anything else: a name that is not allowed, a
+   * name given twice, a value over {@link MAX_VALUE_LENGTH} characters, or more
+   * than {@link MAX_PARAMS} parameters. Refusing those keeps a caller from
+   * making an unlimited number of copies.
+   *
+   * @param url - the address of the request
+   * @returns the allowed parameters, sorted, or `null` when the query carries anything else
+   */
+  public allowedQuery(url: URL): URLSearchParams | null {
+    const entries = [...url.searchParams];
+    if (entries.length > MAX_PARAMS) {
+      return null;
+    }
+    const names = entries.map(([name]) => name);
+    if (
+      new Set(names).size !== names.length ||
+      entries.some(
+        ([name, value]) =>
+          !this.options.queryParams.has(name) ||
+          value.length > MAX_VALUE_LENGTH,
+      )
+    ) {
+      return null;
+    }
+    return new URLSearchParams(
+      entries.toSorted(([a], [b]) => Number(a > b) - Number(a < b)),
+    );
+  }
+}

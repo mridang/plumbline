@@ -5,7 +5,7 @@ import {
   ConnectedApps,
 } from '@/app/(site)/(pages)/connect/_components/connected-apps';
 import { html } from '../../../../../components/render';
-import type { ConnectedApp } from '@/domain/connected-apps';
+import type { ConnectedApp } from '@/domain/account';
 
 /** Matches a bare disabled attribute on an element. */
 const DISABLED_ATTRIBUTE_PATTERN = /\sdisabled(=|\s|>)/u;

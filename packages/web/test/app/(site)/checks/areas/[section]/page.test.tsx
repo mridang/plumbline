@@ -4,7 +4,7 @@ import AreaPage, {
   generateMetadata,
   generateStaticParams,
 } from '@/app/(site)/checks/areas/[section]/page';
-import { CHECKS, SECTIONS } from '@/domain/checks/catalogue';
+import { CHECKS, SECTIONS } from '@/domain/checks';
 import { htmlAt } from '../../../../../components/render';
 
 const pageHtml = async (

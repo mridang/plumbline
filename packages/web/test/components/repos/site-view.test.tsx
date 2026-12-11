@@ -1,12 +1,12 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { SiteView, sections } from '@/components/repos/site-view';
-import { CHECKS } from '@/domain/checks/catalogue';
+import { CHECKS } from '@/domain/checks';
 import { htmlAt } from '../render';
 import { double } from '../../helpers/double';
-import type { Domain } from '@/domain/db/domains';
-import type { Report } from '@/domain/db/reports';
-import type { RunSummary } from '@/domain/db/runs';
+import { testServices } from '../../helpers/graph';
+import type { Domain } from '@/domain/domains';
+import type { Report, RunSummary } from '@/domain/reports';
 
 /** Matches the opening of a check group details element. */
 const CHECK_GROUP_DETAILS_PATTERN =
@@ -84,6 +84,7 @@ const draw = ({
       runs={[RUN]}
       issues={[]}
       shown={noReport ? undefined : SHOWN}
+      reports={testServices().reports}
       view="results"
       hrefFor={(id) => `/r?site=site.example.com&report=${id}`}
       settingsHref="/r?site=site.example.com&view=settings"

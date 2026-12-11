@@ -9,10 +9,10 @@
  * server and need no script.
  */
 
-import { foldText } from '@/lib/intl';
-import { CHECKS, SECTIONS, TIERS } from '@/domain/checks/catalogue';
-import { findRuleSet } from '@/domain/checks/sets';
-import type { Check, Section, Tier } from '@/domain/checks/catalogue';
+import { intl } from '@/utils/intl';
+import { CHECKS, SECTIONS, TIERS } from './catalogue';
+import { findRuleSet } from './sets';
+import type { Check, Section, Tier } from './catalogue';
 
 /** The `plumbline:` prefix of a rule set id. */
 const PLUMBLINE_PREFIX = /^plumbline:/u;
@@ -110,10 +110,11 @@ function passes(check: Check, view: View): boolean {
   if (view.q === '') {
     return true;
   }
-  const hay = foldText(
+  const hay = intl.foldText(
     `${check.id} ${check.name} ${check.description} ${check.tags.join(' ')}`,
   );
-  return foldText(view.q)
+  return intl
+    .foldText(view.q)
     .split(WHITESPACE_RUN)
     .every((word) => hay.includes(word));
 }

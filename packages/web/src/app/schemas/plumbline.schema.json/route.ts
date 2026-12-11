@@ -10,7 +10,7 @@
  * and web tools fetch it from other origins), an ETag and a short public cache.
  */
 
-import { buildSchema } from '@/domain/suite/config-schema';
+import { buildSchema } from '@/domain/suite';
 
 /** The `W/` that marks a weak ETag. */
 const WEAK_ETAG_PREFIX = /^W\//u;
@@ -24,11 +24,7 @@ async function etagOf(text: string): Promise<string> {
     'SHA-256',
     new TextEncoder().encode(text),
   );
-  const hex = [...new Uint8Array(digest)]
-    .slice(0, 16)
-    .map((byte) => byte.toString(16).padStart(2, '0'))
-    .join('');
-  return `"${hex}"`;
+  return `"${Buffer.from(digest, 0, 16).toString('hex')}"`;
 }
 
 const ETAG = etagOf(BODY);

@@ -1,29 +1,19 @@
-import { describe, expect, it, jest } from '@jest/globals';
+import { describe, expect, it } from '@jest/globals';
 
+import { InstallMenuEntry } from '@/components/site/install-menu-item';
 import { html } from '../render';
 
-/** What the install hook says: nothing to install until `installable` is set. */
-interface InstallState {
-  installable: boolean;
-}
-const prompt: InstallState = { installable: false };
+/** What a browser that offers to install hands over. */
+const INSTALL = async () => undefined;
 
-// eslint-disable-next-line tslop/no-module-mocking -- @/components/site/use-install-prompt is imported directly by the code under test, which has no injection point; ESM needs the module replaced before the import
-jest.unstable_mockModule('@/components/site/use-install-prompt', () => ({
-  useInstallPrompt: () =>
-    prompt.installable ? { install: async () => undefined } : {},
-}));
-
-const { InstallMenuItem } = await import('@/components/site/install-menu-item');
-
-describe('InstallMenuItem', () => {
+describe('InstallMenuEntry', () => {
   it('draws nothing until the browser offers to install', () => {
-    prompt.installable = false;
-    expect(html(<InstallMenuItem />)).toBe('');
+    expect(html(<InstallMenuEntry />)).toBe('');
   });
 
   it('then offers Add to home screen', () => {
-    prompt.installable = true;
-    expect(html(<InstallMenuItem />)).toContain('>Add to home screen<');
+    expect(html(<InstallMenuEntry install={INSTALL} />)).toContain(
+      '>Add to home screen<',
+    );
   });
 });

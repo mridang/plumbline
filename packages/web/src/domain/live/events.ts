@@ -5,7 +5,7 @@
  * server code, so the page in the browser and the tests use the same rules.
  */
 
-import type { RepoStatus, SiteState, SiteStatus } from '@/domain/db/live';
+import type { RepoStatus, SiteState, SiteStatus } from './repositories/events';
 
 /** A check of a site began. */
 export interface StartedEvent {

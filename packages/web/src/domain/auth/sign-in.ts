@@ -1,81 +1,101 @@
 /**
  * @packageDocumentation
  *
- * Finishing a Google sign-in: record the person, run the app's own hook for a
- * new sign-in, issue the session cookie and send them on. Also what has to be
- * configured before any of it can work; without it sign-in is refused up front
- * rather than half working.
+ * Starting a sign-in: send the person to Google or GitHub through Better Auth,
+ * and bring them back to where they were going. When they arrived from an
+ * assistant's connect request, the request's signed query rides along so the
+ * connection carries on once they are in.
  */
 
-import { LANDING_PATH } from '@/domain/auth/app';
-import { finishFlow, setSessionCookie } from '@/lib/core/auth';
-import { setErrorContext } from '@/lib/core/observability/context';
-import { afterSignIn } from '@/domain/auth/hooks';
-import { requireSessionSecret } from '@/lib/session/index';
-import { upsertGoogleUser } from '@/domain/auth/store';
-import type { GoogleUserResponse, TokenResponse } from '@/lib/google/auth';
-import type { NextRequest, NextResponse } from 'next/server';
+import { NextResponse } from 'next/server';
 
-/** Where a round trip stands: who is asking, and where it came from. */
-export interface FlowContext {
-  readonly request: NextRequest;
-  readonly env: CloudflareEnv;
-  /** This site's public origin. */
-  readonly origin: string;
-  /** Where to land afterwards, from the cookie set when the trip began. */
-  readonly returnTo: string | undefined;
-}
-
-/** How an ask other than signing in finishes, and where it sends people when it does not. */
-export interface OtherFlow {
-  /** Where to send someone whose round trip failed (`error`) or who closed the window or pressed Cancel (`denied`). */
-  readonly failurePath: (kind: 'error' | 'denied') => string;
-  /** Finish the round trip for a code that has been exchanged. */
-  readonly complete: (
-    context: FlowContext,
-    info: GoogleUserResponse,
-    tokens: TokenResponse,
-  ) => Promise<NextResponse>;
-}
+import { LANDING_PATH, SIGN_IN_FAILED_PATH } from './app';
+import type { BetterAuth } from './better-auth';
+import type { Origin } from '@/lib/core';
+import type { ReturnPathPolicy } from './guards/return-path';
 
 /**
- * The names of the settings signing in needs that are not set, in the order
- * to report them. Empty when sign-in can go ahead. Only names are ever
- * reported, never values.
+ * The request Better Auth should see for a provider's callback that arrived on
+ * the path registered with the provider: the same request, on Better Auth's
+ * own callback path for that provider.
+ *
+ * @param request - the request the provider sent the browser back with
+ * @param provider - whose callback it is
+ * @returns the request to hand to Better Auth
  */
-export function missingSignInSettings(env: CloudflareEnv): string[] {
-  const required: ReadonlyArray<readonly [string, string | undefined]> = [
-    ['GOOGLE_OAUTH_CLIENT_ID', env.GOOGLE_OAUTH_CLIENT_ID],
-    ['GOOGLE_OAUTH_CLIENT_SECRET', env.GOOGLE_OAUTH_CLIENT_SECRET],
-    ['SESSION_SECRET', env.SESSION_SECRET],
-  ];
-  return required.flatMap(([name, value]) => (value ? [] : [name]));
+export function callbackRequest(
+  request: Request,
+  provider: 'google' | 'github',
+): Request {
+  const { search } = new URL(request.url);
+  const url = new URL(`/api/auth/callback/${provider}${search}`, request.url);
+  return new Request(url, request);
 }
 
-/** Finish a sign-in: record the person, issue their session and send them on. */
-export async function completeSignIn(
-  { env, origin, returnTo }: FlowContext,
-  info: GoogleUserResponse,
-): Promise<NextResponse> {
-  if (!info.email) {
-    // Signing in asked for the email scope, so Google not sharing one is a
-    // failed sign-in, not an account without an address.
-    throw new Error('Google did not share an email address');
+/** Starts sign-ins with Google and GitHub. */
+export class SignInService {
+  readonly #auth: BetterAuth;
+  readonly #origins: Origin;
+  readonly #returnPaths: ReturnPathPolicy;
+
+  /**
+   * Make the service.
+   *
+   * @param auth - Better Auth
+   * @param origins - works out this site's origin
+   * @param returnPaths - keeps a return path on this site
+   */
+  public constructor(
+    auth: BetterAuth,
+    origins: Origin,
+    returnPaths: ReturnPathPolicy,
+  ) {
+    this.#auth = auth;
+    this.#origins = origins;
+    this.#returnPaths = returnPaths;
   }
-  const secret = requireSessionSecret(env.SESSION_SECRET);
-  const user = await upsertGoogleUser({
-    sub: info.sub,
-    email: info.email,
-    name: info.name,
-    picture: info.picture,
-  });
-  // From here an error is shown with the person it happened to.
-  await setErrorContext({ 'user.id': user.id });
-  await afterSignIn(user);
-  const response = finishFlow(origin, returnTo ?? LANDING_PATH);
-  await setSessionCookie(response, user, {
-    secret,
-    secure: origin.startsWith('https'),
-  });
-  return response;
+
+  /**
+   * Start a sign-in with a provider and redirect to its page.
+   *
+   * @param request - the request to the sign-in route
+   * @param provider - who to sign in with
+   * @param landing - where to land when the request names no `returnTo`
+   * @returns the redirect, with the library's cookies
+   */
+  public async start(
+    request: Request,
+    provider: 'google' | 'github',
+    landing = LANDING_PATH,
+  ): Promise<NextResponse> {
+    const origin = this.#origins.of(request);
+    const params = new URL(request.url).searchParams;
+    const oauthQuery = params.get('oauth_query');
+    try {
+      const answer = await this.#auth.instance.api.signInSocial({
+        body: {
+          provider,
+          callbackURL:
+            this.#returnPaths.sanitise(params.get('returnTo')) ?? landing,
+          errorCallbackURL: SIGN_IN_FAILED_PATH,
+          ...(oauthQuery ? { oauth_query: oauthQuery } : {}),
+        },
+        headers: request.headers,
+        asResponse: true,
+      });
+      const answered: unknown = await answer.json();
+      const url =
+        typeof answered === 'object' && answered !== null && 'url' in answered
+          ? answered.url
+          : undefined;
+      if (typeof url !== 'string') {
+        return NextResponse.redirect(`${origin}${SIGN_IN_FAILED_PATH}`);
+      }
+      return NextResponse.redirect(url, {
+        headers: this.#auth.cookiesOf(answer),
+      });
+    } catch {
+      return NextResponse.redirect(`${origin}${SIGN_IN_FAILED_PATH}`);
+    }
+  }
 }

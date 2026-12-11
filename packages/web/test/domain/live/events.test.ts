@@ -6,7 +6,7 @@ import {
   stateAfter,
   tally,
 } from '@/domain/live/events';
-import type { RepoStatus } from '@/domain/db/live';
+import type { RepoStatus } from '@/domain/live';
 
 const site = (host: string, state: RepoStatus['sites'][number]['state']) => ({
   id: host,

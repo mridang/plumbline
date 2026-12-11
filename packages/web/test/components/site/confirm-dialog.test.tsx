@@ -1,4 +1,4 @@
-import { describe, expect, it, jest } from '@jest/globals';
+import { describe, expect, it } from '@jest/globals';
 
 import { ConfirmDialog } from '@/components/site/confirm-dialog';
 import { html } from '../render';
@@ -11,11 +11,11 @@ const sample = (open: boolean) =>
   html(
     <ConfirmDialog
       open={open}
-      onOpenChange={jest.fn()}
+      onOpenChange={() => undefined}
       title="Remove example.com?"
       description="The domain and all of its reports will be removed."
       confirmLabel="Remove domain"
-      onConfirm={jest.fn()}
+      onConfirm={() => undefined}
     />,
   );
 

@@ -10,12 +10,9 @@
 
 import { eq } from 'drizzle-orm';
 
-import { pushSubscriptions } from '@/domain/db/schema';
-import type { Database } from '@/domain/db/client';
-import type {
-  PushSubscriptionRecord,
-  PushSubscriptionStore,
-} from '@/lib/push/types';
+import { pushSubscriptions } from './schema';
+import type { Database } from '@/domain/db';
+import type { PushSubscriptionRecord, PushSubscriptionStore } from '@/lib/push';
 
 /** A subscription and the person it belongs to. */
 export interface OwnedSubscription extends PushSubscriptionRecord {

@@ -6,9 +6,9 @@ import { POPOVER_ITEM, Popover } from '@/components/ui/popover';
 import { Badge } from '@/components/ui-app/badge';
 import { Count } from '@/components/ui-app/count';
 import { RelativeTime } from '@/components/ui-app/relative-time';
-import { countOf } from '@/lib/intl';
+import { intl } from '@/utils/intl';
 import type { ReactElement } from 'react';
-import type { RunSummary } from '@/domain/db/runs';
+import type { RunSummary } from '@/domain/reports';
 
 /** The figures of a run, in the colours the results use: failed, warned and passed. */
 function Counts({ run }: Readonly<{ run: RunSummary }>): ReactElement {
@@ -134,7 +134,7 @@ export function RunPicker({
         <summary className="focus-ring-flush flex cursor-pointer items-center justify-between rounded-card px-4 py-2.5 text-sm font-medium hover:bg-ink/3">
           Full history
           <span className="flex items-center gap-2 text-xs font-normal text-subtle">
-            {countOf(runs.length, 'run')}
+            {intl.countOf(runs.length, 'run')}
             <ChevronIcon
               size="sm"
               className="group-open:rotate-180 motion-safe:transition"

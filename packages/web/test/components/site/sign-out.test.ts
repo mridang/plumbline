@@ -1,39 +1,25 @@
-import { afterEach, describe, expect, it, jest } from '@jest/globals';
+import { describe, expect, it } from '@jest/globals';
 
 import { signOut } from '@/components/site/sign-out';
+import { recorder, recordingFetch } from '../../helpers/recorder';
 
 describe('signing out', () => {
-  const assign = jest.fn();
-
-  afterEach(() => {
-    jest.restoreAllMocks();
-    assign.mockClear();
-    Reflect.deleteProperty(globalThis, 'window');
-  });
-
-  /** Sign out with a stand-in browser, and wait for it to finish. */
-  async function run(fetchResult: Promise<Response>): Promise<jest.Mock> {
-    const fetchSpy = jest.fn(async () => fetchResult);
-    Object.assign(globalThis, {
-      window: { location: { assign } },
-    });
-    jest.spyOn(globalThis, 'fetch').mockImplementation(fetchSpy);
-    await signOut();
-    return fetchSpy;
-  }
-
   it('ends the session on the server, then goes to the front page', async () => {
-    const fetchSpy = await run(
-      Promise.resolve(new Response(null, { status: 204 })),
-    );
-    expect(fetchSpy).toHaveBeenCalledWith('/api/sessions/self', {
-      method: 'DELETE',
-    });
-    expect(assign).toHaveBeenCalledWith('/');
+    const transport = recordingFetch(() => new Response(null, { status: 204 }));
+    const goTo = recorder((_path: string) => undefined);
+    await signOut(transport, goTo);
+    expect(transport.calls).toEqual([
+      ['/api/sessions/self', { method: 'DELETE' }],
+    ]);
+    expect(goTo.calls).toEqual([['/']]);
   });
 
   it('goes to the front page even when the request fails', async () => {
-    await run(Promise.reject(new Error('offline')));
-    expect(assign).toHaveBeenCalledWith('/');
+    const offline: typeof fetch = async () => {
+      throw new Error('offline');
+    };
+    const goTo = recorder((_path: string) => undefined);
+    await signOut(offline, goTo);
+    expect(goTo.calls).toEqual([['/']]);
   });
 });

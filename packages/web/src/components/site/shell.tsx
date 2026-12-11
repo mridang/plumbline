@@ -1,6 +1,5 @@
-import { connectionState } from '@/domain/db/account-state';
-import { getDatabase } from '@/domain/db/client';
-import { getCurrentUser } from '@/lib/core/auth';
+import { services } from '@/domain/services';
+import { getCurrentUser } from '@/domain/session';
 
 import { SiteFooter } from '@/components/site/site-footer';
 import { SiteHeader } from '@/components/site/site-header';
@@ -17,7 +16,7 @@ export async function SiteShell({
 }: Readonly<{ children: ReactNode }>): Promise<ReactElement> {
   const user = await getCurrentUser();
   const state = user
-    ? await connectionState(getDatabase(), user.id)
+    ? await services().account.state.connectionState(user.id)
     : undefined;
   return (
     <>

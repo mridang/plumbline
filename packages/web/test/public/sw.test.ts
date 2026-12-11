@@ -1,8 +1,9 @@
 import { readFile } from 'node:fs/promises';
 import path from 'node:path';
 import vm from 'node:vm';
-import { describe, expect, it, jest } from '@jest/globals';
+import { describe, expect, it } from '@jest/globals';
 import { packageDirectorySync } from 'package-directory';
+import { recorder } from '../helpers/recorder';
 
 const PACKAGE = packageDirectorySync({ cwd: import.meta.dirname })!;
 
@@ -34,8 +35,8 @@ function loadWorker(options: {
   };
   const windows: {
     url: string;
-    focus: jest.Mock;
-    navigate: jest.Mock<(url: string) => Promise<string>>;
+    focus: () => Promise<void>;
+    navigate: (url: string) => Promise<string>;
   }[] = [];
   const self = {
     location: {
@@ -296,7 +297,7 @@ describe('public/sw.js: tapping a notification', () => {
   /** Fires a click on a notification that carries `url`, and waits for the worker. */
   async function tap(worker: ReturnType<typeof loadWorker>, url?: string) {
     const waited: Promise<unknown>[] = [];
-    const close = jest.fn();
+    const close = recorder(() => undefined);
     worker.listeners.get('notificationclick')?.({
       notification: { close, data: url ? { url } : undefined },
       waitUntil: (p: Promise<unknown>) => waited.push(p),
@@ -308,7 +309,7 @@ describe('public/sw.js: tapping a notification', () => {
   it('closes it and opens the address it carries', async () => {
     const worker = loadWorker({ online: true, preload: false });
     const close = await tap(worker, 'https://app.example/x');
-    expect(close).toHaveBeenCalledTimes(1);
+    expect(close.calls).toHaveLength(1);
     expect(worker.calls.opened).toEqual(['https://app.example/x']);
   });
 
@@ -326,16 +327,16 @@ describe('public/sw.js: tapping a notification', () => {
 
   it('focuses a tab that is already open instead of opening another', async () => {
     const worker = loadWorker({ online: true, preload: false });
-    const focus = jest.fn(async () => undefined);
-    const navigate = jest.fn(async (url: string) => url);
+    const focus = recorder(async () => undefined);
+    const navigate = recorder(async (url: string) => url);
     worker.windows.push({
       url: 'https://app.example/',
       focus,
       navigate,
     });
     await tap(worker, 'https://app.example/x');
-    expect(focus).toHaveBeenCalledTimes(1);
-    expect(navigate).toHaveBeenCalledWith('https://app.example/x');
+    expect(focus.calls).toHaveLength(1);
+    expect(navigate.calls).toEqual([['https://app.example/x']]);
     expect(worker.calls.opened).toEqual([]);
   });
 });

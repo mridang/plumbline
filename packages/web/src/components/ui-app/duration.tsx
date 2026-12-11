@@ -1,4 +1,4 @@
-import { formatElapsed } from '@/lib/intl';
+import { intl } from '@/utils/intl';
 import type { ReactElement } from 'react';
 
 /** How long something took, from milliseconds: "21.1s", "1m 5s". */
@@ -12,7 +12,7 @@ export function Duration({
 }>): ReactElement {
   return (
     <span className={cssClasses}>
-      {formatElapsed(ms)}
+      {intl.formatElapsed(ms)}
       <span className="sr-only"> ({ms} milliseconds)</span>
     </span>
   );

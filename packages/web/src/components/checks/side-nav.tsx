@@ -8,11 +8,13 @@ import {
   PROFILES,
   SECTIONS,
   SET_INFOS,
-} from '@/domain/checks/catalogue';
-import { OVERVIEW_PATH, areaPath, setPath } from '@/domain/checks/browse';
-import { findRuleSet } from '@/domain/checks/sets';
-import { STOCK_HINTS } from '@/domain/checks/stock';
-import { formatCount } from '@/lib/intl';
+  OVERVIEW_PATH,
+  areaPath,
+  setPath,
+  findRuleSet,
+  STOCK_HINTS,
+} from '@/domain/checks';
+import { intl } from '@/utils/intl';
 import type { ReactElement, ReactNode } from 'react';
 
 /** The page the visitor is on, so the sidebar can mark it and open its fold. */
@@ -58,7 +60,7 @@ function Item({
       <span className="min-w-0 truncate">{children}</span>
       {count === undefined ? null : (
         <span className="shrink-0 text-xs text-subtle tabular-nums">
-          {formatCount(count)}
+          {intl.formatCount(count)}
         </span>
       )}
     </Link>

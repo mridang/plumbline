@@ -5,9 +5,9 @@ import { useCallback, useEffect, useState } from 'react';
 import { PlugIcon } from '@/components/icons';
 import { Button } from '@/components/ui/button';
 import { Card } from '@/components/ui/card';
-import { accessLabel } from '@/domain/connected-apps';
-import { relativeTime } from '@/lib/intl';
-import type { ConnectedApp } from '@/domain/connected-apps';
+import { accessLabel } from '@/domain/account';
+import { intl } from '@/utils/intl';
+import type { ConnectedApp } from '@/domain/account';
 import type { ReactElement } from 'react';
 
 /** Whether a value has the members of a {@link ConnectedApp} that this list shows. */
@@ -74,7 +74,7 @@ export function ConnectedAppItem({
             {accessLabel(app.scopes, app.installs)}
             {` · ${app.domain ?? 'unverified'}`}
             {app.last_used_at
-              ? ` · last used ${relativeTime(app.last_used_at)}`
+              ? ` · last used ${intl.relativeTime(app.last_used_at)}`
               : ''}
           </span>
         </p>

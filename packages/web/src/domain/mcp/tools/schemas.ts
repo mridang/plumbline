@@ -11,6 +11,7 @@
  */
 
 import { z } from 'zod';
+import { Model } from '@/lib/core';
 import { NOT_BLANK } from '@/lib/mcp';
 
 /**
@@ -157,3 +158,6 @@ export const CHECKS_PAGE_DEFAULT = 50;
 
 /** The most checks one page of `list_checks` may hold. */
 export const CHECKS_PAGE_MAX = 300;
+
+/** The arguments of a tool that takes none: an argument it is sent is refused, not dropped. */
+export class NoArguments extends Model({}, { strict: true }) {}

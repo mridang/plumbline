@@ -21,11 +21,12 @@ import {
   INTRO,
   SECTIONS,
   SET_INFOS,
-} from '@/domain/checks/catalogue';
-import { areaPath, setPath } from '@/domain/checks/browse';
-import { findRuleSet } from '@/domain/checks/sets';
-import { countOf, formatCount } from '@/lib/intl';
-import type { Section } from '@/domain/checks/catalogue';
+  areaPath,
+  setPath,
+  findRuleSet,
+} from '@/domain/checks';
+import { intl } from '@/utils/intl';
+import type { Section } from '@/domain/checks';
 import type { ReactElement } from 'react';
 
 /** The default rule set's name. */
@@ -51,7 +52,7 @@ function OtherSet({ id }: Readonly<{ id: string }>): ReactElement {
         </p>
       </div>
       <span className="shrink-0 text-sm text-subtle tabular-nums">
-        {countOf(set?.members.length ?? 0, 'rule')}
+        {intl.countOf(set?.members.length ?? 0, 'rule')}
       </span>
       <span className="shrink-0 text-subtle">
         <Arrow />
@@ -76,7 +77,7 @@ function AddOn({ section }: Readonly<{ section: Section }>): ReactElement {
         className="group text-sm font-medium text-accent hover:underline"
         href={setPath(id)}
       >
-        {countOf(findRuleSet(id)?.members.length ?? 0, 'rule')} <Arrow />
+        {intl.countOf(findRuleSet(id)?.members.length ?? 0, 'rule')} <Arrow />
       </Link>
     </div>
   );
@@ -132,13 +133,13 @@ export function Overview(): ReactElement {
         <Rich
           text={
             INTRO[0] ??
-            `Plumbline runs ${countOf(CHECKS.length, 'check')}. A rule set decides which ones.`
+            `Plumbline runs ${intl.countOf(CHECKS.length, 'check')}. A rule set decides which ones.`
           }
         />
       </Lead>
       <div className="mt-7 flex flex-wrap items-center gap-3">
         <Link href={setPath(DEFAULT)} className={BTN_PRIMARY}>
-          See the {formatCount(count)} recommended rules <Arrow />
+          See the {intl.formatCount(count)} recommended rules <Arrow />
         </Link>
         <Link href="#how" className={BTN_GHOST}>
           How rule sets work
@@ -153,7 +154,7 @@ export function Overview(): ReactElement {
               <span className="font-mono text-xs text-subtle">{DEFAULT}</span>
             </div>
             <p className="mt-4 font-display text-6xl leading-none font-semibold tracking-tight tabular-nums">
-              {formatCount(count)}
+              {intl.formatCount(count)}
             </p>
             <p className="mt-2 text-base text-muted">
               rules, run on every site unless you say otherwise.

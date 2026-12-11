@@ -1,113 +1,70 @@
 /**
  * @packageDocumentation
  *
- * Public surface of the lib/mcp package: a reusable MCP server library.
+ * A Model Context Protocol server toolkit, self-contained: the tool catalogue and registry, argument reading, JSON Schema validation, and the invoker, each a class behind an interface. The toolkit imports nothing from any other part of the app; the server described below imports only `lib/endpoint` and the SDK.
  *
- * An app brings its tools, each a class extending {@link McpTool}, and says
- * which scopes it offers and which of its own failures are worth explaining.
- * Everything else — the protocol, the catalogue, the argument checking and the
- * call path — is here and is the same in every app that uses it.
+ * ## The new server: `Mcp`
+ *
+ * {@link Mcp} is built the same way as the REST API and the webhook endpoint. Give it an `auth`, register each tool with `.on(name, { description, input, output, handle })`, and export `.handlers()`, which is the one `POST` route the protocol uses. `handle` is called with `{ input, caller }`: `input` is the arguments, checked by the `input` Zod schema, and `caller` is what the `auth` returned. The result is parsed with the `output` schema, so members it does not name are removed, and it is sent as both text and structured content. The protocol itself (the envelope, the handshake, the tool listing) is the official SDK's `createMcpHandler`, and a new server is built for every request.
+ *
+ * Registering a tool name twice does not compile, and a `handle` that returns something other than the output schema does not compile either. Tool names are open strings, so there is no list of names an unknown one could be checked against.
+ *
+ * ```ts
+ * import { z } from 'zod';
+ * import { Mcp } from '@/lib/mcp';
+ * import { Model } from '@/lib/core';
+ *
+ * class Search extends Model({ text: z.string() }) {}
+ * class Found extends Model({ domains: z.array(z.string()) }) {}
+ *
+ * const server = new Mcp({ auth: { authenticate: (request) => whoIs(request) } })
+ *   .on('search_domains', {
+ *     description: 'Find the domains that match a text.',
+ *     input: Search.schema,
+ *     output: Found.schema,
+ *     handle: async ({ input, caller }) => ({
+ *       domains: await findDomains(caller.uid, input.text),
+ *     }),
+ *   });
+ *
+ * // app/mcp/route.ts
+ * export const { POST } = server.handlers();
+ * ```
+ *
+ * `whoIs` and `findDomains` stand for the app's own code.
+ *
+ * ## The toolkit
+ *
+ * The rest of this package is the hand-written toolkit the app's tools are built from.
  */
-export {
-  type AnyMcpTool,
-  type ArgumentSpellings,
-  McpTool,
-  READS,
-  READS_THE_WEB,
-  type ToolAnnotations,
-  type ToolArgs,
-  type WriteEffects,
-  writes,
+export { Mcp } from './mcp';
+export type { McpOptions } from './mcp';
+export type { ToolDefinition } from './definition';
+export type { ServerInfo } from './sdk';
+export { ToolCatalogue, ToolRegistry } from './registry';
+export type { NameOf } from './registry';
+export type { FailureExplainer } from './failures';
+export { ToolInvoker } from './server';
+export { NOT_BLANK, jsonSchema } from './schema';
+export type { JsonSchema } from './schema';
+export { toolResults, toolArgs, McpTool, READS, toolEffects } from './tool';
+export type {
+  ToolResult,
+  ArgumentSpellings,
+  ToolAnnotations,
+  ToolArgs,
 } from './tool';
-export { type NameOf, ToolRegistry } from './registry';
-export {
-  type AdvertisedAnnotations,
-  type AdvertisedTool,
-  type SecurityScheme,
-  ToolCatalogue,
-} from './catalogue';
-export { ReadWriteScopes, type ScopePolicy } from './scopes';
-export { ArgumentChecker, type CheckedArguments } from './arguments';
-export { type FailureExplainer, NoExplanations } from './failures';
-export {
-  type FailureLog,
-  ToolInvoker,
-  type ToolInvokerOptions,
-} from './invoker';
-export {
-  dataResult,
-  errorResult,
-  type JsonContent,
-  type TextContent,
-  textResult,
-  type ToolResult,
-} from './results';
-export {
-  ANNOTATION_KEYWORDS,
-  CHECKED_KEYWORDS,
-  describeArguments,
-  type JsonSchema,
-  type JsonType,
-  isJsonObject,
-  NOT_BLANK,
-  PROBLEMS_SHOWN,
-  unsupportedKeywords,
-  validateJson,
-} from './json-schema';
-export {
-  ERROR_HEADER_MISMATCH,
-  ERROR_INTERNAL,
-  ERROR_INVALID_PARAMS,
-  ERROR_INVALID_REQUEST,
-  ERROR_METHOD_NOT_FOUND,
-  ERROR_PARSE,
-  ERROR_UNSUPPORTED_VERSION,
-  LEGACY_VERSIONS,
-  MODERN_VERSION,
-  type ParsedMessage,
-  type ProtocolMessage,
-  type ProtocolRefusal,
-  type RefusalSpec,
-  type ReplyId,
-  RpcError,
-  SUPPORTED_VERSIONS,
-  checkBatch,
-  checkRequestHeaders,
-  declaredVersion,
-  decodeHeaderValue,
-  errorBody,
-  headerVersion,
-  isAllowedOrigin,
-  isModernRequest,
-  isNotification,
-  isPlainObject,
-  negotiateLegacyVersion,
-  parseAllowedOrigins,
-  parseMessage,
-  protocolRefusal,
-  replyIdOf,
-  withoutId,
-} from './protocol';
-export {
-  type CacheHint,
-  type JsonRpcErrorBody,
-  type JsonRpcMessage,
-  type JsonRpcResponse,
-  type McpMethod,
-  McpServer,
-  type McpServerOptions,
-} from './server';
-export {
-  canonicalArguments,
-  limitArg,
-  numberArg,
-  offsetArg,
-  stringArg,
-  stringListArg,
-  textArg,
-} from './tool-args';
 export {
   BackendFailureError,
   InvalidToolArgumentsError,
   UnknownToolError,
-} from './tool-errors';
+} from './tool';
+export { ReadWriteScopes } from './scopes';
+export { McpEndpoint, OriginPolicy, DEFAULT_MAX_BODY_BYTES } from './http';
+export type {
+  EndpointLogs,
+  McpHttpOptions,
+  Refusal,
+  Token,
+  TokenGuard,
+} from './http';

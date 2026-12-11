@@ -12,7 +12,7 @@
  */
 
 import { BackendFailureError } from '@/lib/mcp';
-import { SITE_URL } from '@/utils/site';
+import { SITE_URL } from '@/domain/site';
 
 /** May see domains, their checks and their reports. */
 export const SCOPE_READ = 'checks:read';
