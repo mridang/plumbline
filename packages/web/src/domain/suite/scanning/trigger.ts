@@ -17,13 +17,11 @@
 
 import { sink } from '@/utils/log';
 
-import { CloudflareQueue } from '@/lib/cloudflare';
 import { FREE_LIMITS } from './limits';
 import type { PlanLimits } from './limits';
 import type { GithubRepository, GithubService } from '@/domain/github';
 import type { SuiteRepository } from '../repositories/state';
-import type { ScanMessage, ScanQueue, ScanQueueService } from './queue';
-import type { QueueBinding } from '@/lib/cloudflare';
+import type { ScanQueue, ScanQueueService } from './queue';
 
 /** Sites checked by one trigger on the Free plan. */
 export const SCHEDULED_BATCH = FREE_LIMITS.scheduledBatch;
@@ -33,7 +31,6 @@ export const RECHECK_AFTER_MS = 6 * 60 * 60 * 1000;
 
 /** The settings of the Worker the trigger reads. */
 export interface TriggerEnv {
-  readonly SCAN_QUEUE?: QueueBinding<ScanMessage, unknown>;
   readonly WORKERS_PLAN?: string;
 }
 
@@ -45,6 +42,7 @@ export class ScheduledTrigger {
   readonly #queue: ScanQueueService;
   readonly #limits: PlanLimits;
   readonly #githubApi: Pick<GithubService, 'config'>;
+  readonly #sender: ScanQueue | undefined;
 
   /**
    * Make the trigger.
@@ -55,6 +53,7 @@ export class ScheduledTrigger {
    * @param queue - the scan queue
    * @param limits - what the plan allows
    * @param githubApi - the GitHub client, whose settings say whether GitHub is set up
+   * @param sender - the queue's producer, or undefined where the Worker has no queue
    */
   public constructor(
     suite: SuiteRepository,
@@ -63,7 +62,9 @@ export class ScheduledTrigger {
     queue: ScanQueueService,
     limits: PlanLimits,
     githubApi: Pick<GithubService, 'config'>,
+    sender: ScanQueue | undefined,
   ) {
+    this.#sender = sender;
     this.#suite = suite;
     this.#github = github;
     this.#githubReader = githubReader;
@@ -154,9 +155,7 @@ export class ScheduledTrigger {
         await this.#githubReader.syncAsApp(userId, installationId);
       });
     }
-    const queue: ScanQueue | undefined = env.SCAN_QUEUE
-      ? new CloudflareQueue(env.SCAN_QUEUE)
-      : undefined;
+    const queue = this.#sender;
     await this.enqueueDueSites(queue, {
       batch: this.#limits.readLimits(env).scheduledBatch,
     });

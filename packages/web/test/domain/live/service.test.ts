@@ -1,6 +1,8 @@
 import { describe, expect, it } from '@jest/globals';
 import { createDatabase } from '@/domain/db';
 
+import { Broadcaster } from '@/domain/live/hub/broadcaster';
+import { DurableObjectChannel } from '@/lib/cloudflare';
 import { LiveService } from '@/domain/live/service';
 import {
   Aes128GcmEncryptor,
@@ -116,7 +118,22 @@ async function setup(withPush = true, push = pushService()) {
       })
     : null;
   const live = (namespace: HubNamespace | null = null) =>
-    new LiveService(db, store, namespace, notifier);
+    new LiveService(
+      db,
+      store,
+      namespace
+        ? new Broadcaster(
+            new DurableObjectChannel(
+              namespace,
+              (userId: string) => userId,
+              async (hub, userId) => {
+                await hub.notify(userId);
+              },
+            ),
+          )
+        : null,
+      notifier,
+    );
   return { db, raw, store, live };
 }
 

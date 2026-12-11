@@ -34,6 +34,7 @@ import { IssueHistoryRepository } from './repositories/issue-history';
 import { PendingScanRepository } from './repositories/pending-scans';
 import { PreviewReportRepository } from './repositories/preview-reports';
 import { SuiteRepository } from './repositories/state';
+import type { ScanQueue } from './scanning/queue';
 import type { ScanJob } from './scanning/scanner';
 import type { SuiteRun } from './runs/run-builder';
 import type { Live } from '@/domain/live';
@@ -54,6 +55,8 @@ export interface SuiteDependencies {
   readonly github: GithubService;
   /** Runs work after the response has been sent. */
   readonly background: (work: Promise<unknown>) => void;
+  /** The queue scan messages are sent to, or undefined where the Worker has none. */
+  readonly queue: ScanQueue | undefined;
 }
 
 /** The checks of a repository's sites. */
@@ -86,7 +89,7 @@ export class SuiteService {
    * @param deps - what the suite is built from
    */
   public constructor(deps: SuiteDependencies) {
-    const { db, domains, reports, github, background } = deps;
+    const { db, domains, reports, github, background, queue } = deps;
     this.issueHistory = new IssueHistoryRepository(db);
     this.state = new SuiteRepository(db, this.issueHistory);
     this.previewReports = new PreviewReportRepository(db);
@@ -163,6 +166,7 @@ export class SuiteService {
       this.#queue,
       this.#limits,
       github,
+      queue,
     );
   }
 

@@ -9,7 +9,12 @@
  * they are wired lives here.
  */
 
-import { CloudflareQueue, appOrigins, runtime } from '@/lib/cloudflare';
+import {
+  CloudflareQueue,
+  DurableObjectChannel,
+  appOrigins,
+  runtime,
+} from '@/lib/cloudflare';
 import { identifiedFetch } from '@/domain/http';
 import { systemClock } from '@/utils/clock';
 import {
@@ -29,7 +34,7 @@ import { AuthService } from '@/domain/auth';
 import { BadgeService } from '@/domain/badge';
 import { DomainsService } from '@/domain/domains';
 import { GithubService, readGitHubConfig } from '@/domain/github';
-import { LiveService } from '@/domain/live';
+import { Broadcaster, LiveService } from '@/domain/live';
 import { McpService } from '@/domain/mcp';
 import { PushService } from '@/domain/push';
 import { ReportsService } from '@/domain/reports';
@@ -37,7 +42,7 @@ import { ScansService } from '@/domain/scans';
 import { SuiteService } from '@/domain/suite';
 import { getDatabase } from '@/domain/db';
 import type { PushSubscriptionStore } from '@/lib/push';
-import type { HubNamespace } from '@/domain/live';
+import type { HubNamespace, HubNotifier } from '@/domain/live';
 import type { AuthDependencies } from '@/domain/auth';
 import type { Database } from '@/domain/db';
 
@@ -74,6 +79,27 @@ function authSettings(env: ServiceEnv): AuthDependencies['config'] {
         }
       : {}),
   };
+}
+
+/**
+ * Wakes a person's hub when the Worker has the hub namespace; null otherwise.
+ *
+ * @param env - the Worker's settings
+ * @returns the notifier, or null
+ */
+function hubNotifierOf(env: ServiceEnv): HubNotifier | null {
+  const hubs = hubsOf(env);
+  return hubs
+    ? new Broadcaster(
+        new DurableObjectChannel(
+          hubs,
+          (userId: string) => userId,
+          async (hub, userId) => {
+            await hub.notify(userId);
+          },
+        ),
+      )
+    : null;
 }
 
 /**
@@ -114,6 +140,10 @@ export class Services {
     const background = (work: Promise<unknown>): void => {
       runtime.runInBackground(work);
     };
+    // The scan queue, when the Worker has one: built here, the one place that connects a binding.
+    const scanQueue = env.SCAN_QUEUE
+      ? new CloudflareQueue(env.SCAN_QUEUE)
+      : undefined;
     const outbound: typeof fetch = identifiedFetch(
       env.fetcher ?? (async (input, init) => fetch(input, init)),
     );
@@ -168,13 +198,13 @@ export class Services {
       config: readGitHubConfig(env),
       fetcher: outbound,
       suite: () => this.suite,
-      queue: () =>
-        env.SCAN_QUEUE ? new CloudflareQueue(env.SCAN_QUEUE) : undefined,
+      queue: () => scanQueue,
       origins: appOrigins,
       background,
     });
     this.suite = new SuiteService({
       db,
+      queue: scanQueue,
       domains: this.domains,
       reports: this.reports,
       github: this.github,
@@ -191,7 +221,7 @@ export class Services {
     this.live = new LiveService(
       db,
       this.push.repository,
-      hubsOf(env),
+      hubNotifierOf(env),
       env.VAPID_SUBJECT
         ? webPush(env.VAPID_SUBJECT, this.push.repository)
         : null,

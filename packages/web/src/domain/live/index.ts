@@ -9,6 +9,8 @@
 export { LiveService } from './service';
 export type { Live } from './service';
 export type { HubNamespace } from './hub/broadcaster';
+export { Broadcaster } from './hub/broadcaster';
+export type { HubNotifier } from './service';
 export { HubEventStreams } from './hub/opener';
 export { SseResume } from './hub/resume';
 export { browserEnvironment, keepStreamWhileVisible } from './connection';

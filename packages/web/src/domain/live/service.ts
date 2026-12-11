@@ -10,12 +10,9 @@
  */
 
 import { errorMessage, logWarn } from '@/utils/log';
-import { DurableObjectChannel } from '@/lib/cloudflare';
-import { Broadcaster } from './hub/broadcaster';
 import { ChangeNarrator } from './change-narrator';
 import { AccessRepository } from './repositories/access';
 import { LiveRepository } from './repositories/events';
-import type { HubNamespace } from './hub/broadcaster';
 import type { Counts } from './repositories/events';
 import type { Database } from '@/domain/db';
 import type { PushSubscriptionRepository } from '@/domain/push';
@@ -81,13 +78,13 @@ export class LiveService implements Live {
    *
    * @param db - the database the facts and the access are kept in
    * @param subscriptions - the people's push subscriptions
-   * @param hubs - the Durable Object hubs to wake, when there is a hub namespace
+   * @param hub - wakes a person's hub, when the Worker has the hub namespace
    * @param notifier - sends the pushes, when the VAPID keys are set
    */
   public constructor(
     db: Database,
     subscriptions: PushSubscriptionRepository,
-    hubs: HubNamespace | null,
+    hub: HubNotifier | null,
     notifier: Pick<WebPush, 'deliver'> | null,
   ) {
     this.repository = new LiveRepository(db);
@@ -95,17 +92,7 @@ export class LiveService implements Live {
     this.#live = this.repository;
     this.#access = this.access;
     this.#subscriptions = subscriptions;
-    this.#hub = hubs
-      ? new Broadcaster(
-          new DurableObjectChannel(
-            hubs,
-            (userId: string) => userId,
-            async (hub, userId) => {
-              await hub.notify(userId);
-            },
-          ),
-        )
-      : null;
+    this.#hub = hub;
     this.#notifier = notifier;
   }
 

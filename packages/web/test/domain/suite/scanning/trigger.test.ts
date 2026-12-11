@@ -15,6 +15,7 @@ import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
 import { sqliteD1 } from '../../../helpers/db/sqlite-d1';
 import { captureLogs } from '../../../helpers/logs';
 import { graphOf } from '../../../helpers/graph';
+import type { ScanQueue } from '@/domain/suite/scanning/queue';
 
 const logs = captureLogs();
 
@@ -30,7 +31,11 @@ const queue = () => {
 };
 
 /** The services over `db`, with whatever settings the test names. */
-const triggerOf = (db: ReturnType<typeof createDatabase>, env = {}) => {
+const triggerOf = (
+  db: ReturnType<typeof createDatabase>,
+  env = {},
+  sender?: ScanQueue,
+) => {
   const graph = new Services(db, env);
   return {
     suite: graph.suite.state,
@@ -42,6 +47,7 @@ const triggerOf = (db: ReturnType<typeof createDatabase>, env = {}) => {
       new ScanQueueService(graph.suite.pendingScans, new ScannerService()),
       new PlanLimits(),
       graph.github,
+      sender,
     ),
   };
 };
@@ -158,7 +164,7 @@ describe('scheduled', () => {
     const db = createDatabase(made.d1);
     await graphOf(db).domains.repository.addDomain(1, 'a.test', 'acme/a');
     const q = queue();
-    await triggerOf(db).scheduledTrigger.scheduled({ SCAN_QUEUE: q });
+    await triggerOf(db, {}, q).scheduledTrigger.scheduled({});
     expect(q.sent).toEqual([{ key: 'site:1:a.test', seq: 1 }]);
     expect(await triggerOf(db).suite.latestRuns(1, 'a.test', 1)).toEqual([]);
   });
@@ -176,7 +182,7 @@ describe('scheduled', () => {
       },
     );
     const q = queue();
-    await triggerOf(db).scheduledTrigger.scheduled({ SCAN_QUEUE: q });
+    await triggerOf(db, {}, q).scheduledTrigger.scheduled({});
     expect(q.sent).toEqual([{ key: 'deploy:acme/a', seq: 1 }]);
   });
 
