@@ -29,6 +29,7 @@ import {
   WebPushSender,
 } from '@/lib/push';
 import { rateStore } from '@/domain/limits';
+import { settingsOf } from '@/domain/settings';
 import { AccountService } from '@/domain/account';
 import { AuthService } from '@/domain/auth';
 import { BadgeService } from '@/domain/badge';
@@ -41,6 +42,7 @@ import { ReportsService } from '@/domain/reports';
 import { ScansService } from '@/domain/scans';
 import { SuiteService } from '@/domain/suite';
 import { getDatabase } from '@/domain/db';
+import type { AppSettings } from '@/domain/settings';
 import type { PushSubscriptionStore } from '@/lib/push';
 import type { HubNamespace, HubNotifier } from '@/domain/live';
 import type { AuthDependencies } from '@/domain/auth';
@@ -63,18 +65,18 @@ export type ServiceEnv = Readonly<Partial<CloudflareEnv>> & ServiceSeams;
  * @param env - the Worker's settings
  * @returns what Better Auth is configured with
  */
-function authSettings(env: ServiceEnv): AuthDependencies['config'] {
+function authSettings(settings: AppSettings): AuthDependencies['config'] {
   return {
-    secret: env.SESSION_SECRET ?? '',
+    secret: settings.SESSION_SECRET ?? '',
     google: {
-      clientId: env.GOOGLE_OAUTH_CLIENT_ID ?? '',
-      clientSecret: env.GOOGLE_OAUTH_CLIENT_SECRET ?? '',
+      clientId: settings.GOOGLE_OAUTH_CLIENT_ID ?? '',
+      clientSecret: settings.GOOGLE_OAUTH_CLIENT_SECRET ?? '',
     },
-    ...(env.GITHUB_CLIENT_ID && env.GITHUB_CLIENT_SECRET
+    ...(settings.GITHUB_CLIENT_ID && settings.GITHUB_CLIENT_SECRET
       ? {
           github: {
-            clientId: env.GITHUB_CLIENT_ID,
-            clientSecret: env.GITHUB_CLIENT_SECRET,
+            clientId: settings.GITHUB_CLIENT_ID,
+            clientSecret: settings.GITHUB_CLIENT_SECRET,
           },
         }
       : {}),
@@ -137,6 +139,8 @@ export class Services {
    * @param env - the Worker's settings
    */
   constructor(db: Database, env: ServiceEnv) {
+    // The settings are checked once here; a bad value fails the graph's build.
+    const settings = settingsOf(env);
     const background = (work: Promise<unknown>): void => {
       runtime.runInBackground(work);
     };
@@ -151,13 +155,13 @@ export class Services {
       subject: string,
       store: PushSubscriptionStore,
     ): WebPush | null =>
-      env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY
+      settings.VAPID_PUBLIC_KEY && settings.VAPID_PRIVATE_KEY
         ? new WebPush({
             sender: new WebPushSender({
               signer: new Es256VapidSigner(
                 {
-                  publicKey: env.VAPID_PUBLIC_KEY,
-                  privateKey: env.VAPID_PRIVATE_KEY,
+                  publicKey: settings.VAPID_PUBLIC_KEY,
+                  privateKey: settings.VAPID_PRIVATE_KEY,
                   subject,
                 },
                 systemClock,
@@ -177,7 +181,7 @@ export class Services {
         : null;
     this.scans = new ScansService({
       store: rateStore(db),
-      secret: env.SCAN_SECRET,
+      secret: settings.SCAN_SECRET,
       probe: env.PROBE,
       clock: systemClock,
       random: Math.random,
@@ -187,7 +191,7 @@ export class Services {
     this.reports = new ReportsService(this.domains, db, () => this.suite.state);
     this.auth = new AuthService({
       db,
-      config: authSettings(env),
+      config: authSettings(settings),
       origins: appOrigins,
       fetcher: outbound,
     });
@@ -195,7 +199,7 @@ export class Services {
       db,
       suiteRuns: () => this.suite.state,
       domains: this.domains,
-      config: readGitHubConfig(env),
+      config: readGitHubConfig(settings),
       fetcher: outbound,
       suite: () => this.suite,
       queue: () => scanQueue,
@@ -214,19 +218,19 @@ export class Services {
       db,
       new SubscriptionIds(),
       this.domains,
-      (store) => webPush(env.VAPID_SUBJECT ?? '', store),
+      (store) => webPush(settings.VAPID_SUBJECT ?? '', store),
       systemClock,
-      env.VAPID_PUBLIC_KEY,
+      settings.VAPID_PUBLIC_KEY,
     );
     this.live = new LiveService(
       db,
       this.push.repository,
       hubNotifierOf(env),
-      env.VAPID_SUBJECT
-        ? webPush(env.VAPID_SUBJECT, this.push.repository)
+      settings.VAPID_SUBJECT
+        ? webPush(settings.VAPID_SUBJECT, this.push.repository)
         : null,
     );
-    this.badges = new BadgeService(db, env.SESSION_SECRET ?? '');
+    this.badges = new BadgeService(db, settings.SESSION_SECRET ?? '');
     this.account = new AccountService(db, this.github);
     this.mcp = new McpService({
       db,
