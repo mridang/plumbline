@@ -13,6 +13,7 @@ import { BetterAuth } from './better-auth';
 import { ClientMetadataClient } from './client-metadata';
 import { RequestGuard } from './guards/request-guard';
 import { ReturnPathPolicy } from './guards/return-path';
+import { retarget } from './legacy-paths';
 import { SessionService } from './session';
 import { SignInService, callbackRequest } from './sign-in';
 import { UserRepository } from './repository';
@@ -97,6 +98,18 @@ export class AuthService {
       await this.refreshGitHubAccess(answer);
     }
     return answer;
+  }
+
+  /**
+   * Answer a request that arrived on a legacy OAuth path, by handing it to
+   * Better Auth under the path it now serves.
+   *
+   * @param request - the request as it arrived
+   * @param path - Better Auth's path for it, relative to `/api/auth`
+   * @returns Better Auth's answer
+   */
+  public async forward(request: Request, path: string): Promise<Response> {
+    return this.handle(retarget(request, path));
   }
 
   /**

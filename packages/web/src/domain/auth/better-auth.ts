@@ -82,6 +82,9 @@ function build(
     trustedProviders: ['google', 'github'],
     scopes: ['openid', SCOPE_READ, SCOPE_WRITE],
     resource: MCP_RESOURCE,
+    // MCP assistants register their own client without a session, as they did
+    // before sign-in moved to Better Auth; off, /oauth2/register answers 403.
+    dynamicClientRegistration: true,
     pages: { login: '/login', consent: '/oauth/consent' },
     clientMetadata: {
       fetchResource: metadata.fetchResource,
