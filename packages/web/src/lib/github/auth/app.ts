@@ -14,7 +14,7 @@
 import { SignJWT, importPKCS8 } from 'jose';
 
 import { JsonClient } from '../transport/json';
-import { InstallationTokenResponseSchema } from './models';
+import { InstallationTokenResponseModel } from './models';
 import { toPkcs8 } from './pkcs8';
 import type { InstallationTokenResponse } from './models';
 import type { Result } from '../transport/result';
@@ -113,7 +113,7 @@ export class GitHubAppClient {
           },
         },
       },
-      InstallationTokenResponseSchema,
+      InstallationTokenResponseModel.schema,
     );
   }
 }

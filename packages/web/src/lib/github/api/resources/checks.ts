@@ -4,7 +4,7 @@
  * Check runs: a finished check reported on a commit.
  */
 
-import { CreatedSchema } from '../models';
+import { Created } from '../models';
 import type { CheckRun } from '../models';
 import type { Calls } from './calls';
 
@@ -24,6 +24,6 @@ export async function createCheckRun(
     'POST',
     `/repos/${fullName}/check-runs`,
     { ...run, status: 'completed' },
-    CreatedSchema,
+    Created.schema,
   );
 }

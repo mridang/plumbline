@@ -5,7 +5,7 @@
  * repositories, the paths of a branch's files and the text of one file.
  */
 
-import { RepositoriesPageSchema, TreeSchema } from '../models';
+import { RepositoriesPage, Tree } from '../models';
 import type { Repo } from '../models';
 import type { Calls } from './calls';
 
@@ -18,7 +18,7 @@ import type { Calls } from './calls';
 export async function installationRepositories(api: Calls): Promise<Repo[]> {
   return api.list(
     '/installation/repositories',
-    RepositoriesPageSchema,
+    RepositoriesPage.schema,
     (page) => page.repositories,
   );
 }
@@ -38,7 +38,7 @@ export async function filePaths(
 ): Promise<string[]> {
   const tree = await api.json(
     `/repos/${fullName}/git/trees/${encodeURIComponent(branch)}?recursive=1`,
-    TreeSchema,
+    Tree.schema,
   );
   return tree.tree
     .filter((entry) => entry.type === 'blob')

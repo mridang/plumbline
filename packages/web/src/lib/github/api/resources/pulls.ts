@@ -6,7 +6,7 @@
 
 import { z } from 'zod';
 
-import { PullSchema } from '../models';
+import { PullRefModel } from '../models';
 import type { PullRef } from '../models';
 import type { Calls } from './calls';
 
@@ -25,7 +25,7 @@ export async function pullRequestsOf(
 ): Promise<PullRef[]> {
   const pulls = await api.json(
     `/repos/${fullName}/commits/${encodeURIComponent(sha)}/pulls`,
-    z.array(PullSchema),
+    z.array(PullRefModel.schema),
   );
   return pulls.toSorted(
     (a, b) => Number(Boolean(b.merged_at)) - Number(Boolean(a.merged_at)),

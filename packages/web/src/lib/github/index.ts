@@ -35,10 +35,10 @@
  */
 
 export {
-  AccessiblePageSchema,
+  AccessiblePage,
   GitHubClient,
   GitHubError,
-  InstallationsPageSchema,
+  InstallationsPage,
   TooLargeError,
 } from './api';
 export type {

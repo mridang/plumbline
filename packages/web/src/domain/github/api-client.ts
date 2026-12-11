@@ -8,11 +8,11 @@
  */
 
 import {
-  AccessiblePageSchema,
+  AccessiblePage,
   GitHubAppClient,
   GitHubClient,
   GitHubError,
-  InstallationsPageSchema,
+  InstallationsPage,
 } from '@/lib/github';
 import { GitHubOAuthClient } from './oauth/client';
 import type { GitHubConfig } from './config';
@@ -109,7 +109,7 @@ export class GithubApiClient {
       new GitHubOAuthClient(this.#config(), this.#fetcher).getUserInfo(token),
       rest.list(
         '/user/installations',
-        InstallationsPageSchema,
+        InstallationsPage.schema,
         (page) => page.installations,
       ),
     ]);
@@ -148,7 +148,7 @@ export class GithubApiClient {
       installations.map(async (installation) =>
         rest.list(
           `/user/installations/${installation.id}/repositories`,
-          AccessiblePageSchema,
+          AccessiblePage.schema,
           (page) => page.repositories,
         ),
       ),

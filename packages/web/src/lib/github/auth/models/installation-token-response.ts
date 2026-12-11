@@ -1,10 +1,12 @@
 import { z } from 'zod';
+import { Model } from '@/lib/core';
 
-/** The short-lived token an installation of the app acts with. */
-export const InstallationTokenResponseSchema = z.object({ token: z.string() });
-/**
- *
- */
-export type InstallationTokenResponse = z.infer<
-  typeof InstallationTokenResponseSchema
+/** The token GitHub hands back for an installation. */
+export class InstallationTokenResponseModel extends Model({
+  token: z.string(),
+}) {}
+
+/** The token GitHub hands back, as the plain shape it reports. */
+export type InstallationTokenResponse = z.output<
+  typeof InstallationTokenResponseModel.schema
 >;

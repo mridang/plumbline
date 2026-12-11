@@ -4,7 +4,7 @@
  * Issues: opening one, changing it, and commenting on it.
  */
 
-import { CreatedSchema, IssueSchema } from '../models';
+import { Created, IssueRefModel } from '../models';
 import type { IssueChange, IssueRef, NewIssue } from '../models';
 import type { Calls } from './calls';
 
@@ -21,7 +21,12 @@ export async function openIssue(
   fullName: string,
   issue: NewIssue,
 ): Promise<IssueRef> {
-  return api.write('POST', `/repos/${fullName}/issues`, issue, IssueSchema);
+  return api.write(
+    'POST',
+    `/repos/${fullName}/issues`,
+    issue,
+    IssueRefModel.schema,
+  );
 }
 
 /**
@@ -43,7 +48,7 @@ export async function editIssue(
     'PATCH',
     `/repos/${fullName}/issues/${number}`,
     change,
-    IssueSchema,
+    IssueRefModel.schema,
   );
 }
 
@@ -65,6 +70,6 @@ export async function commentOnIssue(
     'POST',
     `/repos/${fullName}/issues/${number}/comments`,
     { body },
-    CreatedSchema,
+    Created.schema,
   );
 }
