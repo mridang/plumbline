@@ -58,7 +58,12 @@ function handlerFor<Caller>(
         options.auth.authenticate(request, params),
       read: async (request) => readRequest(method, definition, request),
       handle: async ({ input: read, caller }) => {
-        const call = { input: read.input, caller, page: read.page };
+        const call = {
+          input: read.input,
+          caller,
+          page: read.page,
+          request: read.request,
+        };
         if (definition.precondition) {
           await checkPrecondition(
             read.request.headers.get('if-match'),
@@ -74,6 +79,18 @@ function handlerFor<Caller>(
   );
   return async (request, route) => pipeline.run(request, route);
 }
+
+/**
+ * The route handlers of an API: one for each registered method. A method that was
+ * not registered is `undefined`, so Next answers 405 for it.
+ *
+ * @typeParam Routes - the methods registered
+ */
+export type Handlers<Routes extends object> = {
+  readonly [K in keyof Routes]: RouteHandler;
+} & {
+  readonly [K in Exclude<HttpMethod, keyof Routes>]?: undefined;
+};
 
 /**
  * A REST API. Build it with its options, register each method with `.on`, and
@@ -122,13 +139,13 @@ export class Api<Caller, Routes extends object = object> {
    *
    * @returns a handler for each method that was registered
    */
-  public handlers(): { readonly [K in keyof Routes]: RouteHandler } {
+  public handlers(): Handlers<Routes> {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the keys are exactly the methods registered in Routes
     return Object.fromEntries(
       Array.from(this.table, ([method, definition]) => [
         method,
         handlerFor(method, this.options, definition),
       ]),
-    ) as { readonly [K in keyof Routes]: RouteHandler };
+    ) as Handlers<Routes>;
   }
 }

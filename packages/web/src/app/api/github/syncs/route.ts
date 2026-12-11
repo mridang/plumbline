@@ -5,18 +5,17 @@
  */
 
 import { appOrigins } from '@/lib/cloudflare';
-import { ApiController, ApiError } from '@/lib/api';
+import { Api, ApiError } from '@/lib/api';
 import { services } from '@/domain/services';
 
 export const dynamic = 'force-dynamic';
 
-/** The controller of `/api/github/syncs`. */
-const syncs = new ApiController<number>({
+/** The API of `/api/github/syncs`: the signed-in person's repositories are read again. */
+const syncs = new Api<number>({
   origin: (request) => appOrigins.of(request),
-  context: async (request) => services().auth.liveUid(request),
-}).on({
-  method: 'POST',
-  handle: async ({ ctx: uid }) => {
+  auth: { authenticate: async (request) => services().auth.liveUid(request) },
+}).on('POST', {
+  handle: async ({ caller: uid }) => {
     const { github } = services();
     if (!github.config) {
       throw new ApiError(

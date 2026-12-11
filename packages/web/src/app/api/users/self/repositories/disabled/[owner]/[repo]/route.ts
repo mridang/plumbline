@@ -7,7 +7,7 @@
  */
 
 import { appOrigins } from '@/lib/cloudflare';
-import { ApiController, ApiError } from '@/lib/api';
+import { Api, ApiError } from '@/lib/api';
 import { services } from '@/domain/services';
 import { NOT_INSTALLER } from '@/components/repos/checks-messages';
 
@@ -38,32 +38,32 @@ async function mayManage(uid: number, repo: string | null): Promise<string> {
   return repo;
 }
 
-/** The controller of the disabled-repository resource. */
-const disabledRepository = new ApiController<RepoContext>({
+/** The API of the disabled-repository resource. */
+const disabledRepository = new Api<RepoContext>({
   origin: (request) => appOrigins.of(request),
-  context: async (request, params) => ({
-    uid: await services().auth.liveUid(request),
-    repo: services().github.repoName(
-      params['owner'] ?? '',
-      params['repo'] ?? '',
-    ),
-  }),
+  auth: {
+    authenticate: async (request, params) => ({
+      uid: await services().auth.liveUid(request),
+      repo: services().github.repoName(
+        params['owner'] ?? '',
+        params['repo'] ?? '',
+      ),
+    }),
+  },
 })
-  .on({
-    method: 'PUT',
-    handle: async ({ ctx }) => {
+  .on('PUT', {
+    handle: async ({ caller }) => {
       await services().suite.pauseRepo(
-        ctx.uid,
-        await mayManage(ctx.uid, ctx.repo),
+        caller.uid,
+        await mayManage(caller.uid, caller.repo),
       );
     },
   })
-  .on({
-    method: 'DELETE',
-    handle: async ({ ctx }) => {
+  .on('DELETE', {
+    handle: async ({ caller }) => {
       if (
         !(await services().github.disabled.enableRepo(
-          await mayManage(ctx.uid, ctx.repo),
+          await mayManage(caller.uid, caller.repo),
         ))
       ) {
         throw ApiError.notFound('repository');

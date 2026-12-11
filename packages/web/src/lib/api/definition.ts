@@ -18,6 +18,8 @@ export interface Call<Input, Caller> {
   readonly caller: Caller;
   /** The page asked for by `?limit` and `?cursor`; only a `list` reads it. */
   readonly page: PageRequest;
+  /** The request itself, for what the rest cannot say (the abort signal, a header). */
+  readonly request: Request;
 }
 
 /** The item of what `handle` returned: an item of a page, otherwise the value itself. */

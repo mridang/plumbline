@@ -1,60 +1,45 @@
 /**
  * @packageDocumentation
  *
- * How the app's REST endpoints are written, with two exports.
+ * A REST API, written as operations: one per HTTP method. An {@link Api} is built
+ * with its auth (`authenticate` says who is calling, and is given the path's
+ * dynamic segments), registers each method with `.on(method, definition)`, and
+ * exports `.handlers()` from the route file.
  *
- * - {@link ApiController}: a route file mounts one. Each HTTP method is an
- *   `.on({...})` that says what to read (query, body, a page of a list), what to
- *   do and how to answer; the controller reads and checks the request, calls
- *   `handle` with the typed result and builds the response. See the example in
- *   `controller.ts`.
- * - {@link ApiError}: how anything an endpoint calls refuses (`throw
- *   ApiError.notFound('domain')`). The controller turns it into the RFC 9457
- *   problem document; anything else thrown becomes a 500.
- *
- * Paging, body reading, entity tags and the response shapes are inside the
- * controller. Nothing here imports from any other part of the app.
- *
- * ## The new API: `Api`
- *
- * {@link Api} is the same job written the way the webhook and MCP libraries
- * are. Build it with its auth, register each HTTP method with `.on(method,
- * definition)`, and export `.handlers()`. Each method is an operation with an
- * `input` schema, an `output` schema and a `handle`, which is called with
- * `{ input, caller }`. `input` is the checked query string for `GET` and
- * `DELETE`, and the checked JSON body for `POST`, `PUT` and `PATCH`; path
- * parameters are added last, so they win over a query or body value of the same
- * name. The output is parsed with its schema, so members it does not name are
- * removed. Registering a method twice, or a method that is not an HTTP method,
- * does not compile, and `.handlers()` only has the methods that were registered.
- * Refusals are the same {@link ApiError} and the same problem documents as the
- * controller above. A `handle` that returns nothing is answered with 204.
+ * Each request runs the same pipeline: refuse over a limit, authenticate, read and
+ * check the input (the query for `GET` and `DELETE`, the JSON body for the others),
+ * check the precondition (`If-Match`), handle, and write the answer. `handle` is
+ * called with `{ input, caller, page, request }`. A definition states its answer
+ * with options rather than code: `view` maps what is sent, `created` and `location`
+ * answer 201, `missing` answers 404, `etag` sends an `ETag`, `list` pages with
+ * `?limit` and `?cursor` and answers `{ self, next, items }`, and `headers` are
+ * sent with every answer. A refusal is an {@link ApiError}, which is answered as an
+ * RFC 9457 problem document; anything else thrown is a 500.
  *
  * ```ts
  * import { z } from 'zod';
  * import { Api, ApiError } from '@/lib/api';
  *
- * const widgets = new Api({ auth: { authenticate: (request) => whoIs(request) } })
- *   .on('GET', {
- *     input: z.object({ id: z.string() }),
- *     output: z.object({ id: z.string(), name: z.string() }),
- *     handle: async ({ input, caller }) => {
- *       const widget = await findWidget(caller.uid, input.id);
- *       if (!widget) {
- *         throw ApiError.notFound('widget');
- *       }
- *       return widget;
- *     },
- *   });
+ * const widgets = new Api({
+ *   auth: { authenticate: (request, params) => whoIs(request, params) },
+ * }).on('GET', {
+ *   input: z.object({ size: z.coerce.number() }),
+ *   handle: async ({ input, caller }) => {
+ *     const widget = await findWidget(caller.uid, input.size);
+ *     if (!widget) {
+ *       throw ApiError.notFound('widget');
+ *     }
+ *     return widget;
+ *   },
+ *   etag: true,
+ * });
  *
  * // app/api/widgets/[id]/route.ts
  * export const { GET } = widgets.handlers();
  * ```
  *
- * `whoIs` and `findWidget` stand for the app's own code. A `handle` refuses by
- * throwing, as above; what it returns must match the output schema.
+ * `whoIs` and `findWidget` stand for the app's own code.
  */
-export { ApiController } from './controller';
 export { ApiError } from './error';
 export type { Slice } from './paging';
 export { Api } from './api';

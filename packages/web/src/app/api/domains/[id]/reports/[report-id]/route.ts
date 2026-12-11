@@ -5,7 +5,7 @@
  */
 
 import { appOrigins } from '@/lib/cloudflare';
-import { ApiController } from '@/lib/api';
+import { Api } from '@/lib/api';
 import { services } from '@/domain/services';
 import type { Report } from '@/domain/reports';
 
@@ -18,28 +18,29 @@ interface ReportContext {
   readonly reportId: string;
 }
 
-/** The controller of `/api/domains/{id}/reports/{report-id}`. */
-const report = new ApiController<ReportContext>({
+/** The API of `/api/domains/{id}/reports/{report-id}`. */
+const report = new Api<ReportContext>({
   origin: (request) => appOrigins.of(request),
-  context: async (request, params) => ({
-    uid: await services().auth.liveUid(request),
-    domainId: params['id'] ?? '',
-    reportId: params['report-id'] ?? '',
-  }),
-}).on({
-  method: 'GET',
+  auth: {
+    authenticate: async (request, params) => ({
+      uid: await services().auth.liveUid(request),
+      domainId: params['id'] ?? '',
+      reportId: params['report-id'] ?? '',
+    }),
+  },
+}).on('GET', {
   headers: { 'Cache-Control': 'private, no-cache' },
   missing: 'report',
-  view: (found: Report) => services().reports.reportResource(found),
-  handle: async ({ ctx }) =>
-    services().domains.isDomainId(ctx.domainId) &&
-    services().reports.isReportId(ctx.reportId)
+  handle: async ({ caller }) =>
+    services().domains.isDomainId(caller.domainId) &&
+    services().reports.isReportId(caller.reportId)
       ? services().reports.records.getReport(
-          ctx.uid,
-          ctx.domainId,
-          ctx.reportId,
+          caller.uid,
+          caller.domainId,
+          caller.reportId,
         )
       : undefined,
+  view: (found: Report) => services().reports.reportResource(found),
 });
 
 export const { GET } = report.handlers();

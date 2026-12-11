@@ -5,18 +5,17 @@
  */
 
 import { appOrigins } from '@/lib/cloudflare';
-import { ApiController, ApiError } from '@/lib/api';
+import { Api, ApiError } from '@/lib/api';
 import { services } from '@/domain/services';
 
 export const dynamic = 'force-dynamic';
 
-/** The controller of `/api/users/self/github`. */
-const link = new ApiController<number>({
+/** The API of `/api/users/self/github`: the GitHub account linked to the signed-in person. */
+const link = new Api<number>({
   origin: (request) => appOrigins.of(request),
-  context: async (request) => services().auth.liveUid(request),
-}).on({
-  method: 'DELETE',
-  handle: async ({ ctx: uid }) => {
+  auth: { authenticate: async (request) => services().auth.liveUid(request) },
+}).on('DELETE', {
+  handle: async ({ caller: uid }) => {
     const { github: githubService } = services();
     const github = githubService.links;
     if (!(await github.getLink(uid))) {

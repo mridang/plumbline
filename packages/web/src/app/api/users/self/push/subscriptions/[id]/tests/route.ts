@@ -3,7 +3,7 @@
  * to one of the person's subscriptions.
  */
 
-import { ApiController } from '@/lib/api';
+import { Api } from '@/lib/api';
 import { appOrigins } from '@/lib/cloudflare';
 import { services } from '@/domain/services';
 
@@ -15,16 +15,17 @@ interface SubscriptionContext {
   readonly id: string | undefined;
 }
 
-/** The controller that sends a test notification to one subscription. */
-const tests = new ApiController<SubscriptionContext>({
+/** The API that sends a test notification to one subscription. */
+const tests = new Api<SubscriptionContext>({
   origin: (request) => appOrigins.of(request),
-  context: async (request, params) => ({
-    uid: await services().auth.liveUid(request),
-    id: params['id'],
-  }),
-}).on({
-  method: 'POST',
-  handle: async ({ ctx }) => services().push.sendTest(ctx.uid, ctx.id),
+  auth: {
+    authenticate: async (request, params) => ({
+      uid: await services().auth.liveUid(request),
+      id: params['id'],
+    }),
+  },
+}).on('POST', {
+  handle: async ({ caller }) => services().push.sendTest(caller.uid, caller.id),
 });
 
 export const { POST } = tests.handlers();

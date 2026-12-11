@@ -11,7 +11,7 @@
  * only until the id ends.
  */
 
-import { ApiController, ApiError } from '@/lib/api';
+import { Api, ApiError } from '@/lib/api';
 import { appOrigins } from '@/lib/cloudflare';
 import { services } from '@/domain/services';
 
@@ -20,23 +20,23 @@ export const dynamic = 'force-dynamic';
 /** The largest request body taken; an address and a few headers fit easily. */
 const MAX_BODY_BYTES = 4096;
 
-/** The controller of `/api/scans`. */
-const scanStart = new ApiController({
+/** The API of `/api/scans`: a scan is started by anyone, so nobody is signed in to it. */
+const scanStart = new Api<null>({
   origin: (request) => appOrigins.of(request),
-}).on({
-  method: 'POST',
+  auth: { authenticate: () => null },
+}).on('POST', {
+  input: (body) => {
+    const parsed = services().scans.parseRequest(body);
+    if (!parsed.ok) {
+      throw ApiError.badRequest(parsed.message, [...parsed.errors]);
+    }
+    return parsed;
+  },
   body: {
-    parse: (body) => {
-      const parsed = services().scans.parseRequest(body);
-      if (!parsed.ok) {
-        throw ApiError.badRequest(parsed.message, [...parsed.errors]);
-      }
-      return parsed;
-    },
     maxBytes: MAX_BODY_BYTES,
     notObject: 'The scan must be a JSON object.',
   },
-  handle: async ({ body: url }) => {
+  handle: async ({ input: url }) => {
     const { scans } = services();
     if (!scans.tokensConfigured) {
       throw new ApiError(

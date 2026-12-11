@@ -10,7 +10,7 @@
 import { z } from 'zod';
 
 import { appOrigins } from '@/lib/cloudflare';
-import { ApiController } from '@/lib/api';
+import { Api } from '@/lib/api';
 import { MAX_REPORT_BYTES } from '@/domain/reports';
 import { services } from '@/domain/services';
 import type { Report } from '@/domain/reports';
@@ -26,43 +26,43 @@ interface DomainContext {
 /** A report body, which `ReportIntake` checks against the domain's host. */
 const ReportBody = z.record(z.string(), z.unknown());
 
-/** The controller of `/api/domains/{id}/reports`: a person's reports are theirs alone, so nothing here is kept by a shared cache. */
-const reports = new ApiController<DomainContext>({
+/** The API of `/api/domains/{id}/reports`: a person's reports are theirs alone, so nothing here is kept by a shared cache. */
+const reports = new Api<DomainContext>({
   origin: (request) => appOrigins.of(request),
-  context: async (request, params) => ({
-    uid: await services().auth.liveUid(request),
-    domainId: params['id'] ?? '',
-  }),
+  auth: {
+    authenticate: async (request, params) => ({
+      uid: await services().auth.liveUid(request),
+      domainId: params['id'] ?? '',
+    }),
+  },
 })
-  .on({
-    method: 'GET',
+  .on('GET', {
     list: true,
     headers: { 'Cache-Control': 'private, no-cache' },
-    handle: async ({ ctx, page }) => {
-      await services().domains.ownedDomain(ctx.uid, ctx.domainId);
+    handle: async ({ caller, page }) => {
+      await services().domains.ownedDomain(caller.uid, caller.domainId);
       return services().reports.listReports(
-        ctx.uid,
-        ctx.domainId,
+        caller.uid,
+        caller.domainId,
         page.limit,
         page.after,
       );
     },
   })
-  .on({
-    method: 'POST',
+  .on('POST', {
+    input: ReportBody,
     body: {
-      parse: ReportBody,
       maxBytes: MAX_REPORT_BYTES,
       notObject: 'The report must be a JSON object.',
     },
-    handle: async ({ ctx, body }) =>
+    handle: async ({ caller, input }) =>
       services().reports.submitReport(
-        ctx.uid,
-        await services().domains.ownedDomain(ctx.uid, ctx.domainId),
-        body,
+        caller.uid,
+        await services().domains.ownedDomain(caller.uid, caller.domainId),
+        input,
       ),
     created: true,
-    location: (report) =>
+    location: (report: Report) =>
       services().reports.reportPath(report.domain_id, report.id),
     view: (report: Report) => services().reports.reportResource(report),
   });

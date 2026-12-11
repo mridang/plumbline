@@ -5,25 +5,24 @@
  */
 
 import { appOrigins } from '@/lib/cloudflare';
-import { ApiController } from '@/lib/api';
+import { Api } from '@/lib/api';
 import { services } from '@/domain/services';
 import type { StoredConnectedApp } from '@/domain/account';
 
 export const dynamic = 'force-dynamic';
 
-/** The controller of the connections collection. */
-const connections = new ApiController<number>({
+/** The API of the connections collection. */
+const connections = new Api<number>({
   origin: (request) => appOrigins.of(request),
-  context: async (request) => services().auth.liveUid(request),
-}).on({
-  method: 'GET',
+  auth: { authenticate: async (request) => services().auth.liveUid(request) },
+}).on('GET', {
   list: true,
   headers: { 'Cache-Control': 'private, no-cache' },
-  view: (app: StoredConnectedApp) =>
-    services().account.connectedAppResource(app),
-  handle: async ({ ctx: uid }) => ({
+  handle: async ({ caller: uid }) => ({
     items: await services().account.connections.listConnectedApps(uid),
   }),
+  view: (app: StoredConnectedApp) =>
+    services().account.connectedAppResource(app),
 });
 
 export const { GET } = connections.handlers();

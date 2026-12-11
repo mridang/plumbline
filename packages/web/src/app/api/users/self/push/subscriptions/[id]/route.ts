@@ -4,7 +4,7 @@
  * else can see or remove it.
  */
 
-import { ApiController } from '@/lib/api';
+import { Api } from '@/lib/api';
 import { appOrigins } from '@/lib/cloudflare';
 import { services } from '@/domain/services';
 
@@ -16,16 +16,17 @@ interface SubscriptionContext {
   readonly id: string | undefined;
 }
 
-/** The controller of one subscription. */
-const subscription = new ApiController<SubscriptionContext>({
+/** The API of one subscription. */
+const subscription = new Api<SubscriptionContext>({
   origin: (request) => appOrigins.of(request),
-  context: async (request, params) => ({
-    uid: await services().auth.liveUid(request),
-    id: params['id'],
-  }),
-}).on({
-  method: 'DELETE',
-  handle: async ({ ctx }) => services().push.forget(ctx.uid, ctx.id),
+  auth: {
+    authenticate: async (request, params) => ({
+      uid: await services().auth.liveUid(request),
+      id: params['id'],
+    }),
+  },
+}).on('DELETE', {
+  handle: async ({ caller }) => services().push.forget(caller.uid, caller.id),
 });
 
 export const { DELETE } = subscription.handlers();

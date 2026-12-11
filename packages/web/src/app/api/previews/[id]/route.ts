@@ -5,28 +5,30 @@
  * run's link shows it. Made once for a commit and never changed.
  */
 
-import { services } from '@/domain/services';
-import { ApiController } from '@/lib/api';
+import { Api } from '@/lib/api';
 import { findCheck } from '@/domain/checks';
+import { services } from '@/domain/services';
 
 export const dynamic = 'force-dynamic';
 
 /** A preview's id: a UUID. */
 const ID = /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
 
-const previews = new ApiController<{ readonly id: string }>({
-  context: (_request, params) => ({ id: params['id'] ?? '' }),
-}).on({
-  method: 'GET',
+/** The API of `/api/previews/{id}`: the preview the path names. */
+const previews = new Api<{ readonly id: string }>({
+  auth: {
+    authenticate: (_request, params) => ({ id: params['id'] ?? '' }),
+  },
+}).on('GET', {
   missing: 'preview',
   headers: {
     // Made once for a commit and never changed: kept by id, never by age.
     'Cache-Control': 'public, max-age=31536000, immutable',
     'X-Robots-Tag': 'noindex',
   },
-  handle: async ({ ctx }) =>
-    ID.test(ctx.id)
-      ? services().suite.previewReports.getPreviewReport(ctx.id)
+  handle: async ({ caller }) =>
+    ID.test(caller.id)
+      ? services().suite.previewReports.getPreviewReport(caller.id)
       : undefined,
   view: (report) => ({
     id: report.id,

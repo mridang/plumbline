@@ -5,17 +5,16 @@
  */
 
 import { appOrigins } from '@/lib/cloudflare';
-import { ApiController } from '@/lib/api';
+import { Api } from '@/lib/api';
 import { services } from '@/domain/services';
 
 export const dynamic = 'force-dynamic';
 
-/** The controller of `/api/push/configuration`. */
-const configuration = new ApiController<number>({
+/** The API of `/api/push/configuration`: the public key a browser subscribes with. */
+const configuration = new Api<number>({
   origin: (request) => appOrigins.of(request),
-  context: async (request) => services().auth.liveUid(request),
-}).on({
-  method: 'GET',
+  auth: { authenticate: async (request) => services().auth.liveUid(request) },
+}).on('GET', {
   headers: { 'Cache-Control': 'private, max-age=3600' },
   handle: () => ({ vapid_public_key: services().push.vapidPublicKey }),
 });

@@ -5,7 +5,7 @@
  */
 
 import { appOrigins } from '@/lib/cloudflare';
-import { ApiController } from '@/lib/api';
+import { Api } from '@/lib/api';
 import { services } from '@/domain/services';
 
 export const dynamic = 'force-dynamic';
@@ -16,19 +16,23 @@ interface DomainContext {
   readonly domainId: string;
 }
 
-/** The controller of `/api/domains/{id}/issues`. */
-const issues = new ApiController<DomainContext>({
+/** The API of `/api/domains/{id}/issues`. */
+const issues = new Api<DomainContext>({
   origin: (request) => appOrigins.of(request),
-  context: async (request, params) => ({
-    uid: await services().auth.liveUid(request),
-    domainId: params['id'] ?? '',
-  }),
-}).on({
-  method: 'GET',
+  auth: {
+    authenticate: async (request, params) => ({
+      uid: await services().auth.liveUid(request),
+      domainId: params['id'] ?? '',
+    }),
+  },
+}).on('GET', {
   list: true,
   headers: { 'Cache-Control': 'private, no-cache' },
-  handle: async ({ ctx }) => {
-    const domain = await services().domains.ownedDomain(ctx.uid, ctx.domainId);
+  handle: async ({ caller }) => {
+    const domain = await services().domains.ownedDomain(
+      caller.uid,
+      caller.domainId,
+    );
     return {
       items: domain.repo
         ? await services().suite.issueHistory.issuesOf(domain.repo, domain.host)

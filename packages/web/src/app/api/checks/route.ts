@@ -8,7 +8,7 @@
 import { z } from 'zod';
 
 import { appOrigins } from '@/lib/cloudflare';
-import { ApiController } from '@/lib/api';
+import { Api } from '@/lib/api';
 import { CHECKS, GROUPS, isGroup, checksInGroup } from '@/domain/checks';
 
 /** The catalogue changes only with a deploy, so a shared cache may keep it a while. */
@@ -22,17 +22,17 @@ const QuerySchema = z.object({
     .optional(),
 });
 
-/** The controller of `/api/checks`. */
-const checks = new ApiController({
+/** The API of `/api/checks`: the catalogue is public, so nobody is signed in to it. */
+const checks = new Api<null>({
   origin: (request) => appOrigins.of(request),
-}).on({
-  method: 'GET',
+  auth: { authenticate: () => null },
+}).on('GET', {
   list: true,
   headers: CACHEABLE,
-  query: QuerySchema,
-  handle: ({ query, page }) =>
+  input: QuerySchema,
+  handle: ({ input, page }) =>
     page.slice(
-      query.group === undefined ? CHECKS : checksInGroup(query.group),
+      input.group === undefined ? CHECKS : checksInGroup(input.group),
       (check) => ({ key: check.id, id: check.id }),
     ),
 });

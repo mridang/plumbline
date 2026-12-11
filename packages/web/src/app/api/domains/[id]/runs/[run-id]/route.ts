@@ -5,7 +5,7 @@
  */
 
 import { appOrigins } from '@/lib/cloudflare';
-import { ApiController } from '@/lib/api';
+import { Api } from '@/lib/api';
 import { services } from '@/domain/services';
 
 export const dynamic = 'force-dynamic';
@@ -17,23 +17,24 @@ interface RunContext {
   readonly runId: string;
 }
 
-/** The controller of `/api/domains/{id}/runs/{run-id}`. */
-const run = new ApiController<RunContext>({
+/** The API of `/api/domains/{id}/runs/{run-id}`. */
+const run = new Api<RunContext>({
   origin: (request) => appOrigins.of(request),
-  context: async (request, params) => ({
-    uid: await services().auth.liveUid(request),
-    domainId: params['id'] ?? '',
-    runId: params['run-id'] ?? '',
-  }),
-}).on({
-  method: 'GET',
+  auth: {
+    authenticate: async (request, params) => ({
+      uid: await services().auth.liveUid(request),
+      domainId: params['id'] ?? '',
+      runId: params['run-id'] ?? '',
+    }),
+  },
+}).on('GET', {
   headers: { 'Cache-Control': 'private, no-cache' },
   missing: 'run',
-  handle: async ({ ctx }) =>
+  handle: async ({ caller }) =>
     services().reports.getRun(
-      ctx.uid,
-      await services().domains.ownedDomain(ctx.uid, ctx.domainId),
-      ctx.runId,
+      caller.uid,
+      await services().domains.ownedDomain(caller.uid, caller.domainId),
+      caller.runId,
     ),
   view: (found) => services().reports.runResource(found),
 });

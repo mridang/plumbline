@@ -9,7 +9,7 @@
  * so the results appear as each check finishes.
  */
 
-import { ApiController, ApiError } from '@/lib/api';
+import { Api, ApiError } from '@/lib/api';
 import { appOrigins } from '@/lib/cloudflare';
 import { ScannerError } from '@/domain/scans';
 import { services } from '@/domain/services';
@@ -37,33 +37,34 @@ function notAvailable(): ApiError {
   );
 }
 
-/** The controller of `/api/scans/{id}/run`. */
-const scanRun = new ApiController<RunContext>({
+/** The API of `/api/scans/{id}/run`: the scan the path names must still have a token. */
+const scanRun = new Api<RunContext>({
   origin: (request) => appOrigins.of(request),
-  context: async (_request, params) => {
-    const { scans } = services();
-    if (!scans.tokensConfigured) {
-      throw new ApiError(
-        503,
-        '/problems/not-configured',
-        'Scans unavailable',
-        'Scans are not set up on this server.',
-      );
-    }
-    const scan = await scans.readToken(params['id'] ?? '');
-    if (!scan) {
-      throw ApiError.notFound('scan, or it has ended');
-    }
-    return { scan, id: params['id'] ?? '' };
+  auth: {
+    authenticate: async (_request, params) => {
+      const { scans } = services();
+      if (!scans.tokensConfigured) {
+        throw new ApiError(
+          503,
+          '/problems/not-configured',
+          'Scans unavailable',
+          'Scans are not set up on this server.',
+        );
+      }
+      const scan = await scans.readToken(params['id'] ?? '');
+      if (!scan) {
+        throw ApiError.notFound('scan, or it has ended');
+      }
+      return { scan, id: params['id'] ?? '' };
+    },
   },
-}).on({
-  method: 'POST',
-  handle: async ({ ctx, request }) => {
+}).on('POST', {
+  handle: async ({ caller, request }) => {
     const { scans } = services();
     if (!scans.scannerAvailable) {
       throw notAvailable();
     }
-    const decision = await scans.claimRun(ctx.id);
+    const decision = await scans.claimRun(caller.id);
     if (!decision.allowed) {
       throw ApiError.rateLimited(
         'This scan has already run its checks. Start a new scan.',
@@ -71,7 +72,7 @@ const scanRun = new ApiController<RunContext>({
       );
     }
     try {
-      return await scans.runScan(ctx.scan.url, request.signal);
+      return await scans.runScan(caller.scan.url, request.signal);
     } catch (error) {
       if (error instanceof ScannerError) {
         throw notAvailable();

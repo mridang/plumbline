@@ -5,7 +5,7 @@
  */
 
 import { appOrigins } from '@/lib/cloudflare';
-import { ApiController } from '@/lib/api';
+import { Api } from '@/lib/api';
 import { services } from '@/domain/services';
 
 export const dynamic = 'force-dynamic';
@@ -16,21 +16,22 @@ interface DomainContext {
   readonly domainId: string;
 }
 
-/** The controller of `/api/domains/{id}/runs`: a person's runs are theirs alone, so nothing here is kept by a shared cache. */
-const runs = new ApiController<DomainContext>({
+/** The API of `/api/domains/{id}/runs`: a person's runs are theirs alone, so nothing here is kept by a shared cache. */
+const runs = new Api<DomainContext>({
   origin: (request) => appOrigins.of(request),
-  context: async (request, params) => ({
-    uid: await services().auth.liveUid(request),
-    domainId: params['id'] ?? '',
-  }),
-}).on({
-  method: 'GET',
+  auth: {
+    authenticate: async (request, params) => ({
+      uid: await services().auth.liveUid(request),
+      domainId: params['id'] ?? '',
+    }),
+  },
+}).on('GET', {
   list: true,
   headers: { 'Cache-Control': 'private, no-cache' },
-  handle: async ({ ctx, page }) =>
+  handle: async ({ caller, page }) =>
     services().reports.listRuns(
-      ctx.uid,
-      await services().domains.ownedDomain(ctx.uid, ctx.domainId),
+      caller.uid,
+      await services().domains.ownedDomain(caller.uid, caller.domainId),
       page.limit,
       page.after,
     ),
