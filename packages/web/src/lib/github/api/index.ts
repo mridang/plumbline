@@ -7,6 +7,7 @@
 
 export { GitHubClient } from './client';
 export { GitHubError, TooLargeError } from './errors';
+export type { Calls } from './resources';
 export { AccessiblePageSchema, InstallationsPageSchema } from './models';
 export type {
   CheckRun,

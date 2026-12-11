@@ -173,6 +173,402 @@ export interface JsonSchemaValidator {
  *
  * @public
  */
+
+/**
+ * Whether `value` is of the JSON type `type`.
+ *
+ * @param type - the schema type
+ * @param value - the value to test
+ * @returns `true` when `value` is of the JSON type `type`
+ */
+function hasType(type: JsonType, value: unknown): boolean {
+  switch (type) {
+    case 'string': {
+      return typeof value === 'string';
+    }
+    case 'number': {
+      return typeof value === 'number' && Number.isFinite(value);
+    }
+    case 'integer': {
+      return typeof value === 'number' && Number.isInteger(value);
+    }
+    case 'boolean': {
+      return typeof value === 'boolean';
+    }
+    case 'array': {
+      return Array.isArray(value);
+    }
+    case 'object': {
+      return isJsonObject(value);
+    }
+    case 'null': {
+      return value === null;
+    }
+    // no default
+  }
+}
+
+/**
+ * A type as it reads in a sentence: "a whole number", "text".
+ *
+ * @param type - a JSON Schema type
+ * @returns the type, in words
+ */
+function typeWords(type: JsonType): string {
+  switch (type) {
+    case 'string': {
+      return 'text';
+    }
+    case 'number': {
+      return 'a number';
+    }
+    case 'integer': {
+      return 'a whole number';
+    }
+    case 'boolean': {
+      return 'true or false';
+    }
+    case 'array': {
+      return 'a list';
+    }
+    case 'object': {
+      return 'an object';
+    }
+    case 'null': {
+      return 'null';
+    }
+    // no default
+  }
+}
+
+/**
+ * What a value actually is, for "must be X, not Y".
+ *
+ * @param value - the value found
+ * @returns what the value is, in words
+ */
+function actualWords(value: unknown): string {
+  if (value === null) {
+    return 'null';
+  }
+  if (Array.isArray(value)) {
+    return 'a list';
+  }
+  switch (typeof value) {
+    case 'string': {
+      return 'text';
+    }
+    case 'number': {
+      // `JSON.parse('1e400')` is Infinity: a number that is not one a schema can mean.
+      return Number.isFinite(value) ? 'a number' : 'an out-of-range number';
+    }
+    case 'boolean': {
+      return 'true or false';
+    }
+    case 'object': {
+      return 'an object';
+    }
+    default: {
+      return typeof value;
+    }
+  }
+}
+
+/**
+ * A property name as it is quoted in a message, cut short when it is absurdly long.
+ *
+ * @param key - a property name
+ * @returns the key, quoted
+ */
+function quotedKey(key: string): string {
+  const letters = Array.from(GRAPHEMES.segment(key), ({ segment }) => segment);
+  return letters.length > NAME_QUOTE_LIMIT
+    ? `${letters.slice(0, NAME_QUOTE_LIMIT).join('')}…`
+    : key;
+}
+
+/**
+ * The path as a name an assistant can find in its call: `limit`, `images[2]`, `a.b`.
+ *
+ * @param path - where the value sits
+ * @param root - what the whole value is called
+ * @returns what the value is called in messages
+ */
+function nameOf(path: Path, root: string): string {
+  if (path.length === 0) {
+    return root;
+  }
+  const text = path.reduce<string>((soFar, part) => {
+    if (typeof part === 'number') {
+      return `${soFar}[${part}]`;
+    }
+    return soFar ? `${soFar}.${quotedKey(part)}` : quotedKey(part);
+  }, '');
+  return `\`${text}\``;
+}
+
+/**
+ * "1 character", "2 characters".
+ *
+ * @param n - the count
+ * @returns a count of characters, in words
+ */
+function characters(n: number): string {
+  return intl.countOf(n, 'character');
+}
+
+/**
+ * "1 item", "2 items".
+ *
+ * @param n - the count
+ * @returns a count of items, in words
+ */
+function items(n: number): string {
+  return intl.countOf(n, 'item');
+}
+
+/**
+ * The problems with a string against `minLength`, `maxLength` and `pattern`.
+ *
+ * @param schema - the schema
+ * @param value - the text
+ * @param subject - what the value is called in messages
+ * @returns what is wrong with the text
+ */
+function stringProblems(
+  schema: JsonSchema,
+  value: string,
+  subject: string,
+): readonly string[] {
+  // JSON Schema counts characters as code points, not UTF-16 units.
+  const length = value.match(/./gsu)?.length ?? 0;
+  return [
+    ...(schema.minLength !== undefined && length < schema.minLength
+      ? [`${subject} must be at least ${characters(schema.minLength)} long.`]
+      : []),
+    ...(schema.maxLength !== undefined && length > schema.maxLength
+      ? [
+          `${subject} must be at most ${characters(schema.maxLength)} long (it is ${length}).`,
+        ]
+      : []),
+    ...(schema.pattern !== undefined &&
+    !new RegExp(schema.pattern, 'u').test(value)
+      ? [
+          schema.pattern === NOT_BLANK
+            ? `${subject} must not be blank.`
+            : `${subject} must match the pattern ${schema.pattern}.`,
+        ]
+      : []),
+  ];
+}
+
+/**
+ * The problems with a number against `minimum` and `maximum`.
+ *
+ * @param schema - the schema
+ * @param value - the number
+ * @param subject - what the value is called in messages
+ * @returns what is wrong with the number
+ */
+function numberProblems(
+  schema: JsonSchema,
+  value: number,
+  subject: string,
+): readonly string[] {
+  return [
+    ...(schema.minimum !== undefined && value < schema.minimum
+      ? [`${subject} must be at least ${schema.minimum} (it is ${value}).`]
+      : []),
+    ...(schema.maximum !== undefined && value > schema.maximum
+      ? [`${subject} must be at most ${schema.maximum} (it is ${value}).`]
+      : []),
+  ];
+}
+
+/**
+ * The problems with a list: its length, then each entry against `items`.
+ *
+ * @param schema - the schema
+ * @param value - the array
+ * @param path - where the value sits
+ * @param root - what the whole value is called
+ * @returns what is wrong with the array
+ */
+function arrayProblems(
+  schema: JsonSchema,
+  value: readonly unknown[],
+  path: Path,
+  root: string,
+): readonly string[] {
+  const subject = nameOf(path, root);
+  return [
+    ...(schema.minItems !== undefined && value.length < schema.minItems
+      ? [`${subject} must have at least ${items(schema.minItems)}.`]
+      : []),
+    ...(schema.maxItems !== undefined && value.length > schema.maxItems
+      ? [
+          `${subject} must have at most ${items(schema.maxItems)} (it has ${value.length}).`,
+        ]
+      : []),
+    ...(schema.items
+      ? value.flatMap((entry, index) =>
+          problemsAt(schema.items ?? {}, entry, [...path, index], root),
+        )
+      : []),
+  ];
+}
+
+/**
+ * One sentence for all the keys an object may not have: a few of them by name,
+ * the count of the rest, and the accepted names once. One sentence per key would
+ * let a request with a hundred thousand keys make a reply of tens of megabytes.
+ *
+ * @param unknown - the keys the schema does not know
+ * @param known - the keys it does
+ * @param path - where the object sits
+ * @param root - what the whole value is called
+ * @returns the problem, when there are keys the schema does not know
+ */
+function unknownKeysProblem(
+  unknown: readonly string[],
+  known: readonly string[],
+  path: Path,
+  root: string,
+): readonly string[] {
+  if (unknown.length === 0) {
+    return [];
+  }
+  const shown = unknown
+    .slice(0, UNKNOWN_NAMES_SHOWN)
+    .map((key) => nameOf([...path, key], root));
+  const rest = unknown.length - shown.length;
+  const names =
+    rest > 0 ? `${shown.join(', ')} and ${rest} more` : shown.join(', ');
+  return [
+    `${names} ${unknown.length === 1 ? 'is not an argument' : 'are not arguments'} of this tool (it accepts: ${known.join(', ') || 'none'}).`,
+  ];
+}
+
+/**
+ * The problems with an object: required keys, unknown keys, then each known key.
+ *
+ * @param schema - the schema
+ * @param value - the object
+ * @param path - where the value sits
+ * @param root - what the whole value is called
+ * @returns what is wrong with the object
+ */
+function objectProblems(
+  schema: JsonSchema,
+  value: Readonly<Record<string, unknown>>,
+  path: Path,
+  root: string,
+): readonly string[] {
+  const properties = schema.properties ?? {};
+  const known = Object.keys(properties);
+  return [
+    ...(schema.required ?? [])
+      .filter((key) => !Object.hasOwn(value, key) || value[key] === undefined)
+      .map((key) => `${nameOf([...path, key], root)} is required.`),
+    ...(schema.additionalProperties === false
+      ? unknownKeysProblem(
+          Object.keys(value).filter((key) => !Object.hasOwn(properties, key)),
+          known,
+          path,
+          root,
+        )
+      : []),
+    ...Object.entries(properties).flatMap(([key, sub]) =>
+      Object.hasOwn(value, key) && value[key] !== undefined
+        ? problemsAt(sub, value[key], [...path, key], root)
+        : [],
+    ),
+  ];
+}
+
+/**
+ * The problems with a value against `anyOf`: none if any branch accepts it.
+ *
+ * @param branches - the schemas it may match any of
+ * @param value - the value
+ * @param path - where the value sits
+ * @param root - what the whole value is called
+ * @returns what is wrong, when no branch matches
+ */
+function anyOfProblems(
+  branches: readonly JsonSchema[],
+  value: unknown,
+  path: Path,
+  root: string,
+): readonly string[] {
+  const attempts = branches.map((branch) =>
+    problemsAt(branch, value, path, root),
+  );
+  return attempts.some((problems) => problems.length === 0)
+    ? []
+    : [
+        `${nameOf(path, root)} matches none of the accepted forms: ${attempts
+          .map((problems) => problems.join(' '))
+          .join(' or ')}`,
+      ];
+}
+
+/**
+ * The problems with a value against a schema, found at `path`.
+ *
+ * @param schema - the schema
+ * @param value - the value
+ * @param path - where the value sits
+ * @param root - what the whole value is called
+ * @returns what is wrong with the value
+ */
+function problemsAt(
+  schema: JsonSchema,
+  value: unknown,
+  path: Path,
+  root: string,
+): readonly string[] {
+  const subject = nameOf(path, root);
+  const types = schema.type === undefined ? [] : [schema.type].flat();
+  if (types.length > 0 && !types.some((type) => hasType(type, value))) {
+    return [
+      `${subject} must be ${types.map(typeWords).join(' or ')}, not ${actualWords(value)}.`,
+    ];
+  }
+  return [
+    ...(schema.enum && !schema.enum.some((option) => Object.is(option, value))
+      ? [`${subject} must be one of: ${schema.enum.join(', ')}.`]
+      : []),
+    ...('const' in schema && !Object.is(schema.const, value)
+      ? [`${subject} must be ${JSON.stringify(schema.const)}.`]
+      : []),
+    ...(typeof value === 'string'
+      ? stringProblems(schema, value, subject)
+      : []),
+    ...(typeof value === 'number'
+      ? numberProblems(schema, value, subject)
+      : []),
+    ...(Array.isArray(value) ? arrayProblems(schema, value, path, root) : []),
+    ...(isJsonObject(value) ? objectProblems(schema, value, path, root) : []),
+    ...(schema.anyOf ? anyOfProblems(schema.anyOf, value, path, root) : []),
+  ];
+}
+
+/**
+ * Whether a value is a JSON object (not an array and not null).
+ *
+ * @param value - a parsed JSON value
+ * @returns `true` when the value is a JSON object
+ */
+function isJsonObject(
+  value: unknown,
+): value is Readonly<Record<string, unknown>> {
+  return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/**
+ * Checks a value against a JSON Schema, and says in words what is wrong with it. The schema is the one an assistant reads in `tools/list`; the checks are the ones the SDK does not do itself.
+ */
 export class JsonSchemaValidation implements JsonSchemaValidator {
   /**
    * Whether a value is a JSON object (not an array and not null).
@@ -183,398 +579,7 @@ export class JsonSchemaValidation implements JsonSchemaValidator {
   public isJsonObject(
     value: unknown,
   ): value is Readonly<Record<string, unknown>> {
-    return typeof value === 'object' && value !== null && !Array.isArray(value);
-  }
-
-  /**
-   * Whether `value` is of the JSON type `type`.
-   *
-   * @param type - the schema type
-   * @param value - the value to test
-   * @returns `true` when `value` is of the JSON type `type`
-   */
-  private hasType(type: JsonType, value: unknown): boolean {
-    switch (type) {
-      case 'string': {
-        return typeof value === 'string';
-      }
-      case 'number': {
-        return typeof value === 'number' && Number.isFinite(value);
-      }
-      case 'integer': {
-        return typeof value === 'number' && Number.isInteger(value);
-      }
-      case 'boolean': {
-        return typeof value === 'boolean';
-      }
-      case 'array': {
-        return Array.isArray(value);
-      }
-      case 'object': {
-        return this.isJsonObject(value);
-      }
-      case 'null': {
-        return value === null;
-      }
-      // no default
-    }
-  }
-
-  /**
-   * A type as it reads in a sentence: "a whole number", "text".
-   *
-   * @param type - a JSON Schema type
-   * @returns the type, in words
-   */
-  private typeWords(type: JsonType): string {
-    switch (type) {
-      case 'string': {
-        return 'text';
-      }
-      case 'number': {
-        return 'a number';
-      }
-      case 'integer': {
-        return 'a whole number';
-      }
-      case 'boolean': {
-        return 'true or false';
-      }
-      case 'array': {
-        return 'a list';
-      }
-      case 'object': {
-        return 'an object';
-      }
-      case 'null': {
-        return 'null';
-      }
-      // no default
-    }
-  }
-
-  /**
-   * What a value actually is, for "must be X, not Y".
-   *
-   * @param value - the value found
-   * @returns what the value is, in words
-   */
-  private actualWords(value: unknown): string {
-    if (value === null) {
-      return 'null';
-    }
-    if (Array.isArray(value)) {
-      return 'a list';
-    }
-    switch (typeof value) {
-      case 'string': {
-        return 'text';
-      }
-      case 'number': {
-        // `JSON.parse('1e400')` is Infinity: a number that is not one a schema can mean.
-        return Number.isFinite(value) ? 'a number' : 'an out-of-range number';
-      }
-      case 'boolean': {
-        return 'true or false';
-      }
-      case 'object': {
-        return 'an object';
-      }
-      default: {
-        return typeof value;
-      }
-    }
-  }
-
-  /**
-   * A property name as it is quoted in a message, cut short when it is absurdly long.
-   *
-   * @param key - a property name
-   * @returns the key, quoted
-   */
-  private quotedKey(key: string): string {
-    const letters = Array.from(
-      GRAPHEMES.segment(key),
-      ({ segment }) => segment,
-    );
-    return letters.length > NAME_QUOTE_LIMIT
-      ? `${letters.slice(0, NAME_QUOTE_LIMIT).join('')}…`
-      : key;
-  }
-
-  /**
-   * The path as a name an assistant can find in its call: `limit`, `images[2]`, `a.b`.
-   *
-   * @param path - where the value sits
-   * @param root - what the whole value is called
-   * @returns what the value is called in messages
-   */
-  private nameOf(path: Path, root: string): string {
-    if (path.length === 0) {
-      return root;
-    }
-    const text = path.reduce<string>((soFar, part) => {
-      if (typeof part === 'number') {
-        return `${soFar}[${part}]`;
-      }
-      return soFar ? `${soFar}.${this.quotedKey(part)}` : this.quotedKey(part);
-    }, '');
-    return `\`${text}\``;
-  }
-
-  /**
-   * "1 character", "2 characters".
-   *
-   * @param n - the count
-   * @returns a count of characters, in words
-   */
-  private characters(n: number): string {
-    return intl.countOf(n, 'character');
-  }
-
-  /**
-   * "1 item", "2 items".
-   *
-   * @param n - the count
-   * @returns a count of items, in words
-   */
-  private items(n: number): string {
-    return intl.countOf(n, 'item');
-  }
-
-  /**
-   * The problems with a string against `minLength`, `maxLength` and `pattern`.
-   *
-   * @param schema - the schema
-   * @param value - the text
-   * @param subject - what the value is called in messages
-   * @returns what is wrong with the text
-   */
-  private stringProblems(
-    schema: JsonSchema,
-    value: string,
-    subject: string,
-  ): readonly string[] {
-    // JSON Schema counts characters as code points, not UTF-16 units.
-    const length = value.match(/./gsu)?.length ?? 0;
-    return [
-      ...(schema.minLength !== undefined && length < schema.minLength
-        ? [
-            `${subject} must be at least ${this.characters(schema.minLength)} long.`,
-          ]
-        : []),
-      ...(schema.maxLength !== undefined && length > schema.maxLength
-        ? [
-            `${subject} must be at most ${this.characters(schema.maxLength)} long (it is ${length}).`,
-          ]
-        : []),
-      ...(schema.pattern !== undefined &&
-      !new RegExp(schema.pattern, 'u').test(value)
-        ? [
-            schema.pattern === NOT_BLANK
-              ? `${subject} must not be blank.`
-              : `${subject} must match the pattern ${schema.pattern}.`,
-          ]
-        : []),
-    ];
-  }
-
-  /**
-   * The problems with a number against `minimum` and `maximum`.
-   *
-   * @param schema - the schema
-   * @param value - the number
-   * @param subject - what the value is called in messages
-   * @returns what is wrong with the number
-   */
-  private numberProblems(
-    schema: JsonSchema,
-    value: number,
-    subject: string,
-  ): readonly string[] {
-    return [
-      ...(schema.minimum !== undefined && value < schema.minimum
-        ? [`${subject} must be at least ${schema.minimum} (it is ${value}).`]
-        : []),
-      ...(schema.maximum !== undefined && value > schema.maximum
-        ? [`${subject} must be at most ${schema.maximum} (it is ${value}).`]
-        : []),
-    ];
-  }
-
-  /**
-   * The problems with a list: its length, then each entry against `items`.
-   *
-   * @param schema - the schema
-   * @param value - the array
-   * @param path - where the value sits
-   * @param root - what the whole value is called
-   * @returns what is wrong with the array
-   */
-  private arrayProblems(
-    schema: JsonSchema,
-    value: readonly unknown[],
-    path: Path,
-    root: string,
-  ): readonly string[] {
-    const subject = this.nameOf(path, root);
-    return [
-      ...(schema.minItems !== undefined && value.length < schema.minItems
-        ? [`${subject} must have at least ${this.items(schema.minItems)}.`]
-        : []),
-      ...(schema.maxItems !== undefined && value.length > schema.maxItems
-        ? [
-            `${subject} must have at most ${this.items(schema.maxItems)} (it has ${value.length}).`,
-          ]
-        : []),
-      ...(schema.items
-        ? value.flatMap((entry, index) =>
-            this.problemsAt(schema.items ?? {}, entry, [...path, index], root),
-          )
-        : []),
-    ];
-  }
-
-  /**
-   * One sentence for all the keys an object may not have: a few of them by name,
-   * the count of the rest, and the accepted names once. One sentence per key would
-   * let a request with a hundred thousand keys make a reply of tens of megabytes.
-   *
-   * @param unknown - the keys the schema does not know
-   * @param known - the keys it does
-   * @param path - where the object sits
-   * @param root - what the whole value is called
-   * @returns the problem, when there are keys the schema does not know
-   */
-  private unknownKeysProblem(
-    unknown: readonly string[],
-    known: readonly string[],
-    path: Path,
-    root: string,
-  ): readonly string[] {
-    if (unknown.length === 0) {
-      return [];
-    }
-    const shown = unknown
-      .slice(0, UNKNOWN_NAMES_SHOWN)
-      .map((key) => this.nameOf([...path, key], root));
-    const rest = unknown.length - shown.length;
-    const names =
-      rest > 0 ? `${shown.join(', ')} and ${rest} more` : shown.join(', ');
-    return [
-      `${names} ${unknown.length === 1 ? 'is not an argument' : 'are not arguments'} of this tool (it accepts: ${known.join(', ') || 'none'}).`,
-    ];
-  }
-
-  /**
-   * The problems with an object: required keys, unknown keys, then each known key.
-   *
-   * @param schema - the schema
-   * @param value - the object
-   * @param path - where the value sits
-   * @param root - what the whole value is called
-   * @returns what is wrong with the object
-   */
-  private objectProblems(
-    schema: JsonSchema,
-    value: Readonly<Record<string, unknown>>,
-    path: Path,
-    root: string,
-  ): readonly string[] {
-    const properties = schema.properties ?? {};
-    const known = Object.keys(properties);
-    return [
-      ...(schema.required ?? [])
-        .filter((key) => !Object.hasOwn(value, key) || value[key] === undefined)
-        .map((key) => `${this.nameOf([...path, key], root)} is required.`),
-      ...(schema.additionalProperties === false
-        ? this.unknownKeysProblem(
-            Object.keys(value).filter((key) => !Object.hasOwn(properties, key)),
-            known,
-            path,
-            root,
-          )
-        : []),
-      ...Object.entries(properties).flatMap(([key, sub]) =>
-        Object.hasOwn(value, key) && value[key] !== undefined
-          ? this.problemsAt(sub, value[key], [...path, key], root)
-          : [],
-      ),
-    ];
-  }
-
-  /**
-   * The problems with a value against `anyOf`: none if any branch accepts it.
-   *
-   * @param branches - the schemas it may match any of
-   * @param value - the value
-   * @param path - where the value sits
-   * @param root - what the whole value is called
-   * @returns what is wrong, when no branch matches
-   */
-  private anyOfProblems(
-    branches: readonly JsonSchema[],
-    value: unknown,
-    path: Path,
-    root: string,
-  ): readonly string[] {
-    const attempts = branches.map((branch) =>
-      this.problemsAt(branch, value, path, root),
-    );
-    return attempts.some((problems) => problems.length === 0)
-      ? []
-      : [
-          `${this.nameOf(path, root)} matches none of the accepted forms: ${attempts
-            .map((problems) => problems.join(' '))
-            .join(' or ')}`,
-        ];
-  }
-
-  /**
-   * The problems with a value against a schema, found at `path`.
-   *
-   * @param schema - the schema
-   * @param value - the value
-   * @param path - where the value sits
-   * @param root - what the whole value is called
-   * @returns what is wrong with the value
-   */
-  private problemsAt(
-    schema: JsonSchema,
-    value: unknown,
-    path: Path,
-    root: string,
-  ): readonly string[] {
-    const subject = this.nameOf(path, root);
-    const types = schema.type === undefined ? [] : [schema.type].flat();
-    if (types.length > 0 && !types.some((type) => this.hasType(type, value))) {
-      return [
-        `${subject} must be ${types.map(this.typeWords.bind(this)).join(' or ')}, not ${this.actualWords(value)}.`,
-      ];
-    }
-    return [
-      ...(schema.enum && !schema.enum.some((option) => Object.is(option, value))
-        ? [`${subject} must be one of: ${schema.enum.join(', ')}.`]
-        : []),
-      ...('const' in schema && !Object.is(schema.const, value)
-        ? [`${subject} must be ${JSON.stringify(schema.const)}.`]
-        : []),
-      ...(typeof value === 'string'
-        ? this.stringProblems(schema, value, subject)
-        : []),
-      ...(typeof value === 'number'
-        ? this.numberProblems(schema, value, subject)
-        : []),
-      ...(Array.isArray(value)
-        ? this.arrayProblems(schema, value, path, root)
-        : []),
-      ...(this.isJsonObject(value)
-        ? this.objectProblems(schema, value, path, root)
-        : []),
-      ...(schema.anyOf
-        ? this.anyOfProblems(schema.anyOf, value, path, root)
-        : []),
-    ];
+    return isJsonObject(value);
   }
 
   /**
@@ -592,7 +597,7 @@ export class JsonSchemaValidation implements JsonSchemaValidator {
     value: unknown,
     root = 'The value',
   ): readonly string[] {
-    const problems = this.problemsAt(schema, value, [], root);
+    const problems = problemsAt(schema, value, [], root);
     return problems.length > PROBLEMS_SHOWN
       ? [
           ...problems.slice(0, PROBLEMS_SHOWN),

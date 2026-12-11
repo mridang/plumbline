@@ -4,23 +4,30 @@
  * A thin GitHub REST client. The JSON reads and writes go through
  * {@link JsonClient} and decode with Zod; raw file text and the empty-answer
  * dispatch are direct fetches, since they are not JSON request/response calls.
- * It is built with a bearer token (an installation's, or a person's) and knows
- * nothing about what the app stores. A failed call throws a {@link GitHubError}
- * carrying the HTTP status.
+ * It is built with a bearer token (an installation's, or a person's) and an
+ * injected `fetch`, and knows nothing about what the app stores. A failed call
+ * throws a {@link GitHubError} carrying the HTTP status.
+ *
+ * The operations themselves live in `resources/`, one module per kind of
+ * resource; the methods here hand each one this client as its {@link Calls}.
  */
-
-import { z } from 'zod';
 
 import { decodeChunks, readChunks } from '@/utils/body';
 import { JsonClient } from '../transport/json';
 import { GitHubError, TooLargeError } from './errors';
 import {
-  CreatedSchema,
-  IssueSchema,
-  PullSchema,
-  RepositoriesPageSchema,
-  TreeSchema,
-} from './models';
+  commentOnIssue,
+  createCheckRun,
+  dispatchEvent,
+  editIssue,
+  fileText,
+  filePaths,
+  installationRepositories,
+  openIssue,
+  pullRequestsOf,
+} from './resources';
+import type { z } from 'zod';
+import type { Calls } from './resources';
 import type {
   CheckRun,
   IssueChange,
@@ -122,14 +129,10 @@ export function unwrap<T>(path: string, result: Result<T>): T {
 }
 
 /** Talks to the GitHub API with one bearer token. */
-export class GitHubClient {
-  /**
-   *
-   */
+export class GitHubClient implements Calls {
+  /** The `fetch` every request goes through, wrapped so Workers accept it as a method call. */
   readonly #fetch: typeof fetch;
-  /**
-   *
-   */
+  /** The JSON layer that reads and writes documents. */
   readonly #http: JsonClient;
 
   /**
@@ -218,6 +221,19 @@ export class GitHubClient {
   }
 
   /**
+   * A POST whose answer is empty (a 204).
+   *
+   * @param path - the path on `api.github.com`
+   * @param body - the JSON body to send
+   */
+  async dispatch(path: string, body: unknown): Promise<void> {
+    await send(this.#fetch, this.token, path, JSON_ACCEPT, {
+      method: 'POST',
+      body,
+    });
+  }
+
+  /**
    * Every item of a paged list, up to {@link MAX_PAGES} pages. `pick` takes
    * the items out of a page (GitHub wraps some lists in an object).
    *
@@ -251,11 +267,7 @@ export class GitHubClient {
    * @returns the repositories
    */
   async repositories(): Promise<Repo[]> {
-    return this.list(
-      '/installation/repositories',
-      RepositoriesPageSchema,
-      (page) => page.repositories,
-    );
+    return installationRepositories(this);
   }
 
   /**
@@ -266,13 +278,7 @@ export class GitHubClient {
    * @returns the paths of its files
    */
   async filePaths(fullName: string, branch: string): Promise<string[]> {
-    const tree = await this.json(
-      `/repos/${fullName}/git/trees/${encodeURIComponent(branch)}?recursive=1`,
-      TreeSchema,
-    );
-    return tree.tree
-      .filter((entry) => entry.type === 'blob')
-      .map((entry) => entry.path);
+    return filePaths(this, fullName, branch);
   }
 
   /**
@@ -283,7 +289,7 @@ export class GitHubClient {
    * @returns the issue as GitHub reports it
    */
   async openIssue(fullName: string, issue: NewIssue): Promise<IssueRef> {
-    return this.write('POST', `/repos/${fullName}/issues`, issue, IssueSchema);
+    return openIssue(this, fullName, issue);
   }
 
   /**
@@ -299,12 +305,7 @@ export class GitHubClient {
     number: number,
     change: IssueChange,
   ): Promise<IssueRef> {
-    return this.write(
-      'PATCH',
-      `/repos/${fullName}/issues/${number}`,
-      change,
-      IssueSchema,
-    );
+    return editIssue(this, fullName, number, change);
   }
 
   /**
@@ -319,12 +320,7 @@ export class GitHubClient {
     number: number,
     body: string,
   ): Promise<void> {
-    await this.write(
-      'POST',
-      `/repos/${fullName}/issues/${number}/comments`,
-      { body },
-      CreatedSchema,
-    );
+    await commentOnIssue(this, fullName, number, body);
   }
 
   /**
@@ -335,13 +331,7 @@ export class GitHubClient {
    * @returns the pull requests
    */
   async pullRequestsOf(fullName: string, sha: string): Promise<PullRef[]> {
-    const pulls = await this.json(
-      `/repos/${fullName}/commits/${encodeURIComponent(sha)}/pulls`,
-      z.array(PullSchema),
-    );
-    return pulls.toSorted(
-      (a, b) => Number(Boolean(b.merged_at)) - Number(Boolean(a.merged_at)),
-    );
+    return pullRequestsOf(this, fullName, sha);
   }
 
   /**
@@ -351,18 +341,12 @@ export class GitHubClient {
    * @param run - the finished check
    */
   async createCheckRun(fullName: string, run: CheckRun): Promise<void> {
-    await this.write(
-      'POST',
-      `/repos/${fullName}/check-runs`,
-      { ...run, status: 'completed' },
-      CreatedSchema,
-    );
+    await createCheckRun(this, fullName, run);
   }
 
   /**
    * Sends a `repository_dispatch` event, which starts the repository's
    * workflows that listen for `eventType`. GitHub answers 204 with no body.
-   * It needs the app's Contents permission to be read and write.
    *
    * @param fullName - the repository, as `owner/name`
    * @param eventType - the event type workflows listen for
@@ -373,16 +357,7 @@ export class GitHubClient {
     eventType: string,
     clientPayload: Readonly<Record<string, unknown>>,
   ): Promise<void> {
-    await send(
-      this.#fetch,
-      this.token,
-      `/repos/${fullName}/dispatches`,
-      'application/vnd.github+json',
-      {
-        method: 'POST',
-        body: { event_type: eventType, client_payload: clientPayload },
-      },
-    );
+    await dispatchEvent(this, fullName, eventType, clientPayload);
   }
 
   /**
@@ -400,13 +375,6 @@ export class GitHubClient {
     branch: string,
     maxBytes?: number,
   ): Promise<string> {
-    const encoded = path
-      .split('/')
-      .map((segment) => encodeURIComponent(segment))
-      .join('/');
-    return this.text(
-      `/repos/${fullName}/contents/${encoded}?ref=${encodeURIComponent(branch)}`,
-      maxBytes,
-    );
+    return fileText(this, fullName, path, branch, maxBytes);
   }
 }
