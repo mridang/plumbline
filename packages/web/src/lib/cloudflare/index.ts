@@ -18,4 +18,3 @@ export {
 } from './edge';
 export type { ClassSpec, EdgeLimitEnv, EdgeLimits } from './edge';
 export { appOrigins, runtime } from './runtime';
-export type { OriginResolver } from './runtime';

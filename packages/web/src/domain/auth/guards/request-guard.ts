@@ -11,7 +11,7 @@
 import { NextResponse } from 'next/server';
 
 import { SameOriginPolicy } from './same-origin';
-import type { OriginResolver } from '@/lib/cloudflare';
+import type { Origin } from '@/lib/core';
 import type { SessionService } from '../session';
 import type { User } from '../repository';
 
@@ -42,7 +42,7 @@ export type Caller =
 /** Guards the routes that change something. */
 export class RequestGuard {
   readonly #sessions: SessionService;
-  readonly #origins: OriginResolver;
+  readonly #origins: Origin;
 
   /**
    * Make the guard.
@@ -50,7 +50,7 @@ export class RequestGuard {
    * @param sessions - finds who is signed in
    * @param origins - works out this site's origin
    */
-  public constructor(sessions: SessionService, origins: OriginResolver) {
+  public constructor(sessions: SessionService, origins: Origin) {
     this.#sessions = sessions;
     this.#origins = origins;
   }

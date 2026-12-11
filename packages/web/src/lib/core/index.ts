@@ -67,3 +67,12 @@ export type {
 export { ModelError } from './models/error';
 export type { ModelIssue } from './models/error';
 export { isoDate } from './models/date';
+export type {
+  Assets,
+  Background,
+  CacheProvider,
+  Channel,
+  Limiter,
+  Origin,
+  Queue,
+} from './platform';

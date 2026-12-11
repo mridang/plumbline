@@ -4,12 +4,14 @@
  * The Workers runtime's default cache, `caches.default`.
  */
 
+import type { CacheProvider } from '@/lib/core';
+
 /**
  * The Workers runtime's default cache, `caches.default`.
  *
  * @public
  */
-export class WorkersCacheProvider {
+export class WorkersCacheProvider implements CacheProvider<Cache> {
   /**
    * Cloudflare's per-colo cache; absent when running under plain Node.
    *

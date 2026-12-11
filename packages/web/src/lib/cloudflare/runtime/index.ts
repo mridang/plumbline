@@ -6,4 +6,3 @@
 
 export { runtime } from './cloudflare';
 export { appOrigins } from './origin';
-export type { OriginResolver } from './resolver';

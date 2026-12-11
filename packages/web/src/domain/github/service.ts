@@ -26,7 +26,7 @@ import type { GitHubIdentity } from './api-client';
 import type { Database } from '@/domain/db';
 import type { SuiteRepository } from '@/domain/suite';
 import type { DomainsService } from '@/domain/domains';
-import type { OriginResolver } from '@/lib/cloudflare';
+import type { Origin } from '@/lib/core';
 import type { GitHubConfig } from '@/lib/github';
 
 /** What the GitHub App is built from. */
@@ -46,7 +46,7 @@ export interface GithubDependencies {
   /** The queue of scan jobs, when the Worker has one. */
   readonly queue: () => Parameters<GithubSuite['enqueueScan']>[0];
   /** Works out this site's origin. */
-  readonly origins: OriginResolver;
+  readonly origins: Origin;
   /** Runs work after the response has been sent. */
   readonly background: (work: Promise<unknown>) => void;
 }

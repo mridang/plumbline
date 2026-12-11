@@ -4,12 +4,14 @@
  * What the app needs from the platform it runs on, as an interface.
  */
 
+import type { Background } from '@/lib/core';
+
 /**
  * What the app needs from the platform it runs on.
  *
  * @public
  */
-export interface Runtime {
+export interface Runtime extends Background {
   /**
    * The full Cloudflare environment (bindings and secrets), typed via `env.d.ts`.
    *
@@ -30,10 +32,4 @@ export interface Runtime {
    * @returns `true` when the D1 binding can be reached from the current request context.
    */
   isDatabaseBound(): boolean;
-  /**
-   * Run work after the response has been sent, without blocking it.
-   *
-   * @param work - the work to run after the response
-   */
-  runInBackground(work: Promise<unknown>): void;
 }

@@ -11,13 +11,13 @@ import { NextResponse } from 'next/server';
 
 import { LANDING_PATH, SIGN_IN_FAILED_PATH } from './app';
 import type { BetterAuth } from './better-auth';
-import type { OriginResolver } from '@/lib/cloudflare';
+import type { Origin } from '@/lib/core';
 import type { ReturnPathPolicy } from './guards/return-path';
 
 /** Starts sign-ins with Google and GitHub. */
 export class SignInService {
   readonly #auth: BetterAuth;
-  readonly #origins: OriginResolver;
+  readonly #origins: Origin;
   readonly #returnPaths: ReturnPathPolicy;
 
   /**
@@ -29,7 +29,7 @@ export class SignInService {
    */
   public constructor(
     auth: BetterAuth,
-    origins: OriginResolver,
+    origins: Origin,
     returnPaths: ReturnPathPolicy,
   ) {
     this.#auth = auth;

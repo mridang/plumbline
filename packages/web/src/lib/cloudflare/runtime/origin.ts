@@ -5,7 +5,7 @@
  */
 
 import { runtime } from './cloudflare';
-import type { OriginResolver } from './resolver';
+import type { Origin } from '@/lib/core';
 
 /**
  * The app's public origin: the `APP_URL` setting when there is one, otherwise
@@ -14,7 +14,7 @@ import type { OriginResolver } from './resolver';
  *
  * @public
  */
-export class AppOrigins implements OriginResolver {
+export class AppOrigins implements Origin {
   /**
    * Make the resolver.
    *
@@ -100,5 +100,5 @@ export class AppOrigins implements OriginResolver {
  *
  * @public
  */
-export const appOrigins: OriginResolver & Pick<AppOrigins, 'ofSetting'> =
+export const appOrigins: Origin & Pick<AppOrigins, 'ofSetting'> =
   new AppOrigins(() => runtime.env().APP_URL);

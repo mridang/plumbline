@@ -9,7 +9,7 @@
 
 import { ApiError } from '@/lib/api';
 import { SameOriginPolicy } from './same-origin';
-import type { OriginResolver } from '@/lib/cloudflare';
+import type { Origin } from '@/lib/core';
 import type { SessionService } from '../session';
 import type { User } from '../repository';
 
@@ -24,7 +24,7 @@ export type Auth<T> =
 /** Finds the caller of a REST request, or refuses it. */
 export class ApiAuth {
   readonly #sessions: SessionService;
-  readonly #origins: OriginResolver;
+  readonly #origins: Origin;
 
   /**
    * Make the guard.
@@ -32,7 +32,7 @@ export class ApiAuth {
    * @param sessions - finds who is signed in
    * @param origins - works out this site's origin
    */
-  public constructor(sessions: SessionService, origins: OriginResolver) {
+  public constructor(sessions: SessionService, origins: Origin) {
     this.#sessions = sessions;
     this.#origins = origins;
   }

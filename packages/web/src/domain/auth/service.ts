@@ -21,7 +21,7 @@ import type { Auth, AuthConfig } from './better-auth';
 import type { Auth as ApiCaller } from './guards/api-auth';
 import type { Database } from '@/domain/db';
 import type { User } from './repository';
-import type { OriginResolver } from '@/lib/cloudflare';
+import type { Origin } from '@/lib/core';
 import type { NextResponse } from 'next/server';
 
 /** What sign-in is built from. */
@@ -31,7 +31,7 @@ export interface AuthDependencies {
   /** What sign-in is set up with. */
   readonly config: Readonly<AuthConfig>;
   /** Works out this site's origin. */
-  readonly origins: OriginResolver;
+  readonly origins: Origin;
   /** The `fetch` the client metadata documents are read with. */
   readonly fetcher: typeof fetch;
 }

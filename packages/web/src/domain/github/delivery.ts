@@ -27,7 +27,7 @@ import type { GithubRepository } from './repositories/links';
 import type { GithubApiClient } from './api-client';
 import type { GithubSyncService } from './sync/sync';
 import type { GitHubWebhookCall } from '@/lib/github';
-import type { OriginResolver } from '@/lib/cloudflare';
+import type { Origin } from '@/lib/core';
 
 /** The actions of each event after which the installation is read again. */
 const REREADING_ACTIONS = new Map<string, readonly string[]>([
@@ -54,7 +54,7 @@ export interface GithubDeliveryDependencies {
   readonly deployments: DeploymentDetector;
   readonly githubReader: GithubSyncService;
   readonly githubApi: GithubApiClient;
-  readonly origins: OriginResolver;
+  readonly origins: Origin;
   readonly runInBackground: (work: Promise<unknown>) => void;
 }
 
