@@ -3,7 +3,7 @@ import { availabilityOf, resultOf } from './site-filter';
 import type { Tone } from '@/lib/ui';
 import type { SiteResult } from './site-filter';
 import type { ReactElement } from 'react';
-import type { SiteState } from '@/domain/modules/live';
+import type { SiteState } from '@/domain/modules/domains';
 
 /** The words and tone for each result of a check. */
 export const RESULTS: Readonly<

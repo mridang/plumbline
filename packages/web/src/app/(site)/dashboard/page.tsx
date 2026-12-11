@@ -38,7 +38,7 @@ export default async function DashboardPage({
   const filter = filterOf({ status, paused });
   const db = getDatabase();
   const [repos, pausedRepos, manageable, fileOff] = await Promise.all([
-    services(db).live.repository.overviewOf(user.id),
+    services(db).siteOverview.of(user.id),
     services(db).github.disabled.disabledRepos(user.id),
     services(db).github.disabled.manageableRepos(user.id),
     services(db).github.disabled.fileDisabledRepos(user.id),

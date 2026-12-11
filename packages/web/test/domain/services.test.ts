@@ -26,7 +26,7 @@ describe('services', () => {
   it('is made of one member for each capability', () => {
     const db = createDatabase(sqliteD1(...APP_MIGRATIONS).d1);
     const members = Object.keys(services(db));
-    expect(members).toHaveLength(11);
+    expect(members).toHaveLength(12);
     expect(members).toEqual(
       expect.arrayContaining([
         'account',
@@ -39,6 +39,7 @@ describe('services', () => {
         'push',
         'reports',
         'scans',
+        'siteOverview',
         'suite',
       ]),
     );

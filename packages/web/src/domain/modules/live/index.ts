@@ -15,12 +15,6 @@ export { HubEventStreams } from './hub/opener';
 export { SseResume } from './hub/resume';
 export { browserEnvironment, keepStreamWhileVisible } from './connection';
 export { applyEvent, parseEvent } from './events';
-export { stateOf } from './repositories/events';
 export { ACCESS_TTL_MS, cutoffOf } from './repositories/access';
-export type {
-  Counts,
-  RepoStatus,
-  SiteState,
-  SiteStatus,
-} from './repositories/events';
+export type { Counts, SiteMarks, Subscriptions } from './ports';
 export type { AccessRepository } from './repositories/access';

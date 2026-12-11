@@ -58,12 +58,12 @@ describe('turning checks off', () => {
     const { db, raw } = made();
     await graphOf(db).domains.repository.addDomain(1, 'a.test', 'o/a');
     await graphOf(db).domains.repository.addDomain(1, 'b.test', 'o/b');
-    await graphOf(db).live.repository.markChecking(
+    await graphOf(db).domains.repository.markChecking(
       1,
       'a.test',
       '2026-01-01T00:00:00.000Z',
     );
-    await graphOf(db).live.repository.markChecking(
+    await graphOf(db).domains.repository.markChecking(
       1,
       'b.test',
       '2026-01-01T00:00:00.000Z',

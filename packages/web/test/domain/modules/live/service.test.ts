@@ -120,6 +120,7 @@ async function setup(withPush = true, push = pushService()) {
   const live = (namespace: HubNamespace | null = null) =>
     new LiveService(
       db,
+      graphOf(db).domains.repository,
       store,
       namespace
         ? new Broadcaster(
@@ -223,7 +224,7 @@ describe('LiveService', () => {
     ).toEqual([
       '{"type":"started","host":"a.test","repo":"acme/site","at":"2026-01-01T00:00:00.000Z"}',
     ]);
-    const running = await graphOf(db).live.repository.overviewOf(
+    const running = await graphOf(db).siteOverview.of(
       1,
       Date.parse('2026-01-01T00:01:00.000Z'),
     );
@@ -238,7 +239,7 @@ describe('LiveService', () => {
       after: found(3, 1),
       at: 'now',
     });
-    const overview = await graphOf(db).live.repository.overviewOf(1);
+    const overview = await graphOf(db).siteOverview.of(1);
     expect(overview[0]?.sites[0]).toMatchObject({
       state: 'failing',
       errors: 3,
@@ -267,7 +268,7 @@ describe('LiveService', () => {
       at: 'now',
     });
     expect(push.posted).toEqual([]);
-    const overview = await graphOf(db).live.repository.overviewOf(1);
+    const overview = await graphOf(db).siteOverview.of(1);
     expect(overview[0]?.sites[0]?.state).toBe('failing');
   });
 
@@ -278,7 +279,7 @@ describe('LiveService', () => {
       after: null,
       at: 'now',
     });
-    const overview = await graphOf(db).live.repository.overviewOf(1);
+    const overview = await graphOf(db).siteOverview.of(1);
     expect(overview[0]?.sites[0]?.state).toBe('unreachable');
   });
 

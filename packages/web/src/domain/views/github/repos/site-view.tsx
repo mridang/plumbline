@@ -20,7 +20,7 @@ import { commitUrl } from './site-rows';
 import type { CheckSection } from './check-form';
 import type { Domain } from '@/domain/modules/domains';
 import type { IssueRef } from '@/domain/suite';
-import type { SiteStatus } from '@/domain/modules/live';
+import type { SiteStatus } from '@/domain/workflows';
 import type { Report, RunSummary, ReportsService } from '@/domain/modules/reports';
 import type { ReactElement } from 'react';
 

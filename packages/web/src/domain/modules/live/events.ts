@@ -5,7 +5,30 @@
  * server code, so the page in the browser and the tests use the same rules.
  */
 
-import type { RepoStatus, SiteState, SiteStatus } from './repositories/events';
+/** How a site stands on the dashboard. */
+export type SiteState =
+  'running' | 'unchecked' | 'unreachable' | 'failing' | 'warning' | 'ok';
+
+/** One site of the overview, as the stream updates it. */
+export interface SiteStatus {
+  readonly id: string;
+  readonly host: string;
+  readonly state: SiteState;
+  readonly errors: number;
+  readonly warnings: number;
+  readonly hints: number;
+  readonly checked_at: string | null;
+  readonly deployed_at: string | null;
+  readonly sha: string | null;
+  readonly mine: boolean;
+}
+
+/** The sites of one repository, or the ones added by hand when `repo` is null. */
+export interface RepoStatus {
+  readonly repo: string | null;
+  readonly sites: readonly SiteStatus[];
+  readonly open_issues: number;
+}
 
 /** A check of a site began. */
 export interface StartedEvent {

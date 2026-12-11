@@ -11,7 +11,7 @@ import { SiteActions, sitePageOf } from './site-actions';
 import { worstResult } from './site-filter';
 import { ResultBadge, SiteStateMarker, SiteStanding } from './site-status';
 import type { ChecksControl } from './checks-control';
-import type { RepoStatus, SiteStatus } from '@/domain/modules/live';
+import type { RepoStatus, SiteStatus } from '@/domain/workflows';
 import type { ReactElement } from 'react';
 
 /** A label and its value, side by side, for a card's small facts. */

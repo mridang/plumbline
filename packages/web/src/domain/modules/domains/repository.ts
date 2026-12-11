@@ -9,7 +9,9 @@
 import { and, asc, count, eq, inArray, isNotNull } from 'drizzle-orm';
 
 import { domains } from './schema';
-import type { Database } from '@/domain/db';
+import { stateOf } from './standing';
+import type { Counts, SiteState } from './standing';
+import type { Database } from '@/lib/cloudflare';
 
 /** A domain row as stored (`checks` is still JSON text). */
 type DomainRow = typeof domains.$inferSelect;
@@ -322,5 +324,61 @@ export class DomainRepository {
         .where(and(eq(domains.user_id, userId), inArray(domains.repo, batch)));
     }, Promise.resolve());
     return missing;
+  }
+
+  /** Say that a check of the site began. */
+  async markChecking(userId: number, host: string, at: string): Promise<void> {
+    await this.db
+      .update(domains)
+      .set({ checking_since: at })
+      .where(and(eq(domains.user_id, userId), eq(domains.host, host)));
+  }
+
+  /** Say that a check ended: what it found, or that the site did not answer. */
+  async markChecked(
+    userId: number,
+    host: string,
+    result: Readonly<{ counts: Counts | null; at: string }>,
+  ): Promise<void> {
+    await this.db
+      .update(domains)
+      .set(
+        result.counts
+          ? { checking_since: null, reachable: 1, ...result.counts }
+          : { checking_since: null, reachable: 0 },
+      )
+      .where(and(eq(domains.user_id, userId), eq(domains.host, host)));
+  }
+
+  /** A check broke before it could say anything about the site: it stops running and everything else stays as it was. */
+  async markCheckFailed(userId: number, host: string): Promise<void> {
+    await this.db
+      .update(domains)
+      .set({ checking_since: null })
+      .where(and(eq(domains.user_id, userId), eq(domains.host, host)));
+  }
+
+  /**
+   * How each site of a repository stands, from the columns the last checks left
+   * on `domains`, through `idx_domains_repo`, so only those sites are read.
+   */
+  async standingsOfRepo(
+    repo: string,
+    now = Date.now(),
+  ): Promise<{ state: SiteState; errors: number; warnings: number }[]> {
+    const rows = await this.db
+      .select({
+        checking_since: domains.checking_since,
+        errors: domains.errors,
+        warnings: domains.warnings,
+        reachable: domains.reachable,
+      })
+      .from(domains)
+      .where(eq(domains.repo, repo));
+    return rows.map((row) => ({
+      state: stateOf(row, now),
+      errors: row.errors ?? 0,
+      warnings: row.warnings ?? 0,
+    }));
   }
 }

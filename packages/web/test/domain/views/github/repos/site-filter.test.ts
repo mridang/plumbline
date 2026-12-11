@@ -20,7 +20,8 @@ import {
   sortRows,
 } from '@/domain/views/github/repos/site-rows';
 import type { Filter } from '@/domain/views/github/repos/site-filter';
-import type { RepoStatus, SiteState } from '@/domain/modules/live';
+import type { SiteState } from '@/domain/modules/domains';
+import type { RepoStatus } from '@/domain/workflows';
 
 const site = (host: string, state: SiteState) => ({
   id: host,

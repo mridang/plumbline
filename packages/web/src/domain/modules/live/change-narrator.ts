@@ -7,7 +7,7 @@
  */
 
 import { intl } from '@/utils/intl';
-import type { Counts } from './repositories/events';
+import type { Counts } from './ports';
 
 /** A notification: its title and its body. */
 export interface Message {

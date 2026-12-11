@@ -13,9 +13,8 @@ import { errorMessage, logWarn } from '@/utils/log';
 import { ChangeNarrator } from './change-narrator';
 import { AccessRepository } from './repositories/access';
 import { LiveRepository } from './repositories/events';
-import type { Counts } from './repositories/events';
-import type { Database } from '@/domain/db';
-import type { PushSubscriptionRepository } from '@/domain/modules/push';
+import type { Counts, SiteMarks, Subscriptions } from './ports';
+import type { Database } from '@/lib/cloudflare';
 import type { WebPush } from '@/lib/push';
 
 /** A site as the dashboard names it. */
@@ -68,7 +67,8 @@ export class LiveService implements Live {
   public readonly access: AccessRepository;
   readonly #live: LiveRepository;
   readonly #access: AccessRepository;
-  readonly #subscriptions: PushSubscriptionRepository;
+  readonly #marks: SiteMarks;
+  readonly #subscriptions: Subscriptions;
   readonly #narrator = new ChangeNarrator();
   readonly #hub: HubNotifier | null;
   readonly #notifier: Pick<WebPush, 'deliver'> | null;
@@ -77,13 +77,15 @@ export class LiveService implements Live {
    * Make the service.
    *
    * @param db - the database the facts and the access are kept in
+   * @param marks - where a site's check state is written
    * @param subscriptions - the people's push subscriptions
    * @param hub - wakes a person's hub, when the Worker has the hub namespace
    * @param notifier - sends the pushes, when the VAPID keys are set
    */
   public constructor(
     db: Database,
-    subscriptions: PushSubscriptionRepository,
+    marks: SiteMarks,
+    subscriptions: Subscriptions,
     hub: HubNotifier | null,
     notifier: Pick<WebPush, 'deliver'> | null,
   ) {
@@ -91,6 +93,7 @@ export class LiveService implements Live {
     this.access = new AccessRepository(db);
     this.#live = this.repository;
     this.#access = this.access;
+    this.#marks = marks;
     this.#subscriptions = subscriptions;
     this.#hub = hub;
     this.#notifier = notifier;
@@ -129,7 +132,7 @@ export class LiveService implements Live {
     at: string,
   ): Promise<void> {
     await quietly('live.started', async () => {
-      await this.#live.markChecking(userId, site.host, at);
+      await this.#marks.markChecking(userId, site.host, at);
       await this.#publish(
         await this.#audience(userId, site),
         { type: 'started', ...site, at },
@@ -158,7 +161,7 @@ export class LiveService implements Live {
       // The scanner broke, which says nothing about the site: stop showing
       // it as running, keep what was known, and send no push.
       await quietly('live.failed', async () => {
-        await this.#live.markCheckFailed(userId, site.host);
+        await this.#marks.markCheckFailed(userId, site.host);
         // eslint-disable-next-line functional/no-loop-statements -- hubs are woken one after another
         for (const person of await this.#audience(userId, site)) {
           await this.#hub?.notify(String(person));
@@ -167,7 +170,7 @@ export class LiveService implements Live {
       return;
     }
     await quietly('live.finished', async () => {
-      await this.#live.markChecked(userId, site.host, {
+      await this.#marks.markChecked(userId, site.host, {
         counts: after,
         at,
       });

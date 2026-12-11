@@ -13,7 +13,7 @@
 import { and, eq, gt, sql } from 'drizzle-orm';
 
 import { userRepositories } from '../schema';
-import type { Database } from '@/domain/db';
+import type { Database } from '@/lib/cloudflare';
 
 /** How long what GitHub said about a person's access is honoured, in milliseconds. */
 export const ACCESS_TTL_MS = 12 * 60 * 60 * 1000;

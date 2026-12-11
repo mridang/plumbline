@@ -78,7 +78,7 @@ describe('pauseRepo', () => {
     const db = await setup();
     const { fetcher, calls } = github();
     const jobs: Promise<unknown>[] = [];
-    await graphOf(db).live.repository.markChecking(
+    await graphOf(db).domains.repository.markChecking(
       7,
       'site.test',
       now().toISOString(),

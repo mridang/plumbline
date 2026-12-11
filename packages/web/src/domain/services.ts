@@ -33,6 +33,7 @@ import { settingsOf } from '@/domain/shell/settings';
 import { AccountService } from '@/domain/account';
 import { AuthService } from '@/domain/auth';
 import { BadgeService } from '@/domain/modules/badges';
+import { enabledChecks, expandSelection } from '@/domain/modules/checks';
 import { DomainsService } from '@/domain/modules/domains';
 import { GithubService, readGitHubConfig } from '@/domain/modules/github';
 import { Broadcaster, LiveService } from '@/domain/modules/live';
@@ -41,6 +42,7 @@ import { PushService } from '@/domain/modules/push';
 import { ReportsService } from '@/domain/modules/reports';
 import { ScansService } from '@/domain/modules/scans';
 import { SuiteService } from '@/domain/suite';
+import { SiteOverview } from '@/domain/workflows';
 import { getDatabase } from '@/domain/db';
 import type { AppSettings } from '@/domain/shell/settings';
 import type { PushSubscriptionStore } from '@/lib/push';
@@ -131,6 +133,7 @@ export class Services {
   readonly push: PushService;
   readonly account: AccountService;
   readonly mcp: McpService;
+  readonly siteOverview: SiteOverview;
 
   /**
    * Build every service, those others are handed first.
@@ -187,7 +190,11 @@ export class Services {
       random: Math.random,
       background,
     });
-    this.domains = new DomainsService(this.scans, db);
+    this.domains = new DomainsService(
+      { read: (input) => this.scans.read(input) },
+      { enabledChecks, expandSelection },
+      db,
+    );
     this.reports = new ReportsService(this.domains, db, () => this.suite.state);
     this.auth = new AuthService({
       onGitHubSignIn: async (appUserId, accessToken) =>
@@ -229,13 +236,21 @@ export class Services {
     );
     this.live = new LiveService(
       db,
+      this.domains.repository,
       this.push.repository,
       hubNotifierOf(env),
       settings.VAPID_SUBJECT
         ? webPush(settings.VAPID_SUBJECT, this.push.repository)
         : null,
     );
-    this.badges = new BadgeService(db, settings.SESSION_SECRET ?? '');
+    this.badges = new BadgeService(
+      {
+        sitesOfRepo: (repo, now) =>
+          this.domains.repository.standingsOfRepo(repo, now),
+      },
+      settings.SESSION_SECRET ?? '',
+    );
+    this.siteOverview = new SiteOverview(db);
     this.account = new AccountService(db, this.github);
     this.mcp = new McpService({
       db,

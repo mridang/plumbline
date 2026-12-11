@@ -12,9 +12,9 @@ import { z } from 'zod';
 import { ApiError } from '@/lib/api';
 import { isPublicWebUrl } from '@/utils/url';
 import { PushSubscriptionRepository } from './repository';
-import type { DomainsService } from '@/domain/modules/domains';
+import type { DomainNames } from './ports';
 import type { OwnedSubscription } from './repository';
-import type { Database } from '@/domain/db';
+import type { Database } from '@/lib/cloudflare';
 import type { Clock } from '@/utils/clock';
 import type { SubscriptionIds, WebPush } from '@/lib/push';
 
@@ -39,7 +39,7 @@ export class PushService {
   public readonly repository: PushSubscriptionRepository;
   readonly #repository: PushSubscriptionRepository;
   readonly #ids: SubscriptionIds;
-  readonly #resources: DomainsService;
+  readonly #resources: DomainNames;
   readonly #notifier: WebPush | null;
   readonly #clock: Clock;
 
@@ -56,7 +56,7 @@ export class PushService {
   public constructor(
     db: Database,
     ids: SubscriptionIds,
-    resources: DomainsService,
+    resources: DomainNames,
     notifier: (store: PushSubscriptionRepository) => WebPush | null,
     clock: Clock,
     public readonly vapidPublicKey: string | undefined,

@@ -5,12 +5,11 @@
  * what a client posts to add a domain or to choose its checks.
  */
 
-import { enabledChecks, expandSelection } from '@/domain/modules/checks';
 import { ApiError } from '@/lib/api';
 import { DomainRepository } from './repository';
-import type { ScansService } from '@/domain/modules/scans';
+import type { AddressReader, CheckSelection } from './ports';
 import type { Domain } from './repository';
-import type { Database } from '@/domain/db';
+import type { Database } from '@/lib/cloudflare';
 
 /** A single trailing dot, as in a fully qualified host name. */
 const TRAILING_DOT = /\.$/u;
@@ -44,17 +43,24 @@ const MAX_NAMES = 500;
 export class DomainsService {
   /** The stored domains. */
   public readonly repository: DomainRepository;
-  readonly #targets: Pick<ScansService, 'read'>;
+  readonly #targets: AddressReader;
+  readonly #checks: CheckSelection;
   readonly #domains: DomainRepository;
 
   /**
    * Make the service.
    *
    * @param targets - reads the address a host is taken from
+   * @param checks - the checks a domain may choose from
    * @param db - the database the domains are stored in
    */
-  public constructor(targets: Pick<ScansService, 'read'>, db: Database) {
+  public constructor(
+    targets: AddressReader,
+    checks: CheckSelection,
+    db: Database,
+  ) {
     this.#targets = targets;
+    this.#checks = checks;
     this.repository = new DomainRepository(db);
     this.#domains = this.repository;
   }
@@ -85,7 +91,7 @@ export class DomainsService {
       id: domain.id,
       host: domain.host,
       all_checks: domain.checks === null,
-      checks: enabledChecks(domain.checks),
+      checks: this.#checks.enabledChecks(domain.checks),
       created_at: domain.created_at,
       updated_at: domain.updated_at,
     };
@@ -148,7 +154,7 @@ export class DomainsService {
         errors: [`${field}: at most ${MAX_NAMES} entries.`],
       };
     }
-    const { ids, unknown } = expandSelection(raw.map((v: string) => v.trim()));
+    const { ids, unknown } = this.#checks.expandSelection(raw.map((v: string) => v.trim()));
     return unknown.length > 0
       ? {
           ok: false,

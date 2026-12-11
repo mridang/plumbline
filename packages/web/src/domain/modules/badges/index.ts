@@ -5,5 +5,6 @@
  */
 
 export { BadgeService } from './service';
-export type { ScoredSite } from './scorer';
+export type { ScoredSite, ScoredState } from './scorer';
+export type { SiteStandings } from './ports';
 export { BadgeSigner } from './signer';

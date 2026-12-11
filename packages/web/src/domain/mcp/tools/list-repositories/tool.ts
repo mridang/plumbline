@@ -33,7 +33,7 @@ export class ListRepositoriesTool extends McpTool<
     _args: ToolArgs,
     { user, graph }: ToolContext,
   ): Promise<ToolResult<ToolContent>> {
-    const repos = await graph().live.repository.overviewOf(user.id);
+    const repos = await graph().siteOverview.of(user.id);
     if (repos.length === 0) {
       return toolResults.textResult(
         'No repositories yet. Connect GitHub on Plumbline to see the sites of the repositories you have access to.',

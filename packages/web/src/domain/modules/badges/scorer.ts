@@ -8,11 +8,13 @@
  * A site that did not answer scores 0, and one never checked has no score.
  */
 
-import type { SiteState } from '@/domain/modules/live';
+/** How a site stands, as far as the badge tells. */
+export type ScoredState =
+  'running' | 'unchecked' | 'unreachable' | 'failing' | 'warning' | 'ok';
 
 /** What the badge needs of a site. */
 export interface ScoredSite {
-  readonly state: SiteState;
+  readonly state: ScoredState;
   readonly errors: number;
   readonly warnings: number;
 }

@@ -5,7 +5,7 @@ import { TURNED_OFF_IN_FILE } from './checks-messages';
 import { ChecksSwitch } from './checks-switch';
 import { RepoLabel } from './repo-label';
 import { StatusBadge } from './site-state';
-import type { SiteState } from '@/domain/modules/live';
+import type { SiteState } from '@/domain/modules/domains';
 import type { ChecksControl } from './checks-control';
 import type { ReactElement } from 'react';
 

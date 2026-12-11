@@ -9,3 +9,4 @@ export type {
   OwnedSubscription,
   PushSubscriptionRepository,
 } from './repository';
+export type { DomainNames } from './ports';

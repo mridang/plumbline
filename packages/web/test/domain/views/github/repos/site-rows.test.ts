@@ -13,7 +13,8 @@ import {
   sortRows,
   viewOf,
 } from '@/domain/views/github/repos/site-rows';
-import type { RepoStatus, SiteState } from '@/domain/modules/live';
+import type { SiteState } from '@/domain/modules/domains';
+import type { RepoStatus } from '@/domain/workflows';
 
 const site = (
   host: string,

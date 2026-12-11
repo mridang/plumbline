@@ -6,7 +6,7 @@ import {
   stateAfter,
   tally,
 } from '@/domain/modules/live/events';
-import type { RepoStatus } from '@/domain/modules/live';
+import type { RepoStatus } from '@/domain/workflows';
 
 const site = (host: string, state: RepoStatus['sites'][number]['state']) => ({
   id: host,

@@ -34,7 +34,7 @@ import {
 import type { Filter, Sort, View } from '@/domain/views/github';
 import type { Connection } from '@/lib/ui';
 import type { ReactElement } from 'react';
-import type { RepoStatus } from '@/domain/modules/live';
+import type { RepoStatus } from '@/domain/workflows';
 
 /** How long the page waits for a burst of events before it shows them, in milliseconds. */
 const READ_AGAIN_MS = 250;

@@ -6,16 +6,15 @@
  */
 
 import { BadgeRenderer } from './renderer';
-import { BadgeRepository } from './repository';
 import { BadgeScorer } from './scorer';
 import { BadgeSigner } from './signer';
 import type { ScoredSite } from './scorer';
-import type { Database } from '@/domain/db';
+import type { SiteStandings } from './ports';
 
 /** Signs badge addresses, scores repositories and draws the badge. */
 export class BadgeService {
   /** The sites of a repository, as the badge scores them. */
-  public readonly repository: BadgeRepository;
+  public readonly repository: SiteStandings;
   readonly #signer: BadgeSigner;
   readonly #scorer = new BadgeScorer();
   readonly #renderer = new BadgeRenderer();
@@ -23,12 +22,12 @@ export class BadgeService {
   /**
    * Make the service.
    *
-   * @param db - the database the sites are read from
+   * @param sites - tells how the sites of a repository stand
    * @param secret - the app's signing secret
    */
-  public constructor(db: Database, secret: string) {
+  public constructor(sites: SiteStandings, secret: string) {
     this.#signer = new BadgeSigner(secret);
-    this.repository = new BadgeRepository(db);
+    this.repository = sites;
   }
 
   /**

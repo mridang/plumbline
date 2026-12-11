@@ -17,7 +17,7 @@
 
 import { intl } from '@/utils/intl';
 import type { SiteRow } from './site-rows';
-import type { SiteState } from '@/domain/modules/live';
+import type { SiteState } from '@/domain/modules/domains';
 
 /** The result of a site's last check. */
 export type SiteResult = Exclude<SiteState, 'unreachable'>;

@@ -6,6 +6,9 @@ import { afterEach, describe, expect, it, jest } from '@jest/globals';
 import { packageDirectorySync } from 'package-directory';
 import { DomainRepository, domainOf } from '@/domain/modules/domains/repository';
 import { intl } from '@/utils/intl';
+import { createDatabase } from '@/domain/db';
+import { graphOf } from '../../../helpers/graph';
+import { sqliteD1 } from '../../../helpers/db/sqlite-d1';
 import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
 import { sqliteDatabase } from '../../../helpers/db/sqlite-db';
 
@@ -561,5 +564,89 @@ describe('removeSitesOfMissingRepos', () => {
       await new DomainRepository(db).removeSitesOfMissingRepos(1, new Set()),
     ).toHaveLength(120);
     expect(await new DomainRepository(db).listDomains(1)).toEqual([]);
+  });
+});
+
+describe('standingsOfRepo', () => {
+  it('reads how each site of the repository stands, and no other site', async () => {
+    const db = createDatabase(sqliteD1(...APP_MIGRATIONS).d1);
+    const repository = graphOf(db).domains.repository;
+    await repository.addDomain(1, 'a.test', 'acme/site');
+    await repository.addDomain(2, 'b.test', 'acme/site');
+    await repository.addDomain(1, 'c.test', 'acme/other');
+    await repository.addDomain(1, 'by-hand.test');
+    await repository.markChecked(1, 'a.test', {
+      counts: { errors: 2, warnings: 1, hints: 0 },
+      at: 't',
+    });
+    const sites = await repository.standingsOfRepo('acme/site');
+    expect(sites).toHaveLength(2);
+    expect(sites).toContainEqual({ state: 'failing', errors: 2, warnings: 1 });
+    expect(sites).toContainEqual({
+      state: 'unchecked',
+      errors: 0,
+      warnings: 0,
+    });
+  });
+});
+
+describe('markChecking, markChecked and markCheckFailed', () => {
+  const NOW = Date.parse('2026-01-01T00:10:00.000Z');
+  const stateOfSite = async (
+    repository: ReturnType<typeof graphOf>['domains']['repository'],
+  ) => (await repository.standingsOfRepo('acme/site', NOW))[0];
+
+  it('follows a check from unchecked, to running, to what it found', async () => {
+    const repository = graphOf(
+      createDatabase(sqliteD1(...APP_MIGRATIONS).d1),
+    ).domains.repository;
+    await repository.addDomain(1, 'a.test', 'acme/site');
+    expect((await stateOfSite(repository))?.state).toBe('unchecked');
+    await repository.markChecking(1, 'a.test', new Date(NOW).toISOString());
+    expect((await stateOfSite(repository))?.state).toBe('running');
+    await repository.markChecked(1, 'a.test', {
+      counts: { errors: 2, warnings: 1, hints: 5 },
+      at: 't',
+    });
+    expect(await stateOfSite(repository)).toEqual({
+      state: 'failing',
+      errors: 2,
+      warnings: 1,
+    });
+  });
+
+  it('records a site that did not answer without losing the last counts', async () => {
+    const repository = graphOf(
+      createDatabase(sqliteD1(...APP_MIGRATIONS).d1),
+    ).domains.repository;
+    await repository.addDomain(1, 'a.test', 'acme/site');
+    await repository.markChecked(1, 'a.test', {
+      counts: { errors: 3, warnings: 0, hints: 0 },
+      at: 't',
+    });
+    await repository.markChecked(1, 'a.test', { counts: null, at: 't2' });
+    expect(await stateOfSite(repository)).toEqual({
+      state: 'unreachable',
+      errors: 3,
+      warnings: 0,
+    });
+  });
+
+  it('stops a check that broke from running and keeps what was known', async () => {
+    const repository = graphOf(
+      createDatabase(sqliteD1(...APP_MIGRATIONS).d1),
+    ).domains.repository;
+    await repository.addDomain(1, 'a.test', 'acme/site');
+    await repository.markChecked(1, 'a.test', {
+      counts: { errors: 0, warnings: 1, hints: 0 },
+      at: 't',
+    });
+    await repository.markChecking(1, 'a.test', new Date(NOW).toISOString());
+    await repository.markCheckFailed(1, 'a.test');
+    expect(await stateOfSite(repository)).toEqual({
+      state: 'warning',
+      errors: 0,
+      warnings: 1,
+    });
   });
 });
