@@ -5,13 +5,14 @@ import type { ReactElement, ReactNode } from 'react';
  * The colours of each kind of message. `neutral` is a quiet note; `plain` is
  * the same tint with ordinary ink, for a message that must be read rather than
  * glanced at; `highlight` calls attention without alarm; `error` is for what
- * went wrong.
+ * went wrong; `success` is for what went right, such as a saved change.
  */
 const TONES = {
   neutral: 'bg-sand text-muted',
   plain: 'bg-sand text-ink',
   highlight: 'bg-marigold/25 text-ink',
   error: 'bg-error-tint text-error-ink',
+  success: 'bg-success/10 text-ink',
 } as const;
 
 /** The box a message sits in: a compact one under a form, or a wide strip. */

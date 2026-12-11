@@ -44,4 +44,10 @@ describe('Callout', () => {
       cssClassesOf(html(<Callout tone="highlight">x</Callout>), 'div'),
     ).toContain('bg-marigold/25');
   });
+
+  it('marks a success as a quiet tint of the success colour, not announced', () => {
+    const out = html(<Callout tone="success">saved</Callout>);
+    expect(cssClassesOf(out, 'div')).toContain('bg-success/10');
+    expect(out).not.toContain('role=');
+  });
 });
