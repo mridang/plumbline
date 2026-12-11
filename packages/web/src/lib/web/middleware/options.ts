@@ -1,7 +1,6 @@
 import type { ContentSecurityPolicy } from '../policy/csp';
 import type { SecurityHeaders } from '../headers/headers';
-import type { NonceSource } from '../nonce';
-import type { NonceRefresher } from '../nonce';
+import type { NonceRefresher, NonceSource } from '../nonce';
 
 /**
  * What one request is protected with.
