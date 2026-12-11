@@ -18,7 +18,7 @@ import {
   PopoverLabel,
   PopoverSeparator,
 } from '@/lib/ui';
-import { NotificationSettings } from '@/domain/push/views';
+import { NotificationSettings } from '@/domain/views/push';
 import { accountLinks, NOTHING_CONNECTED } from './account-links';
 import { signOut } from './sign-out';
 import type { AccountLink, AccountState } from './account-links';

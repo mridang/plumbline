@@ -3,7 +3,7 @@ import { describe, expect, it } from '@jest/globals';
 import { DeploymentDetector } from '@/domain/github';
 import { SiteAddressParser } from '@/domain/suite/config/addresses';
 import { CONFIG_FILES, SuiteConfig } from '@/domain/suite/config/parser';
-import { findCheck } from '@/domain/checks';
+import { findCheck } from '@/domain/modules/checks';
 import { RULE_SETS } from '@/domain/suite/config/rules';
 import { HTTP_SCHEME } from '../../../helpers/data.js';
 import { testServices } from '../../../helpers/graph';

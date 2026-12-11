@@ -26,7 +26,7 @@ import type { RateLimitDeps } from './request-limits';
 import type { Token } from '@/lib/mcp';
 import type { AuthService, User } from '@/domain/auth';
 import type { Database } from '@/domain/db';
-import type { DomainsService } from '@/domain/domains';
+import type { DomainsService } from '@/domain/modules/domains';
 import type { ReportsService } from '@/domain/reports';
 import type { Services } from '@/domain/services';
 

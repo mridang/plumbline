@@ -11,7 +11,7 @@
 
 import { z } from 'zod';
 
-import type { DomainsService } from '@/domain/domains';
+import type { DomainsService } from '@/domain/modules/domains';
 import type { DeploymentStatus } from '@/domain/suite';
 
 /** The Wrangler configuration file names. */

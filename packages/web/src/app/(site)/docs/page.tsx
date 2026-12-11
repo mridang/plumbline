@@ -11,7 +11,7 @@ import {
   Section,
 } from '@/lib/ui';
 import { MCP_ADDRESS, WAYS_IN } from '@/domain/site/views';
-import { RULE_SET_DEFS } from '@/domain/checks';
+import { RULE_SET_DEFS } from '@/domain/modules/checks';
 import { SITE_URL, SOURCE_URL } from '@/domain/site';
 import type { ReactElement } from 'react';
 import type { Metadata } from 'next';

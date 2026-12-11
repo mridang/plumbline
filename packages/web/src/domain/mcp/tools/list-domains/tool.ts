@@ -6,7 +6,7 @@
  */
 
 import { McpTool, READS } from '@/lib/mcp';
-import { CHECKS, enabledChecks } from '@/domain/checks';
+import { CHECKS, enabledChecks } from '@/domain/modules/checks';
 
 import { DOMAIN_LIST_OUTPUT_SCHEMA, viewMeta, NoArguments } from '../schemas';
 import { DOMAIN_LIST_RESOURCE_URI } from '../../ui-resources';

@@ -10,7 +10,7 @@
  * names in every app, and holds values only: no components, no side effects.
  */
 
-import { SECTIONS, TAGS } from '@/domain/checks';
+import { SECTIONS, TAGS } from '@/domain/modules/checks';
 
 import {
   PRIVACY_LAST_UPDATED,

@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 import { services } from '@/domain/services';
 
 import { Card, Container, PageHeader } from '@/lib/ui';
-import { findCheck } from '@/domain/checks';
+import { findCheck } from '@/domain/modules/checks';
 
 import type { ReactElement } from 'react';
 import type { Metadata } from 'next';

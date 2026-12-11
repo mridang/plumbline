@@ -6,7 +6,7 @@ import {
   HowItWorks,
   WaysIn,
 } from '@/domain/site/views';
-import { CHECKS, SECTIONS, checksPerSection } from '@/domain/checks';
+import { CHECKS, SECTIONS, checksPerSection } from '@/domain/modules/checks';
 import type { ReactElement } from 'react';
 
 /**

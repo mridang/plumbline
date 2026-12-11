@@ -8,7 +8,7 @@
  * never taken for the site.
  */
 
-import type { DomainsService } from '@/domain/domains';
+import type { DomainsService } from '@/domain/modules/domains';
 import type { GithubService } from '@/domain/github';
 
 /** The host of an address that can be a site, or why it cannot. */

@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { MAX_FINDINGS } from '@/domain/reports/service';
-import { findCheck } from '@/domain/checks';
+import { findCheck } from '@/domain/modules/checks';
 import { testServices } from '../../helpers/graph';
 import type { Report } from '@/domain/reports';
 

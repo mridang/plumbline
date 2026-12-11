@@ -1,9 +1,9 @@
 import { notFound } from 'next/navigation';
 
 import { pageMetadata } from '@/app/_metadata';
-import { AreaView, ChecksShell } from '@/domain/checks/views';
-import { SECTIONS, areaPath, parseView } from '@/domain/checks';
-import type { SearchParams } from '@/domain/checks';
+import { AreaView, ChecksShell } from '@/domain/views/checks';
+import { SECTIONS, areaPath, parseView } from '@/domain/modules/checks';
+import type { SearchParams } from '@/domain/modules/checks';
 import type { ReactElement } from 'react';
 import type { Metadata } from 'next';
 

@@ -38,7 +38,7 @@ import type { ScanQueue } from './scanning/queue';
 import type { ScanJob } from './scanning/scanner';
 import type { SuiteRun } from './runs/run-builder';
 import type { Live } from '@/domain/live';
-import type { DomainsService } from '@/domain/domains';
+import type { DomainsService } from '@/domain/modules/domains';
 import type { GithubService } from '@/domain/github';
 import type { ReportsService } from '@/domain/reports';
 import type { Database } from '@/domain/db';

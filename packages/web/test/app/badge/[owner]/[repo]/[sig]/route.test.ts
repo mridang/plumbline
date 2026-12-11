@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 import { createDatabase } from '@/domain/db';
 
 import { GET } from '@/app/badge/[owner]/[repo]/[sig]/route';
-import { BadgeSigner } from '@/domain/badge';
+import { BadgeSigner } from '@/domain/modules/badges';
 
 import { APP_MIGRATIONS } from '../../../../../helpers/db/migrations';
 import {

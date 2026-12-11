@@ -10,7 +10,7 @@ import { Model } from '@/lib/core';
 
 import { appOrigins } from '@/lib/cloudflare';
 import { Api } from '@/lib/api';
-import { CHECKS, GROUPS, isGroup, checksInGroup } from '@/domain/checks';
+import { CHECKS, GROUPS, isGroup, checksInGroup } from '@/domain/modules/checks';
 
 /** The catalogue changes only with a deploy, so a shared cache may keep it a while. */
 const CACHEABLE = { 'Cache-Control': 'public, max-age=300' } as const;

@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 import Ajv2020 from 'ajv/dist/2020.js';
 import { parse } from 'yaml';
 
-import { CHECKS, RULE_SET_DEFS } from '@/domain/checks';
+import { CHECKS, RULE_SET_DEFS } from '@/domain/modules/checks';
 import {
   CONFIG_FILES,
   ENVIRONMENTS,

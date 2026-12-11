@@ -4,7 +4,7 @@ import TagsPage from '@/app/(site)/checks/tags/page';
 import TagPage, {
   generateStaticParams,
 } from '@/app/(site)/checks/tags/[tag]/page';
-import { CONTROL_INFO } from '@/domain/checks';
+import { CONTROL_INFO } from '@/domain/modules/checks';
 import { htmlAt } from '../../../../helpers/render';
 
 describe('the tags page', () => {

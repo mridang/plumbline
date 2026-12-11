@@ -11,7 +11,7 @@ import { sink } from '@/utils/log';
 import type { SuiteService } from '@/domain/suite';
 
 import type { AnalysedRepo, GithubRepository } from '../repositories/links';
-import type { DomainRepository } from '@/domain/domains';
+import type { DomainRepository } from '@/domain/modules/domains';
 import type { DeploymentDetector } from './detector';
 import type { GithubApiClient } from '../api-client';
 import type { GitHubClient, Repo } from '@/lib/github';

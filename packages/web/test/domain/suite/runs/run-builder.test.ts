@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { CHECKS } from '@/domain/checks';
+import { CHECKS } from '@/domain/modules/checks';
 import { CheckResults } from '@/domain/suite/findings/check-results';
 import { SuiteRunBuilder } from '@/domain/suite/runs/run-builder';
 import { testServices } from '../../../helpers/graph';

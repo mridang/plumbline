@@ -1,12 +1,12 @@
 import { describe, expect, it } from '@jest/globals';
-import { MAX_DOMAINS } from '@/domain/domains';
+import { MAX_DOMAINS } from '@/domain/modules/domains';
 
 import { SiteReconciler } from '@/domain/github/sync/reconciler';
 
 import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
 import { sqliteDatabase } from '../../../helpers/db/sqlite-db';
 import { graphOf } from '../../../helpers/graph';
-import type { SiteSource } from '@/domain/domains';
+import type { SiteSource } from '@/domain/modules/domains';
 
 /** Compares strings in the default locale order, built once. */
 const collator = new Intl.Collator();

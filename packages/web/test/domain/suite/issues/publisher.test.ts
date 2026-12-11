@@ -3,7 +3,7 @@ import { services } from '@/domain/services';
 import { CLAIM_MS } from '@/domain/suite';
 import { createDatabase } from '@/domain/db';
 
-import { CHECKS } from '@/domain/checks';
+import { CHECKS } from '@/domain/modules/checks';
 import {
   CHECK_NAME,
   ISSUE_LABEL,

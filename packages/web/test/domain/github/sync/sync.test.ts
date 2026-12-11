@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { MAX_DOMAINS } from '@/domain/domains';
+import { MAX_DOMAINS } from '@/domain/modules/domains';
 
 import { GitHubClient } from '@/lib/github';
 import { Services, services } from '@/domain/services';

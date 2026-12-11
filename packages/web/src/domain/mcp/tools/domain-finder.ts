@@ -16,7 +16,7 @@ import type {
   Domain,
   DomainRepository,
   DomainsService,
-} from '@/domain/domains';
+} from '@/domain/modules/domains';
 import type { User } from '@/domain/auth';
 import type { ReportRepository, ReportsService } from '@/domain/reports';
 

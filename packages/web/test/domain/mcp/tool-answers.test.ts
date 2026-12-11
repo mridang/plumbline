@@ -1,11 +1,11 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { findCheck } from '@/domain/checks';
+import { findCheck } from '@/domain/modules/checks';
 import { toolResults } from '@/lib/mcp';
 
 import { DOMAINS_LINK, ToolAnswers } from '@/domain/mcp/tool-answers';
 import { testServices } from '../../helpers/graph';
-import type { Domain } from '@/domain/domains';
+import type { Domain } from '@/domain/modules/domains';
 import type { Report, ReportSummary } from '@/domain/reports';
 
 const answers = new ToolAnswers(testServices().reports);

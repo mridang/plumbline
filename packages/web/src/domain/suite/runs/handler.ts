@@ -19,7 +19,7 @@ import type {
   DisabledRepository,
   GithubService,
 } from '@/domain/github';
-import type { DomainRepository, DomainsService } from '@/domain/domains';
+import type { DomainRepository, DomainsService } from '@/domain/modules/domains';
 import type { PreviewReportRepository } from '../repositories/preview-reports';
 import type { SuiteRepository } from '../repositories/state';
 import type { Deployment, DeploymentRunner, Deps } from './runner';

@@ -9,7 +9,7 @@ import {
 } from '@/lib/ui';
 import { RunPicker } from '@/domain/reports/views';
 import { issuesByCheck, ScanResults } from '@/domain/scans/views';
-import { CHECKS, enabledChecks, savedScan } from '@/domain/checks';
+import { CHECKS, enabledChecks, savedScan } from '@/domain/modules/checks';
 import { intl } from '@/utils/intl';
 import { CheckForm } from './check-form';
 import { SiteRunner } from './site-runner';
@@ -17,7 +17,7 @@ import { RulesNote } from './rules-note';
 import { StatusBadge } from './site-state';
 import { commitUrl } from './site-rows';
 import type { CheckSection } from './check-form';
-import type { Domain } from '@/domain/domains';
+import type { Domain } from '@/domain/modules/domains';
 import type { IssueRef } from '@/domain/suite';
 import type { SiteStatus } from '@/domain/live';
 import type { Report, RunSummary, ReportsService } from '@/domain/reports';

@@ -12,7 +12,7 @@
  */
 
 import { sink } from '@/utils/log';
-import { isCheckId } from '@/domain/checks';
+import { isCheckId } from '@/domain/modules/checks';
 import { GitHubError } from '@/lib/github';
 import { CLAIM_MS } from '../repositories/state';
 import type { StoredIssue, SuiteRepository } from '../repositories/state';

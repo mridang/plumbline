@@ -25,7 +25,7 @@ import type { GithubSuite } from './delivery';
 import type { GitHubIdentity } from './api-client';
 import type { Database } from '@/domain/db';
 import type { SuiteRepository } from '@/domain/suite';
-import type { DomainsService } from '@/domain/domains';
+import type { DomainsService } from '@/domain/modules/domains';
 import type { Origin } from '@/lib/core';
 import type { GitHubConfig } from './config';
 

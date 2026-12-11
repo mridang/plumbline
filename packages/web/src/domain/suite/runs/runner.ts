@@ -25,7 +25,7 @@ import type { FindingDiffer, Changes } from '../findings/differ';
 import type { StoredFinding } from '../findings/diff';
 import type { RunReportWriter } from './report-writer';
 import type { SiteAddressParser } from '../config/addresses';
-import type { DomainRepository } from '@/domain/domains';
+import type { DomainRepository } from '@/domain/modules/domains';
 import type { SuiteRepository, SuiteRunKind } from '../repositories/state';
 import type { Live } from '@/domain/live';
 

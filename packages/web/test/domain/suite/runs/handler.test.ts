@@ -24,7 +24,7 @@ import { SuiteRunBuilder } from '@/domain/suite/runs/run-builder';
 import { Services, services } from '@/domain/services';
 import { createDatabase } from '@/domain/db';
 
-import { CHECKS } from '@/domain/checks';
+import { CHECKS } from '@/domain/modules/checks';
 
 import { DeploymentHandler } from '@/domain/suite/runs/handler';
 

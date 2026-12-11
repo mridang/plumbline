@@ -6,7 +6,7 @@
  */
 
 import { Api } from '@/lib/api';
-import { findCheck } from '@/domain/checks';
+import { findCheck } from '@/domain/modules/checks';
 import { services } from '@/domain/services';
 
 export const dynamic = 'force-dynamic';

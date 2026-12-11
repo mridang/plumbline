@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { findCheck } from '@/domain/checks';
+import { findCheck } from '@/domain/modules/checks';
 import {
   MAX_LISTED,
   MAX_PROBLEMS,

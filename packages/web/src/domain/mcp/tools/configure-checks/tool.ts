@@ -12,7 +12,7 @@ import {
   CHECKS,
   enabledChecks,
   expandSelection,
-} from '@/domain/checks';
+} from '@/domain/modules/checks';
 
 import { DomainTool } from '../domain-tool';
 import { CHECK_NAMES, DOMAIN } from '../schemas';
@@ -22,7 +22,7 @@ import type {
   ToolArgs,
   ToolResult,
 } from '@/lib/mcp';
-import type { Domain } from '@/domain/domains';
+import type { Domain } from '@/domain/modules/domains';
 import type { ToolContent, ToolContext } from '../../tool-context';
 
 export class ConfigureChecksTool extends DomainTool<'configure_checks'> {

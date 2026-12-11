@@ -16,7 +16,7 @@ import type {
   ToolArgs,
   ToolResult,
 } from '@/lib/mcp';
-import type { Domain } from '@/domain/domains';
+import type { Domain } from '@/domain/modules/domains';
 import type { ToolContent, ToolContext } from '../../tool-context';
 
 export class RemoveDomainTool extends DomainTool<'remove_domain'> {

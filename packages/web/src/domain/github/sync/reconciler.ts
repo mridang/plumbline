@@ -19,8 +19,8 @@
  * exists. This is the only place that adds or drops a repository's sites.
  */
 
-import { MAX_DOMAINS } from '@/domain/domains';
-import type { Domain, DomainRepository } from '@/domain/domains';
+import { MAX_DOMAINS } from '@/domain/modules/domains';
+import type { Domain, DomainRepository } from '@/domain/modules/domains';
 
 /** What is known about a repository's sites right now. */
 export interface KnownSites {

@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { isCheckId } from '@/domain/checks';
+import { isCheckId } from '@/domain/modules/checks';
 import {
   DEFAULT_RULE_SET,
   RULE_SETS,

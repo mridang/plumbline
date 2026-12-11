@@ -7,11 +7,11 @@
  */
 
 import { toolResults } from '@/lib/mcp';
-import { findCheck } from '@/domain/checks';
+import { findCheck } from '@/domain/modules/checks';
 import { SITE_URL } from '@/domain/site';
 import type { ToolResult } from '@/lib/mcp';
 import type { ReportsService, Report, ReportSummary } from '@/domain/reports';
-import type { Domain } from '@/domain/domains';
+import type { Domain } from '@/domain/modules/domains';
 import type {
   DomainListData,
   ReportData,

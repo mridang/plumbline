@@ -23,7 +23,7 @@ export {
   users,
   verification,
 } from '../auth/schema';
-export { domains } from '../domains/schema';
+export { domains } from '../modules/domains/schema';
 export {
   configDisabledRepos,
   deployUrlGaps,
@@ -33,7 +33,7 @@ export {
   githubRepos,
 } from '../github/schema';
 export { liveEvents, userRepositories } from '../live/schema';
-export { pushSubscriptions } from '../push/schema';
+export { pushSubscriptions } from '../modules/push/schema';
 export { reports } from '../reports/schema';
 export {
   pendingScans,

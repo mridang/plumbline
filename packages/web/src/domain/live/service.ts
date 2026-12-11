@@ -15,7 +15,7 @@ import { AccessRepository } from './repositories/access';
 import { LiveRepository } from './repositories/events';
 import type { Counts } from './repositories/events';
 import type { Database } from '@/domain/db';
-import type { PushSubscriptionRepository } from '@/domain/push';
+import type { PushSubscriptionRepository } from '@/domain/modules/push';
 import type { WebPush } from '@/lib/push';
 
 /** A site as the dashboard names it. */

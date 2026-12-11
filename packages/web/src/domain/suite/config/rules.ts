@@ -19,7 +19,7 @@
  * configuration file turns it on.
  */
 
-import { findCheck, RULE_SET_DEFS } from '@/domain/checks';
+import { findCheck, RULE_SET_DEFS } from '@/domain/modules/checks';
 import type { CheckResult, Finding } from '../findings/check-results';
 
 /** How a rule reports. */

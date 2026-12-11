@@ -10,11 +10,11 @@
 import { z } from 'zod';
 
 import { ApiError } from '@/lib/api';
-import { findCheck, isCheckId } from '@/domain/checks';
+import { findCheck, isCheckId } from '@/domain/modules/checks';
 import { secondsUntilNextRun, waitMessage } from '@/domain/scans';
 import { suiteRunNumber, RunRepository } from './repositories/runs';
 import { ReportRepository } from './repositories/records';
-import type { Domain, DomainsService, Parsed } from '@/domain/domains';
+import type { Domain, DomainsService, Parsed } from '@/domain/modules/domains';
 import type {
   Report,
   ReportCounts,

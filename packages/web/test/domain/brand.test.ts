@@ -11,7 +11,7 @@ import {
   SITEMAP_PAGES,
   THEME_COLOR,
 } from '@/domain/brand';
-import { SECTIONS, TAGS } from '@/domain/checks';
+import { SECTIONS, TAGS } from '@/domain/modules/checks';
 
 describe('the brand', () => {
   it('is named and placed as the site says', () => {

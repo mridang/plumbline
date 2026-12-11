@@ -18,7 +18,7 @@
 
 import { z } from 'zod';
 
-import { CHECKS, RULE_SET_DEFS } from '@/domain/checks';
+import { CHECKS, RULE_SET_DEFS } from '@/domain/modules/checks';
 import { SITE_URL } from '@/domain/site';
 import {
   CONFIG_FILES,

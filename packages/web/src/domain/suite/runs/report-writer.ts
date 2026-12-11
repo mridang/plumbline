@@ -7,7 +7,7 @@
  * wherever they are shown and easy to read in a test.
  */
 
-import { findCheck } from '@/domain/checks';
+import { findCheck } from '@/domain/modules/checks';
 import type { Comparison, PreviewBaseline } from '../findings/baseline';
 import type { IssueLevel } from '../config/parser';
 import type { StoredFinding } from '../findings/diff';

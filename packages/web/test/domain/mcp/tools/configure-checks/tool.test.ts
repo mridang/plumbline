@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 import { Services } from '@/domain/services';
 
-import { CHECKS, checksInGroup } from '@/domain/checks';
+import { CHECKS, checksInGroup } from '@/domain/modules/checks';
 
 import { callTool } from '@/domain/mcp/tool-calls';
 

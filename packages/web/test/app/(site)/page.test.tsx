@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import Home from '@/app/(site)/page';
 import { SKILL_INSTALL } from '@/domain/site/views';
-import { CHECKS, SECTIONS } from '@/domain/checks';
+import { CHECKS, SECTIONS } from '@/domain/modules/checks';
 import { html } from '../../helpers/render';
 
 describe('Home', () => {

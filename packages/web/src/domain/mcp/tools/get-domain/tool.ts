@@ -7,7 +7,7 @@
 
 import { z } from 'zod';
 import { READS, toolResults } from '@/lib/mcp';
-import { CHECKS, enabledChecks } from '@/domain/checks';
+import { CHECKS, enabledChecks } from '@/domain/modules/checks';
 
 import { DomainTool } from '../domain-tool';
 import { DOMAIN } from '../schemas';
@@ -18,7 +18,7 @@ import type {
   ToolResult,
 } from '@/lib/mcp';
 import type { ToolContent, ToolContext } from '../../tool-context';
-import type { Domain } from '@/domain/domains';
+import type { Domain } from '@/domain/modules/domains';
 
 export class GetDomainTool extends DomainTool<'get_domain'> {
   readonly name = 'get_domain';
