@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { ProblemError } from '@/components/api/problem-message';
+import { ProblemError } from '@/domain/http';
 import { readScan } from '@/domain/scans/stream';
 import type { ScanLine } from '@/domain/scans/stream';
 

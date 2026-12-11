@@ -1,6 +1,5 @@
 import { pageMetadata } from '@/app/_metadata';
-import { WebhintView } from '@/components/checks/reference-views';
-import { ChecksShell } from '@/components/checks/shell';
+import { ChecksShell, WebhintView } from '@/domain/checks/views';
 import type { ReactElement } from 'react';
 import type { Metadata } from 'next';
 

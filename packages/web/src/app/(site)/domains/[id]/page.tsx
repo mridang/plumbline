@@ -1,11 +1,9 @@
 import { notFound, redirect } from 'next/navigation';
 import { services } from '@/domain/services';
 
-import { siteHref } from '@/components/repos/site-href';
-import { RUNS_SHOWN } from '@/components/runs/run-history';
-import { SiteView } from '@/components/repos/site-view';
-import { Container } from '@/components/ui/layout';
-import { PageHeading } from '@/components/ui-app/page-heading';
+import { siteHref, SiteView } from '@/domain/github/views';
+import { RUNS_SHOWN } from '@/domain/reports/views';
+import { Container, PageHeading } from '@/lib/ui';
 import { getDatabase } from '@/domain/db';
 import { runAsReport } from '@/domain/reports';
 

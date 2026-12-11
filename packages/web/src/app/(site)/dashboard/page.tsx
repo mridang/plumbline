@@ -1,10 +1,8 @@
 import { redirect } from 'next/navigation';
 import { services } from '@/domain/services';
 
-import { filterOf } from '@/components/repos/site-filter';
-import { viewOf } from '@/components/repos/site-rows';
-import { Container } from '@/components/ui/layout';
-import { PageHeading } from '@/components/ui-app/page-heading';
+import { filterOf, viewOf } from '@/domain/github/views';
+import { Container, PageHeading } from '@/lib/ui';
 import { getDatabase } from '@/domain/db';
 
 import { systemClock } from '@/utils/clock';

@@ -7,7 +7,7 @@
  * here knows how.
  */
 
-import { ensureOk, ProblemError } from '@/components/api/problem-message';
+import { ensureOk, ProblemError } from '@/domain/http';
 
 import { readScan } from './stream';
 import type { HintInfo, HintOutcome } from './outcome';

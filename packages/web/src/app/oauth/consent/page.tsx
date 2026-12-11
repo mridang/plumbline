@@ -11,8 +11,8 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { services } from '@/domain/services';
 
-import { CenteredCard } from '@/components/site/centered-card';
-import { Eyebrow, Heading } from '@/components/ui/layout';
+import { CenteredCard } from '@/domain/site/views';
+import { Eyebrow, Heading } from '@/lib/ui';
 import { getCurrentUser } from '@/domain/session';
 import { ConsentCard } from '@/app/oauth/consent/consent-card';
 import type { Metadata } from 'next';

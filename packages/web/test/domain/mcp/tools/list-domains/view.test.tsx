@@ -6,7 +6,7 @@ import {
   latestLine,
   openReport,
 } from '@/domain/mcp/tools/list-domains/view';
-import { html } from '../../../../components/render';
+import { html } from '../../../../helpers/render';
 import { stub } from '../../../../helpers/double';
 import type {
   DomainListData,

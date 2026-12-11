@@ -1,9 +1,11 @@
 import { structuredData } from '@/domain/seo';
-import { Coverage } from '@/components/landing/coverage';
-import { FinalCta } from '@/components/landing/final-cta';
-import { Hero } from '@/components/landing/hero';
-import { HowItWorks } from '@/components/landing/how-it-works';
-import { WaysIn } from '@/components/landing/ways-in';
+import {
+  Coverage,
+  FinalCta,
+  Hero,
+  HowItWorks,
+  WaysIn,
+} from '@/domain/site/views';
 import { CHECKS, SECTIONS, checksPerSection } from '@/domain/checks';
 import type { ReactElement } from 'react';
 

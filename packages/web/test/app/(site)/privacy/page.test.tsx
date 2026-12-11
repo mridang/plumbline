@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import PrivacyPage, { metadata } from '@/app/(site)/privacy/page';
-import { html } from '../../../components/render';
+import { html } from '../../../helpers/render';
 
 /** Matches the privacy policy heading. */
 const PRIVACY_POLICY_HEADING = /<h1[^>]*>Privacy Policy<\/h1>/u;

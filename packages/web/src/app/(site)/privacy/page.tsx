@@ -1,5 +1,5 @@
 import { pageMetadata } from '@/app/_metadata';
-import { Container } from '@/components/ui/layout';
+import { Container } from '@/lib/ui';
 import { CONTACT_EMAIL, PRIVACY_LAST_UPDATED } from '@/domain/site';
 
 import {

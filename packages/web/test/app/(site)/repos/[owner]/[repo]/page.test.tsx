@@ -9,7 +9,7 @@ import {
   installCloudflareContext,
   sqliteD1,
 } from '../../../../../helpers/db/sqlite-d1';
-import { htmlAt } from '../../../../../components/render';
+import { htmlAt } from '../../../../../helpers/render';
 import { graphOf } from '../../../../../helpers/graph';
 import type { Database } from '@/domain/db';
 import type { ReactElement } from 'react';

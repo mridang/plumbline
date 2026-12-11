@@ -1,7 +1,11 @@
-import { GithubIcon, GoogleIcon } from '@/components/icons';
-import { CenteredCard } from '@/components/site/centered-card';
-import { buttonClass } from '@/components/ui/button';
-import { Eyebrow, Heading } from '@/components/ui/layout';
+import {
+  buttonClass,
+  Eyebrow,
+  GithubIcon,
+  GoogleIcon,
+  Heading,
+} from '@/lib/ui';
+import { CenteredCard } from '@/domain/site/views';
 import { services } from '@/domain/services';
 import type { ReactElement } from 'react';
 import type { Metadata } from 'next';

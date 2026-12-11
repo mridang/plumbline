@@ -4,7 +4,7 @@ import {
   ConnectedAppItem,
   ConnectedApps,
 } from '@/app/(site)/(pages)/connect/_components/connected-apps';
-import { html } from '../../../../../components/render';
+import { html } from '../../../../../helpers/render';
 import type { ConnectedApp } from '@/domain/account';
 
 /** Matches a bare disabled attribute on an element. */

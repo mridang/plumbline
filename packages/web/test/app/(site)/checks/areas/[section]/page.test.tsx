@@ -5,7 +5,7 @@ import AreaPage, {
   generateStaticParams,
 } from '@/app/(site)/checks/areas/[section]/page';
 import { CHECKS, SECTIONS } from '@/domain/checks';
-import { htmlAt } from '../../../../../components/render';
+import { htmlAt } from '../../../../../helpers/render';
 
 const pageHtml = async (
   section: string,

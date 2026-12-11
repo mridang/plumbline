@@ -1,14 +1,16 @@
 import Link from 'next/link';
 
 import { pageMetadata } from '@/app/_metadata';
-import { Badge } from '@/components/ui-app/badge';
-import { CodeBlock } from '@/components/ui-app/code-block';
-import { KeyValue } from '@/components/ui-app/key-value';
-import { LinkButton } from '@/components/ui-app/link-button';
-import { Section } from '@/components/ui-app/section';
-import { Container } from '@/components/ui/layout';
-import { PageHeader } from '@/components/ui/page-header';
-import { MCP_ADDRESS, WAYS_IN } from '@/components/landing/ways-in';
+import {
+  Badge,
+  CodeBlock,
+  Container,
+  KeyValue,
+  LinkButton,
+  PageHeader,
+  Section,
+} from '@/lib/ui';
+import { MCP_ADDRESS, WAYS_IN } from '@/domain/site/views';
 import { RULE_SET_DEFS } from '@/domain/checks';
 import { SITE_URL, SOURCE_URL } from '@/domain/site';
 import type { ReactElement } from 'react';

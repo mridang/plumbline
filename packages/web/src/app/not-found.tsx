@@ -1,5 +1,5 @@
-import { BarePage, MessagePage } from '@/components/site/bare-page';
-import { ButtonLink } from '@/components/ui/button';
+import { BarePage, MessagePage } from '@/domain/site/views';
+import { ButtonLink } from '@/lib/ui';
 
 import { NOT_FOUND_LINK, NOT_FOUND_NOTE } from '@/domain/brand';
 import type { ReactElement } from 'react';

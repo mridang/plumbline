@@ -1,17 +1,17 @@
 import { notFound, redirect } from 'next/navigation';
 import { services } from '@/domain/services';
 
-import { RepoHeader } from '@/components/repos/repo-header';
-import { repoPath } from '@/components/repos/repo-path';
-import { siteHref } from '@/components/repos/site-href';
-import { SiteView } from '@/components/repos/site-view';
-import { STATES, StatusBadge, worstState } from '@/components/repos/site-state';
-import { RUNS_SHOWN } from '@/components/runs/run-history';
-import { Callout } from '@/components/ui/callout';
-import { Container } from '@/components/ui/layout';
-import { Section } from '@/components/ui-app/section';
-import { TabList, TabPanel } from '@/components/ui-app/tabs';
-import { Dot } from '@/components/ui-app/status-dot';
+import {
+  RepoHeader,
+  repoPath,
+  siteHref,
+  SiteView,
+  STATES,
+  StatusBadge,
+  worstState,
+} from '@/domain/github/views';
+import { RUNS_SHOWN } from '@/domain/reports/views';
+import { Callout, Container, Dot, Section, TabList, TabPanel } from '@/lib/ui';
 
 import { getDatabase } from '@/domain/db';
 import { runAsReport } from '@/domain/reports';

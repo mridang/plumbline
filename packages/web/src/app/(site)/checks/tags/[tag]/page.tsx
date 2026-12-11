@@ -1,8 +1,7 @@
 import { notFound } from 'next/navigation';
 
 import { pageMetadata } from '@/app/_metadata';
-import { usedTags, TagView } from '@/components/checks/reference-views';
-import { ChecksShell } from '@/components/checks/shell';
+import { ChecksShell, TagView, usedTags } from '@/domain/checks/views';
 import { parseView, tagPath } from '@/domain/checks';
 import type { SearchParams } from '@/domain/checks';
 import type { ReactElement } from 'react';

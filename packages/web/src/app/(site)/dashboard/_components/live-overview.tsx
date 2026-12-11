@@ -6,34 +6,33 @@ import { useEffect, useState } from 'react';
 import {
   applyFilter,
   countsOf,
-  summaryOf,
-} from '@/components/repos/site-filter';
-import {
-  DEFAULT_SORT,
   dashboardHref,
+  DEFAULT_SORT,
   filterRows,
   groupRows,
   nextSort,
   rowsOf,
+  SiteCards,
+  SitesTable,
   sortRows,
-} from '@/components/repos/site-rows';
-import { SiteCards } from '@/components/repos/site-cards';
-import { SitesTable } from '@/components/repos/sites-table';
-import { StatusFilterBar } from '@/components/repos/status-filter-bar';
-import { ConnectionIndicator } from '@/components/ui-app/connection-indicator';
-import { EmptyState } from '@/components/ui-app/empty-state';
-import { LinkButton } from '@/components/ui-app/link-button';
-import { SearchField } from '@/components/ui-app/search-field';
-import { SegmentedLinks } from '@/components/ui-app/segmented-control';
+  StatusFilterBar,
+  summaryOf,
+} from '@/domain/github/views';
+import {
+  ConnectionIndicator,
+  EmptyState,
+  LinkButton,
+  SearchField,
+  SegmentedLinks,
+} from '@/lib/ui';
 import {
   browserEnvironment,
   keepStreamWhileVisible,
   applyEvent,
   parseEvent,
 } from '@/domain/live';
-import type { Connection } from '@/components/ui-app/connection-indicator';
-import type { Sort, View } from '@/components/repos/site-rows';
-import type { Filter } from '@/components/repos/site-filter';
+import type { Filter, Sort, View } from '@/domain/github/views';
+import type { Connection } from '@/lib/ui';
 import type { ReactElement } from 'react';
 import type { RepoStatus } from '@/domain/live';
 

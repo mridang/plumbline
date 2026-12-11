@@ -3,11 +3,14 @@ import { services } from '@/domain/services';
 import { appOrigins } from '@/lib/cloudflare';
 
 import { getCurrentUser, getRequestHeaders } from '@/domain/session';
-import { Card } from '@/components/ui/card';
-import { CopyField } from '@/components/ui/copy-field';
-import { Container, Heading } from '@/components/ui/layout';
-import { NumberBadge } from '@/components/ui/number-badge';
-import { PageHeader } from '@/components/ui/page-header';
+import {
+  Card,
+  Container,
+  CopyField,
+  Heading,
+  NumberBadge,
+  PageHeader,
+} from '@/lib/ui';
 
 import { ConnectedApps } from '@/app/(site)/(pages)/connect/_components/connected-apps';
 import type { ReactElement } from 'react';
