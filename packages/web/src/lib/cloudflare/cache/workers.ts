@@ -24,24 +24,24 @@ export class WorkersCacheProvider implements CacheProvider<Cache> {
       typeof store === 'object' && store !== null && 'default' in store
         ? store.default
         : undefined;
-    return this.isCache(cache) ? cache : undefined;
+    return isCache(cache) ? cache : undefined;
   }
+}
 
-  /**
-   * Whether a value can be used as the edge cache: it answers `match` and `put`.
-   *
-   * @param value - what `caches.default` holds
-   * @returns `true` when the value answers `match` and `put`
-   */
-  private isCache(value: unknown): value is Cache {
-    if (typeof value !== 'object' || value === null) {
-      return false;
-    }
-    return (
-      'match' in value &&
-      typeof value.match === 'function' &&
-      'put' in value &&
-      typeof value.put === 'function'
-    );
+/**
+ * Whether a value can be used as the edge cache: it answers `match` and `put`.
+ *
+ * @param value - what `caches.default` holds
+ * @returns `true` when the value answers `match` and `put`
+ */
+function isCache(value: unknown): value is Cache {
+  if (typeof value !== 'object' || value === null) {
+    return false;
   }
+  return (
+    'match' in value &&
+    typeof value.match === 'function' &&
+    'put' in value &&
+    typeof value.put === 'function'
+  );
 }

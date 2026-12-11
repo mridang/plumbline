@@ -226,7 +226,7 @@ export class EnglishTextFormatter implements TextFormatter {
   /** Writes plain decimals at each common precision, with no thousands separators. */
   private readonly decimals = Array.from(
     { length: COMMON_PRECISIONS },
-    (_, places) => this.decimalFormat(places),
+    (_, places) => decimalFormat(places),
   );
   /** Says a gap in time in words. */
   private readonly relative = new Intl.RelativeTimeFormat(LOCALE, {
@@ -361,7 +361,7 @@ export class EnglishTextFormatter implements TextFormatter {
    */
   public formatQuantityNumber(value: number, maxFractionDigits = 2): string {
     const format =
-      this.decimals[maxFractionDigits] ?? this.decimalFormat(maxFractionDigits);
+      this.decimals[maxFractionDigits] ?? decimalFormat(maxFractionDigits);
     return format.format(value);
   }
 
@@ -581,19 +581,6 @@ export class EnglishTextFormatter implements TextFormatter {
     };
     return `${segments.slice(0, fit(0, 0)).join('').trimEnd()}…`;
   }
-
-  /**
-   * A formatter that keeps at most `maxFractionDigits` decimal places.
-   *
-   * @param maxFractionDigits - the most decimal places to keep
-   * @returns a formatter for that many places
-   */
-  private decimalFormat(maxFractionDigits: number): Intl.NumberFormat {
-    return new Intl.NumberFormat(LOCALE, {
-      maximumFractionDigits: maxFractionDigits,
-      useGrouping: false,
-    });
-  }
 }
 
 /**
@@ -602,3 +589,16 @@ export class EnglishTextFormatter implements TextFormatter {
  * @public
  */
 export const intl: TextFormatter = new EnglishTextFormatter();
+
+/**
+ * A formatter that keeps at most `maxFractionDigits` decimal places.
+ *
+ * @param maxFractionDigits - the most decimal places to keep
+ * @returns a formatter for that many places
+ */
+function decimalFormat(maxFractionDigits: number): Intl.NumberFormat {
+  return new Intl.NumberFormat(LOCALE, {
+    maximumFractionDigits: maxFractionDigits,
+    useGrouping: false,
+  });
+}

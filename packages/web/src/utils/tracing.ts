@@ -174,7 +174,7 @@ export class SpanErrorContext implements ErrorContext {
    */
   public async set(attributes: ContextAttributes): Promise<void> {
     try {
-      const kept = this.accepted(attributes);
+      const kept = accepted(attributes);
       if (kept.length === 0) {
         return;
       }
@@ -215,9 +215,7 @@ export class SpanErrorContext implements ErrorContext {
    *
    * @param apply - what to do with the span
    */
-  private async withActiveSpan(
-    apply: (span: ContextSpan) => void,
-  ): Promise<void> {
+  async withActiveSpan(apply: (span: ContextSpan) => void): Promise<void> {
     const run = (tracing: ContextTracing | null): void => {
       try {
         const span = tracing?.getActiveSpan();
@@ -238,30 +236,6 @@ export class SpanErrorContext implements ErrorContext {
       .then(run)
       .catch(() => undefined);
   }
-
-  /**
-   * The attributes worth keeping: defined, and a string, a finite number or a boolean.
-   *
-   * @param attributes - the attributes to set
-   * @returns the attribute entries worth keeping
-   */
-  private accepted(attributes: ContextAttributes): [string, ContextValue][] {
-    return Object.entries(attributes).flatMap(
-      ([key, value]): [string, ContextValue][] => {
-        if (typeof value === 'string') {
-          return [[key, value.slice(0, MAX_TEXT)]];
-        }
-        if (
-          typeof value === 'boolean' ||
-          (typeof value === 'number' && Number.isFinite(value))
-        ) {
-          return [[key, value]];
-        }
-        // Anything else (an object, undefined, NaN) is not kept.
-        return [];
-      },
-    );
-  }
 }
 
 /**
@@ -270,3 +244,27 @@ export class SpanErrorContext implements ErrorContext {
  * @public
  */
 export const errorContext: ErrorContext = new SpanErrorContext();
+
+/**
+ * The attributes worth keeping: defined, and a string, a finite number or a boolean.
+ *
+ * @param attributes - the attributes to set
+ * @returns the attribute entries worth keeping
+ */
+function accepted(attributes: ContextAttributes): [string, ContextValue][] {
+  return Object.entries(attributes).flatMap(
+    ([key, value]): [string, ContextValue][] => {
+      if (typeof value === 'string') {
+        return [[key, value.slice(0, MAX_TEXT)]];
+      }
+      if (
+        typeof value === 'boolean' ||
+        (typeof value === 'number' && Number.isFinite(value))
+      ) {
+        return [[key, value]];
+      }
+      // Anything else (an object, undefined, NaN) is not kept.
+      return [];
+    },
+  );
+}

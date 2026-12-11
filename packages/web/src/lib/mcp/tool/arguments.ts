@@ -65,13 +65,13 @@ export class ArgumentChecker {
     const schema = tool.inputSchema;
     const problems = jsonSchema.validateJson(schema, args, 'The arguments');
     if (problems.length > 0) {
-      return { refusal: this.#refusal(tool.name, problems, schema) };
+      return { refusal: refusal(tool.name, problems, schema) };
     }
     const parsed = tool.input.safeParse(args);
     return parsed.success
       ? { args: parsed.data }
       : {
-          refusal: this.#refusal(
+          refusal: refusal(
             tool.name,
             parsed.error.issues.map(
               (issue) =>
@@ -81,22 +81,22 @@ export class ArgumentChecker {
           ),
         };
   }
+}
 
-  /**
-   * The refusal to answer with, naming each problem and what the tool takes.
-   *
-   * @param name - the tool called
-   * @param problems - what is wrong with the arguments
-   * @param schema - the JSON Schema
-   * @returns the error result naming the problems
-   */
-  #refusal(
-    name: string,
-    problems: readonly string[],
-    schema: JsonSchema,
-  ): ToolResult<never> {
-    return toolResults.errorResult(
-      `Invalid arguments for ${name}: ${problems.join(' ')} ${jsonSchema.describeArguments(schema)}`,
-    );
-  }
+/**
+ * The refusal to answer with, naming each problem and what the tool takes.
+ *
+ * @param name - the tool called
+ * @param problems - what is wrong with the arguments
+ * @param schema - the JSON Schema
+ * @returns the error result naming the problems
+ */
+function refusal(
+  name: string,
+  problems: readonly string[],
+  schema: JsonSchema,
+): ToolResult<never> {
+  return toolResults.errorResult(
+    `Invalid arguments for ${name}: ${problems.join(' ')} ${jsonSchema.describeArguments(schema)}`,
+  );
 }

@@ -86,7 +86,7 @@ export class AppOrigins implements Origin {
    *
    * @returns the configured origin, or `undefined`
    */
-  private configured(): string | undefined {
+  configured(): string | undefined {
     try {
       return this.ofSetting(this.setting());
     } catch {

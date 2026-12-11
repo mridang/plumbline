@@ -73,7 +73,7 @@ export class PlatformBase64 implements Base64Codec {
    * @returns the decoded bytes
    */
   public decode(text: string): Uint8Array {
-    return this.read(text, 'base64');
+    return read(text, 'base64');
   }
 
   /**
@@ -95,29 +95,7 @@ export class PlatformBase64 implements Base64Codec {
    * @returns the decoded bytes
    */
   public decodeUrl(text: string): Uint8Array {
-    return this.read(text, 'base64url');
-  }
-
-  /**
-   * Turn text into bytes, refusing what is not base64 (a `Buffer` would skip
-   * stray characters instead of failing).
-   * @param text - the text to decode
-   * @param alphabet - which alphabet the caller expects
-   * @returns the decoded bytes
-   * @throws when the text is not base64 of that alphabet
-   */
-  private read(text: string, alphabet: 'base64' | 'base64url'): Uint8Array {
-    if (typeof Uint8Array.fromBase64 === 'function') {
-      return Uint8Array.fromBase64(text, {
-        alphabet,
-        lastChunkHandling: 'loose',
-      });
-    }
-    const stripped = text.replace(TRAILING_PADDING, '');
-    if (!BASE64_TEXT.test(text) || stripped.length % 4 === 1) {
-      throw new SyntaxError('The text is not valid base64');
-    }
-    return new Uint8Array(Buffer.from(stripped, 'base64url'));
+    return read(text, 'base64url');
   }
 }
 
@@ -127,3 +105,25 @@ export class PlatformBase64 implements Base64Codec {
  * @public
  */
 export const base64: Base64Codec = new PlatformBase64();
+
+/**
+ * Turn text into bytes, refusing what is not base64 (a `Buffer` would skip
+ * stray characters instead of failing).
+ * @param text - the text to decode
+ * @param alphabet - which alphabet the caller expects
+ * @returns the decoded bytes
+ * @throws when the text is not base64 of that alphabet
+ */
+function read(text: string, alphabet: 'base64' | 'base64url'): Uint8Array {
+  if (typeof Uint8Array.fromBase64 === 'function') {
+    return Uint8Array.fromBase64(text, {
+      alphabet,
+      lastChunkHandling: 'loose',
+    });
+  }
+  const stripped = text.replace(TRAILING_PADDING, '');
+  if (!BASE64_TEXT.test(text) || stripped.length % 4 === 1) {
+    throw new SyntaxError('The text is not valid base64');
+  }
+  return new Uint8Array(Buffer.from(stripped, 'base64url'));
+}

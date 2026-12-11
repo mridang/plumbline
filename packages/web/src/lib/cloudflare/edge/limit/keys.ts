@@ -47,47 +47,47 @@ export class CounterKeys {
       const session =
         sessionCookie === undefined
           ? undefined
-          : this.cookieValue(headers, sessionCookie);
+          : cookieValue(headers, sessionCookie);
       return session
-        ? `p:${await this.digest(session)}`
+        ? `p:${await digest(session)}`
         : `a:${this.addresses.callerSubject(headers)}`;
     }
     if (counted === 'token') {
       const token = BEARER_HEADER.exec(headers.get('authorization') ?? '')?.[1];
       return token
-        ? `t:${await this.digest(token)}`
+        ? `t:${await digest(token)}`
         : `a:${this.addresses.callerSubject(headers)}`;
     }
     return `a:${this.addresses.callerSubject(headers)}`;
   }
+}
 
-  /**
-   * A request's `name` cookie, if it has one.
-   *
-   * @param headers - the request's headers
-   * @param name - the cookie name
-   * @returns the cookie's value, if present
-   */
-  private cookieValue(headers: Headers, name: string): string | undefined {
-    return headers
-      .get('cookie')
-      ?.split(';')
-      .map((part) => part.trim())
-      .find((part) => part.startsWith(`${name}=`))
-      ?.slice(name.length + 1);
-  }
+/**
+ * A request's `name` cookie, if it has one.
+ *
+ * @param headers - the request's headers
+ * @param name - the cookie name
+ * @returns the cookie's value, if present
+ */
+function cookieValue(headers: Headers, name: string): string | undefined {
+  return headers
+    .get('cookie')
+    ?.split(';')
+    .map((part) => part.trim())
+    .find((part) => part.startsWith(`${name}=`))
+    ?.slice(name.length + 1);
+}
 
-  /**
-   * The first 32 hex characters of the SHA-256 of `text`: a stable key that reveals nothing.
-   *
-   * @param text - what to hash
-   * @returns 32 hex characters
-   */
-  private async digest(text: string): Promise<string> {
-    const bytes = await crypto.subtle.digest(
-      'SHA-256',
-      new TextEncoder().encode(text),
-    );
-    return Buffer.from(bytes, 0, 16).toString('hex');
-  }
+/**
+ * The first 32 hex characters of the SHA-256 of `text`: a stable key that reveals nothing.
+ *
+ * @param text - what to hash
+ * @returns 32 hex characters
+ */
+async function digest(text: string): Promise<string> {
+  const bytes = await crypto.subtle.digest(
+    'SHA-256',
+    new TextEncoder().encode(text),
+  );
+  return Buffer.from(bytes, 0, 16).toString('hex');
 }

@@ -41,7 +41,7 @@ export class ClientAddress implements AddressResolver {
    * @returns the address for IPv4 or other text, or the `/64` prefix for IPv6
    */
   public subjectOf(address: string): string {
-    const groups = this.ipv6Groups(address);
+    const groups = ipv6Groups(address);
     return groups
       ? `${groups
           .slice(0, 4)
@@ -64,72 +64,72 @@ export class ClientAddress implements AddressResolver {
     const address = cloudflare || forwarded;
     return address ? this.subjectOf(address) : UNKNOWN_ADDRESS;
   }
+}
 
-  /**
-   * Expand an IPv6 address into its eight 16-bit groups, or undefined if it is
-   * not one. Handles `::` compression and an embedded IPv4 tail; a zone id
-   * (`%eth0`) is ignored.
-   *
-   * @param address - text that may be an IPv6 address
-   * @returns the eight groups, or `undefined` when the text is not IPv6
-   */
-  private ipv6Groups(address: string): readonly number[] | undefined {
-    const bare = address.split('%', 1)[0]?.toLowerCase() ?? '';
-    if (!bare.includes(':')) {
-      return undefined;
-    }
-    const [head = '', tail, ...extra] = bare.split('::');
-    if (extra.length > 0) {
-      return undefined;
-    }
-    const before = this.words(head);
-    const after = tail === undefined ? [] : this.words(tail);
-    if (!before || !after) {
-      return undefined;
-    }
-    const missing = 8 - before.length - after.length;
-    if (
-      (tail === undefined && missing !== 0) ||
-      missing < (tail === undefined ? 0 : 1)
-    ) {
-      return undefined;
-    }
-    const groups = [
-      ...before,
-      ...Array.from({ length: missing }, () => '0'),
-      ...after,
-    ].map((group) =>
-      IPV6_GROUP.test(group) ? Number.parseInt(group, 16) : Number.NaN,
-    );
-    return groups.length === 8 && groups.every((g) => !Number.isNaN(g))
-      ? groups
-      : undefined;
+/**
+ * The 16-bit words of one side of an address, with an IPv4 tail turned into two of them.
+ *
+ * @param part - one side of an address
+ * @returns the 16-bit words, or `undefined` for a bad IPv4 tail
+ */
+function words(part: string): readonly string[] | undefined {
+  const pieces = part === '' ? [] : part.split(':');
+  const last = pieces.at(-1) ?? '';
+  if (!last.includes('.')) {
+    return pieces;
   }
+  const octets = last.split('.').map(Number);
+  if (
+    octets.length !== 4 ||
+    octets.some((o) => !Number.isInteger(o) || o < 0 || o > 255)
+  ) {
+    return undefined;
+  }
+  const [a = 0, b = 0, c = 0, d = 0] = octets;
+  return [
+    ...pieces.slice(0, -1),
+    (a * 256 + b).toString(16),
+    (c * 256 + d).toString(16),
+  ];
+}
 
-  /**
-   * The 16-bit words of one side of an address, with an IPv4 tail turned into two of them.
-   *
-   * @param part - one side of an address
-   * @returns the 16-bit words, or `undefined` for a bad IPv4 tail
-   */
-  private words(part: string): readonly string[] | undefined {
-    const pieces = part === '' ? [] : part.split(':');
-    const last = pieces.at(-1) ?? '';
-    if (!last.includes('.')) {
-      return pieces;
-    }
-    const octets = last.split('.').map(Number);
-    if (
-      octets.length !== 4 ||
-      octets.some((o) => !Number.isInteger(o) || o < 0 || o > 255)
-    ) {
-      return undefined;
-    }
-    const [a = 0, b = 0, c = 0, d = 0] = octets;
-    return [
-      ...pieces.slice(0, -1),
-      (a * 256 + b).toString(16),
-      (c * 256 + d).toString(16),
-    ];
+/**
+ * Expand an IPv6 address into its eight 16-bit groups, or undefined if it is
+ * not one. Handles `::` compression and an embedded IPv4 tail; a zone id
+ * (`%eth0`) is ignored.
+ *
+ * @param address - text that may be an IPv6 address
+ * @returns the eight groups, or `undefined` when the text is not IPv6
+ */
+function ipv6Groups(address: string): readonly number[] | undefined {
+  const bare = address.split('%', 1)[0]?.toLowerCase() ?? '';
+  if (!bare.includes(':')) {
+    return undefined;
   }
+  const [head = '', tail, ...extra] = bare.split('::');
+  if (extra.length > 0) {
+    return undefined;
+  }
+  const before = words(head);
+  const after = tail === undefined ? [] : words(tail);
+  if (!before || !after) {
+    return undefined;
+  }
+  const missing = 8 - before.length - after.length;
+  if (
+    (tail === undefined && missing !== 0) ||
+    missing < (tail === undefined ? 0 : 1)
+  ) {
+    return undefined;
+  }
+  const groups = [
+    ...before,
+    ...Array.from({ length: missing }, () => '0'),
+    ...after,
+  ].map((group) =>
+    IPV6_GROUP.test(group) ? Number.parseInt(group, 16) : Number.NaN,
+  );
+  return groups.length === 8 && groups.every((g) => !Number.isNaN(g))
+    ? groups
+    : undefined;
 }

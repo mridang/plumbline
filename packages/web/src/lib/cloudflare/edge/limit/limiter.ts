@@ -136,13 +136,13 @@ export class EdgeLimiter {
    * @param key - what is counted
    * @returns `true` when the key may go ahead
    */
-  private async allowed(
+  async allowed(
     env: EdgeLimitEnv,
     binding: string,
     key: string,
   ): Promise<boolean> {
     const candidate = env[binding];
-    if (!this.isBinding(candidate)) {
+    if (!isBinding(candidate)) {
       return true;
     }
     try {
@@ -161,19 +161,19 @@ export class EdgeLimiter {
       error: errorMessage(error),
     });
   };
+}
 
-  /**
-   * Whether `value` is a usable binding.
-   *
-   * @param value - what the environment holds under the name
-   * @returns `true` when the value is a usable binding
-   */
-  private isBinding(value: unknown): value is LimitBinding {
-    return (
-      typeof value === 'object' &&
-      value !== null &&
-      'limit' in value &&
-      typeof value.limit === 'function'
-    );
-  }
+/**
+ * Whether `value` is a usable binding.
+ *
+ * @param value - what the environment holds under the name
+ * @returns `true` when the value is a usable binding
+ */
+function isBinding(value: unknown): value is LimitBinding {
+  return (
+    typeof value === 'object' &&
+    value !== null &&
+    'limit' in value &&
+    typeof value.limit === 'function'
+  );
 }

@@ -50,7 +50,7 @@ export class D1RateLimitStore implements RateLimitStore {
       .prepare(HIT_SQL)
       .bind(key, now, now - windowSeconds)
       .first();
-    if (!D1RateLimitStore.isHitRow(row)) {
+    if (!isHitRow(row)) {
       throw new Error('rate limit counter did not answer');
     }
     return { count: row.count, windowStart: row.window_start };
@@ -67,27 +67,27 @@ export class D1RateLimitStore implements RateLimitStore {
       .bind(before)
       .run();
   }
+}
 
-  /**
-   * Whether a value is a row shaped like `{ count, window_start }`.
-   *
-   * @param value - what the database returned
-   * @returns `true` when the value is a counter row
-   */
-  private static isHitRow(value: unknown): value is Readonly<{
-    /** How many hits the window has had. */
-    count: number;
-    /** When the window opened, in Unix seconds. */
-    window_start: number;
-  }> {
-    if (typeof value !== 'object' || value === null) {
-      return false;
-    }
-    return (
-      'count' in value &&
-      typeof value.count === 'number' &&
-      'window_start' in value &&
-      typeof value.window_start === 'number'
-    );
+/**
+ * Whether a value is a row shaped like `{ count, window_start }`.
+ *
+ * @param value - what the database returned
+ * @returns `true` when the value is a counter row
+ */
+function isHitRow(value: unknown): value is Readonly<{
+  /** How many hits the window has had. */
+  count: number;
+  /** When the window opened, in Unix seconds. */
+  window_start: number;
+}> {
+  if (typeof value !== 'object' || value === null) {
+    return false;
   }
+  return (
+    'count' in value &&
+    typeof value.count === 'number' &&
+    'window_start' in value &&
+    typeof value.window_start === 'number'
+  );
 }

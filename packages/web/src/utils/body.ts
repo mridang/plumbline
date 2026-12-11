@@ -168,7 +168,7 @@ export class BodyReader {
    * @returns the body as text, or why it could not be read
    */
   public async text(request: Request, maxBytes: number): Promise<TextBody> {
-    if (this.announcedTooLarge(request, maxBytes)) {
+    if (announcedTooLarge(request, maxBytes)) {
       return { kind: 'too-large' };
     }
     const { chunks, truncated } = await readChunks(
@@ -221,18 +221,6 @@ export class BodyReader {
       ? { kind: 'ok', form: new URLSearchParams(body.text) }
       : body;
   }
-
-  /**
-   * Whether the request announces a body over the limit before sending any of it.
-   *
-   * @param request - the incoming request
-   * @param maxBytes - the most bytes to read
-   * @returns `true` when the request announces a body over the limit before sending any of it
-   */
-  private announcedTooLarge(request: Request, maxBytes: number): boolean {
-    const length = Number(request.headers.get('content-length'));
-    return Number.isFinite(length) && length > maxBytes;
-  }
 }
 
 /**
@@ -241,3 +229,15 @@ export class BodyReader {
  * @public
  */
 export const bodies = new BodyReader();
+
+/**
+ * Whether the request announces a body over the limit before sending any of it.
+ *
+ * @param request - the incoming request
+ * @param maxBytes - the most bytes to read
+ * @returns `true` when the request announces a body over the limit before sending any of it
+ */
+function announcedTooLarge(request: Request, maxBytes: number): boolean {
+  const length = Number(request.headers.get('content-length'));
+  return Number.isFinite(length) && length > maxBytes;
+}

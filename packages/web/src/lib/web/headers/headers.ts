@@ -163,7 +163,7 @@ export class SecurityHeaders {
    * @param pathname - the path of the request
    * @returns `true` when other sites may load the file at `pathname` on purpose
    */
-  private isOpenFile(pathname: string): boolean {
+  isOpenFile(pathname: string): boolean {
     return this.options.openFiles?.test(pathname) ?? false;
   }
 }
