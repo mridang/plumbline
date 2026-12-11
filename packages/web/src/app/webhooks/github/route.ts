@@ -6,26 +6,63 @@
  *   GitHub, 400 for a body that is not JSON, 503 when the app is not set up.
  */
 
-import { GitHubWebhook } from '@/lib/github';
+import { z } from 'zod';
+
+import { GitHubProvider, Webhook } from '@/lib/webhooks';
 import { services } from '@/domain/services';
-import type { Delivery } from '@/domain/github';
+import type { Delivery, GitHubWebhookCall } from '@/domain/github';
+import type { WebhookCaller } from '@/lib/webhooks';
+
+/**
+ * What a handler is given for a delivery, in the shape the GitHub service takes.
+ *
+ * @param payload - the delivery's JSON body
+ * @param caller - the event and id the delivery named
+ * @param request - the request
+ * @returns the call
+ */
+function callOf(
+  payload: Delivery,
+  caller: WebhookCaller,
+  request: Request,
+): GitHubWebhookCall<Delivery> {
+  return {
+    payload,
+    event: caller.event,
+    deliveryId: caller.deliveryId,
+    request,
+  };
+}
+
+/**
+ * The payload of a GitHub delivery. Each handler reads the fields it uses, so the
+ * schema accepts any JSON, as the handlers always have.
+ */
+const DeliveryPayload = z.custom<Delivery>();
 
 /** GitHub's webhook for the app: the signature of every delivery is checked, then its event picks the handler. */
-const githubWebhook = new GitHubWebhook<Delivery>({
-  secret: () => services().github.webhookSecret,
+const githubWebhook = new Webhook({
+  auth: new GitHubProvider(() => services().github.webhookSecret, {
+    installation: DeliveryPayload,
+    deployment_status: DeliveryPayload,
+    issues: DeliveryPayload,
+  }),
 })
-  .on({
-    event: 'installation',
-    handle: async (call) => services().github.installation(call),
+  .on('installation', {
+    handle: async ({ input, caller, request }) =>
+      services().github.installation(callOf(input, caller, request)),
   })
-  .on({
-    event: 'deployment_status',
-    handle: async (call) => services().github.deploymentStatus(call),
+  .on('deployment_status', {
+    handle: async ({ input, caller, request }) =>
+      services().github.deploymentStatus(callOf(input, caller, request)),
   })
-  .on({
-    event: 'issues',
-    handle: async (call) => services().github.issues(call),
+  .on('issues', {
+    handle: async ({ input, caller, request }) =>
+      services().github.issues(callOf(input, caller, request)),
   })
-  .on({ handle: async (call) => services().github.other(call) });
+  .otherwise(DeliveryPayload, {
+    handle: async ({ input, caller, request }) =>
+      services().github.other(callOf(input, caller, request)),
+  });
 
 export const { POST } = githubWebhook.handlers();

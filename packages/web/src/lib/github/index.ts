@@ -17,7 +17,5 @@ export {
   TooLargeError,
 } from './client';
 export type { Repo } from './client';
-export { GitHubWebhook } from './webhook';
-export type { GitHubWebhookCall } from './webhook';
 export { readGitHubConfig } from './config';
 export type { GitHubConfig } from './config';

@@ -9,6 +9,7 @@
 export { GithubService } from './service';
 export { GITHUB_PATH, GITHUB_STATE_COOKIE } from './app';
 export type { Delivery } from './sync/detector';
+export type { GitHubWebhookCall } from './delivery';
 export { DeploymentDetector } from './sync/detector';
 export { SiteReconciler } from './sync/reconciler';
 export { GithubApiClient } from './api-client';

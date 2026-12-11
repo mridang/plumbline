@@ -26,8 +26,19 @@ import type { DisabledRepository } from './repositories/disabled';
 import type { GithubRepository } from './repositories/links';
 import type { GithubApiClient } from './api-client';
 import type { GithubSyncService } from './sync/sync';
-import type { GitHubWebhookCall } from '@/lib/github';
 import type { Origin } from '@/lib/core';
+
+/** What GitHub's handlers are given for one delivery: its payload, its event and id, and the request. */
+export interface GitHubWebhookCall<Payload> {
+  /** The delivery's JSON body. */
+  readonly payload: Payload;
+  /** The event, from `x-github-event`; null when the delivery named none. */
+  readonly event: string | null;
+  /** The delivery's id, from `x-github-delivery`; the same for a retry. */
+  readonly deliveryId: string | null;
+  /** The request itself. */
+  readonly request: Request;
+}
 
 /** The actions of each event after which the installation is read again. */
 const REREADING_ACTIONS = new Map<string, readonly string[]>([

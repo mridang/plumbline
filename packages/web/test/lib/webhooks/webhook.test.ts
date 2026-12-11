@@ -147,6 +147,44 @@ describe('Webhook.handlers', () => {
     expect(res.status).toBe(202);
   });
 
+  it('sends an event with no handler of its own to otherwise, unchecked', async () => {
+    const seen: unknown[] = [];
+    const { POST } = hook()
+      .otherwise(z.unknown(), {
+        handle: ({ input, caller }) => {
+          seen.push([input, caller.event]);
+        },
+      })
+      .handlers();
+    const res = await POST(await delivery('release', '{"anything":1}'));
+    expect(res.status).toBe(202);
+    expect(seen).toEqual([[{ anything: 1 }, 'release']]);
+  });
+
+  it('answers with the Response a handler returns', async () => {
+    const { POST } = hook()
+      .on('push', {
+        handle: () => new Response('teapot', { status: 418 }),
+      })
+      .handlers();
+    const res = await POST(await delivery('push', '{"ref":"main"}'));
+    expect(res.status).toBe(418);
+    expect(await res.text()).toBe('teapot');
+  });
+
+  it('gives the handler the request it came in', async () => {
+    const seen: string[] = [];
+    const { POST } = hook()
+      .on('push', {
+        handle: ({ request }) => {
+          seen.push(request.url);
+        },
+      })
+      .handlers();
+    await POST(await delivery('push', '{"ref":"main"}'));
+    expect(seen).toEqual(['https://app.example/hook']);
+  });
+
   it('exports one POST handler', () => {
     const routes = hook()
       .on('push', { handle: () => undefined })
