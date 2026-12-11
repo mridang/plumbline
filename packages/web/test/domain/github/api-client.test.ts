@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import { GithubApiClient } from '@/domain/github/api-client';
 import { generateKeyPairAsync } from '../../helpers/crypto';
-import type { GitHubConfig } from '@/lib/github';
+import type { GitHubConfig } from '@/domain/github';
 
 const { privateKey } = await generateKeyPairAsync('rsa', {
   modulusLength: 2048,

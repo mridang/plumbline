@@ -11,7 +11,6 @@
 
 import { appOrigins, runtime } from '@/lib/cloudflare';
 import { systemClock } from '@/utils/clock';
-import { readGitHubConfig } from '@/lib/github';
 import {
   Aes128GcmEncryptor,
   Es256VapidSigner,
@@ -28,7 +27,7 @@ import { AccountService } from '@/domain/account';
 import { AuthService } from '@/domain/auth';
 import { BadgeService } from '@/domain/badge';
 import { DomainsService } from '@/domain/domains';
-import { GithubService } from '@/domain/github';
+import { GithubService, readGitHubConfig } from '@/domain/github';
 import { LiveService } from '@/domain/live';
 import { McpService } from '@/domain/mcp';
 import { PushService } from '@/domain/push';

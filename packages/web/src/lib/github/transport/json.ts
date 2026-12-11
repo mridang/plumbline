@@ -51,7 +51,7 @@ export class JsonClient {
       const url = req.query
         ? new URL(`?${new URLSearchParams(req.query).toString()}`, target)
         : target;
-      return await this.decode(await this.fetcher(url, req.init), schema);
+      return await decode(await this.fetcher(url, req.init), schema);
     } catch (error) {
       return {
         ok: false,
@@ -60,35 +60,35 @@ export class JsonClient {
       };
     }
   }
+}
 
-  /**
-   * Read a response once and decode it, keeping its status on every outcome.
-   *
-   * @param response - the response
-   * @param schema - what the body must look like
-   * @returns the outcome
-   */
-  private async decode<T>(
-    response: Response,
-    schema: ZodType<T>,
-  ): Promise<Result<T>> {
-    const { status, ok } = response;
-    const raw = await response.text();
-    if (!ok) {
-      return { ok: false, error: `http ${status}`, raw, status };
-    }
-    try {
-      const decoded = schema.safeParse(JSON.parse(raw));
-      return decoded.success
-        ? { ok: true, value: decoded.data, raw, status }
-        : { ok: false, error: decoded.error.message, raw, status };
-    } catch (error) {
-      return {
-        ok: false,
-        error: error instanceof Error ? error.message : String(error),
-        raw,
-        status,
-      };
-    }
+/**
+ * Read a response once and decode it, keeping its status on every outcome.
+ *
+ * @param response - the response
+ * @param schema - what the body must look like
+ * @returns the outcome
+ */
+export async function decode<T>(
+  response: Response,
+  schema: ZodType<T>,
+): Promise<Result<T>> {
+  const { status, ok } = response;
+  const raw = await response.text();
+  if (!ok) {
+    return { ok: false, error: `http ${status}`, raw, status };
+  }
+  try {
+    const decoded = schema.safeParse(JSON.parse(raw));
+    return decoded.success
+      ? { ok: true, value: decoded.data, raw, status }
+      : { ok: false, error: decoded.error.message, raw, status };
+  } catch (error) {
+    return {
+      ok: false,
+      error: error instanceof Error ? error.message : String(error),
+      raw,
+      status,
+    };
   }
 }

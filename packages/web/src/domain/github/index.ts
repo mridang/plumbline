@@ -16,3 +16,7 @@ export { GithubApiClient } from './api-client';
 export type { AnalysedRepo, GithubRepository } from './repositories/links';
 export type { DisabledRepository } from './repositories/disabled';
 export type { DeployGapRepository } from './repositories/deploy-gaps';
+export { readGitHubConfig } from './config';
+export type { GitHubConfig, GitHubEnv } from './config';
+export { GitHubOAuthClient } from './oauth/client';
+export type { GitHubOAuthCredentials } from './oauth/client';

@@ -9,14 +9,14 @@
  * decode error; turning a failure into an exception is the domain's job.
  */
 
-import { JsonClient } from '../json-client';
+import { JsonClient } from '@/lib/github';
 import { GitHubUserResponseSchema, TokenResponseSchema } from './models';
 import type {
   ExchangeCodeRequest,
   GitHubUserResponse,
   TokenResponse,
 } from './models';
-import type { Result } from '../result';
+import type { Result } from '@/lib/github';
 
 /** Where people are sent to approve the request. */
 const AUTH_ENDPOINT = 'https://github.com/login/oauth/authorize';
@@ -24,6 +24,20 @@ const AUTH_ENDPOINT = 'https://github.com/login/oauth/authorize';
 const TOKEN_ENDPOINT = 'https://github.com/login/oauth/access_token';
 /** Who the person behind an access token is. */
 const USER_ENDPOINT = 'https://api.github.com/user';
+
+/**
+ * The configured client secret, or a clear error when one is needed but unset.
+ *
+ * @param credentials - what the app is registered with
+ * @returns the secret
+ */
+function secretOf(credentials: GitHubOAuthCredentials): string {
+  const secret = credentials.clientSecret;
+  if (!secret) {
+    throw new Error('clientSecret is required for a token exchange');
+  }
+  return secret;
+}
 
 /** The client credentials a GitHub OAuth app is registered with. */
 export interface GitHubOAuthCredentials {
@@ -82,19 +96,6 @@ export class GitHubOAuthClient {
   }
 
   /**
-   * The configured client secret, or a clear error when one is needed but unset.
-   *
-   * @returns the secret
-   */
-  #secret(): string {
-    const secret = this.#credentials.clientSecret;
-    if (!secret) {
-      throw new Error('clientSecret is required for a token exchange');
-    }
-    return secret;
-  }
-
-  /**
    * Exchange an authorization code for an access token.
    *
    * @param request - the code, and the return address it was asked for with
@@ -114,7 +115,7 @@ export class GitHubOAuthClient {
           },
           body: JSON.stringify({
             client_id: this.#credentials.clientId,
-            client_secret: this.#secret(),
+            client_secret: secretOf(this.#credentials),
             code: request.code,
             ...(request.redirectUri
               ? { redirect_uri: request.redirectUri }

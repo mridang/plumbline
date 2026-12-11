@@ -12,7 +12,7 @@
 import { z } from 'zod';
 
 import { decodeChunks, readChunks } from '@/utils/body';
-import { JsonClient } from '../json-client';
+import { JsonClient } from '../transport/json';
 import { GitHubError, TooLargeError } from './errors';
 import {
   CreatedSchema,
@@ -29,7 +29,7 @@ import type {
   PullRef,
   Repo,
 } from './models';
-import type { Result } from '../result';
+import type { Result } from '../transport/result';
 
 /** The base address of GitHub's REST API. */
 const API = 'https://api.github.com';
@@ -49,6 +49,76 @@ interface Write {
   readonly method: 'POST' | 'PATCH';
   /** The JSON body. */
   readonly body: unknown;
+}
+
+/**
+ * The headers of a request.
+ *
+ * @param token - the bearer token the request carries
+ * @param accept - the media type to ask for
+ * @param writes - whether the request carries a JSON body
+ * @returns the headers
+ */
+export function headersFor(token: string, accept: string, writes = false) {
+  return {
+    Authorization: `Bearer ${token}`,
+    Accept: accept,
+    'X-GitHub-Api-Version': '2022-11-28',
+    'User-Agent': 'plumbline',
+    ...(writes ? { 'Content-Type': 'application/json' } : {}),
+  };
+}
+
+/**
+ * Send a request and refuse an answer that is not a success.
+ *
+ * @param fetcher - the `fetch` to send with
+ * @param token - the bearer token the request carries
+ * @param path - the path on `api.github.com`
+ * @param accept - the media type to ask for
+ * @param write - the method and body, for a request that writes
+ * @returns the response
+ */
+export async function send(
+  fetcher: typeof fetch,
+  token: string,
+  path: string,
+  accept: string,
+  write?: Write,
+): Promise<Response> {
+  const response = await fetcher(`${API}${path}`, {
+    method: write?.method ?? 'GET',
+    headers: headersFor(token, accept, write !== undefined),
+    ...(write ? { body: JSON.stringify(write.body) } : {}),
+  });
+  if (!response.ok) {
+    throw new GitHubError(
+      `GitHub answered ${response.status} for ${path}`,
+      response.status,
+    );
+  }
+  return response;
+}
+
+/**
+ * The decoded document of a call, or the {@link GitHubError} that says why not.
+ *
+ * @param path - the path, for the message
+ * @param result - the outcome of the call
+ * @returns the decoded document
+ */
+export function unwrap<T>(path: string, result: Result<T>): T {
+  if (result.ok) {
+    return result.value;
+  }
+  throw result.status !== undefined && result.status >= 400
+    ? new GitHubError(
+        `GitHub answered ${result.status} for ${path}`,
+        result.status,
+      )
+    : new Error(
+        `GitHub's answer for ${path} was not what was expected: ${result.error}`,
+      );
 }
 
 /** Talks to the GitHub API with one bearer token. */
@@ -77,67 +147,6 @@ export class GitHubClient {
   }
 
   /**
-   * The headers of a request.
-   *
-   * @param accept - the media type to ask for
-   * @param writes - whether the request carries a JSON body
-   * @returns the headers
-   */
-  #headers(accept: string, writes = false) {
-    return {
-      Authorization: `Bearer ${this.token}`,
-      Accept: accept,
-      'X-GitHub-Api-Version': '2022-11-28',
-      'User-Agent': 'plumbline',
-      ...(writes ? { 'Content-Type': 'application/json' } : {}),
-    };
-  }
-
-  /**
-   * Send a request and refuse an answer that is not a success.
-   *
-   * @param path - the path on `api.github.com`
-   * @param accept - the media type to ask for
-   * @param write - the method and body, for a request that writes
-   * @returns the response
-   */
-  async #send(path: string, accept: string, write?: Write): Promise<Response> {
-    const response = await this.#fetch(`${API}${path}`, {
-      method: write?.method ?? 'GET',
-      headers: this.#headers(accept, write !== undefined),
-      ...(write ? { body: JSON.stringify(write.body) } : {}),
-    });
-    if (!response.ok) {
-      throw new GitHubError(
-        `GitHub answered ${response.status} for ${path}`,
-        response.status,
-      );
-    }
-    return response;
-  }
-
-  /**
-   * The decoded document of a call, or the {@link GitHubError} that says why not.
-   *
-   * @param path - the path, for the message
-   * @param result - the outcome of the call
-   * @returns the decoded document
-   */
-  #unwrap<T>(path: string, result: Result<T>): T {
-    if (result.ok) {
-      return result.value;
-    }
-    throw result.status !== undefined && result.status >= 400
-      ? new GitHubError(
-          `GitHub answered ${result.status} for ${path}`,
-          result.status,
-        )
-      : new Error(
-          `GitHub's answer for ${path} was not what was expected: ${result.error}`,
-        );
-  }
-
-  /**
    * A JSON document, checked against `schema`.
    *
    * @param path - the path on `api.github.com`
@@ -148,11 +157,11 @@ export class GitHubClient {
     const result = await this.#http.request(
       {
         path,
-        init: { method: 'GET', headers: this.#headers(JSON_ACCEPT) },
+        init: { method: 'GET', headers: headersFor(this.token, JSON_ACCEPT) },
       },
       schema,
     );
-    return this.#unwrap(path, result);
+    return unwrap(path, result);
   }
 
   /**
@@ -175,13 +184,13 @@ export class GitHubClient {
         path,
         init: {
           method,
-          headers: this.#headers(JSON_ACCEPT, true),
+          headers: headersFor(this.token, JSON_ACCEPT, true),
           body: JSON.stringify(body),
         },
       },
       schema,
     );
-    return this.#unwrap(path, result);
+    return unwrap(path, result);
   }
 
   /**
@@ -192,7 +201,12 @@ export class GitHubClient {
    * @returns the text
    */
   async text(path: string, maxBytes?: number): Promise<string> {
-    const response = await this.#send(path, 'application/vnd.github.raw+json');
+    const response = await send(
+      this.#fetch,
+      this.token,
+      path,
+      'application/vnd.github.raw+json',
+    );
     if (maxBytes === undefined) {
       return response.text();
     }
@@ -359,7 +373,9 @@ export class GitHubClient {
     eventType: string,
     clientPayload: Readonly<Record<string, unknown>>,
   ): Promise<void> {
-    await this.#send(
+    await send(
+      this.#fetch,
+      this.token,
       `/repos/${fullName}/dispatches`,
       'application/vnd.github+json',
       {

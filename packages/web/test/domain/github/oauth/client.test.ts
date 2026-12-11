@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 import { z } from 'zod';
 
-import { GitHubOAuthClient } from '@/lib/github';
+import { GitHubOAuthClient } from '@/domain/github';
 
 /** A fetch that answers every request with `answer`, and notes what it was asked. */
 function fetchOf(

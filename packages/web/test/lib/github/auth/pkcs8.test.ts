@@ -2,9 +2,9 @@ import { createPrivateKey } from 'node:crypto';
 
 import { describe, expect, it } from '@jest/globals';
 
-import { toPkcs8 } from '@/lib/github/client/app/pkcs8';
+import { toPkcs8 } from '@/lib/github/auth/pkcs8';
 
-import { generateKeyPairAsync } from '../../../../helpers/crypto';
+import { generateKeyPairAsync } from '../../../helpers/crypto';
 
 const { privateKey } = await generateKeyPairAsync('rsa', {
   modulusLength: 2048,

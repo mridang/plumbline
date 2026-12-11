@@ -1,5 +1,9 @@
 import { describe, expect, it } from '@jest/globals';
-import { SiteReconciler, GithubApiClient } from '@/domain/github';
+import {
+  GithubApiClient,
+  SiteReconciler,
+  readGitHubConfig,
+} from '@/domain/github';
 import { CheckResults } from '@/domain/suite/findings/check-results';
 import { DeploymentRunner } from '@/domain/suite/runs/runner';
 import { FindingDiffer } from '@/domain/suite/findings/differ';
@@ -22,7 +26,6 @@ import { createDatabase } from '@/domain/db';
 
 import { CHECKS } from '@/domain/checks';
 
-import { readGitHubConfig } from '@/lib/github';
 import { DeploymentHandler } from '@/domain/suite/runs/handler';
 
 import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
@@ -33,7 +36,7 @@ import { graphOf } from '../../../helpers/graph';
 import type { RunDeps } from '@/domain/suite/runs/handler';
 import type { SuiteRun } from '@/domain/suite/runs/run-builder';
 import type { Deployment } from '@/domain/suite/runs/runner';
-import type { GitHubConfig } from '@/lib/github';
+import type { GitHubConfig } from '@/domain/github';
 
 const logs = captureLogs();
 

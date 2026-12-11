@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 import { z } from 'zod';
 
-import { JsonClient } from '@/lib/github/client/json-client';
+import { JsonClient } from '@/lib/github/transport/json';
 
 const Schema = z.object({ n: z.number() });
 

@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 import { decodeJwt, decodeProtectedHeader } from 'jose';
 
 import { GitHubAppClient } from '@/lib/github';
-import { generateKeyPairAsync } from '../../../../helpers/crypto';
+import { generateKeyPairAsync } from '../../../helpers/crypto';
 
 /** Matches a bearer authorization header carrying a signed token. */
 const BEARER_JWT_PATTERN = /^Bearer ey/u;

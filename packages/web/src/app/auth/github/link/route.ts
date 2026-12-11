@@ -11,8 +11,12 @@ import { NextResponse } from 'next/server';
 import { appOrigins } from '@/lib/cloudflare';
 
 import { services } from '@/domain/services';
-import { GITHUB_PATH, GITHUB_STATE_COOKIE } from '@/domain/github';
-import { GitHubAppClient, GitHubOAuthClient } from '@/lib/github';
+import {
+  GITHUB_PATH,
+  GITHUB_STATE_COOKIE,
+  GitHubOAuthClient,
+} from '@/domain/github';
+import { GitHubAppClient } from '@/lib/github';
 import { getCurrentUser } from '@/domain/session';
 
 /** How long the one-time state cookie lives, in seconds. */

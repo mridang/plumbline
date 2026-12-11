@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { readGitHubConfig } from '@/lib/github';
+import { readGitHubConfig } from '@/domain/github';
 
 const ALL = {
   GITHUB_APP_ID: '1',

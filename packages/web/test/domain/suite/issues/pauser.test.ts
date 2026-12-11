@@ -2,8 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 import { services } from '@/domain/services';
 import { createDatabase } from '@/domain/db';
 
-import { readGitHubConfig } from '@/lib/github';
-import { GithubApiClient } from '@/domain/github';
+import { GithubApiClient, readGitHubConfig } from '@/domain/github';
 import { RepoPauser } from '@/domain/suite/issues/pauser';
 import { publisherOf } from '../../../helpers/suite-parts';
 

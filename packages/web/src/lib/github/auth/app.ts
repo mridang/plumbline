@@ -13,11 +13,11 @@
 
 import { SignJWT, importPKCS8 } from 'jose';
 
-import { JsonClient } from '../json-client';
+import { JsonClient } from '../transport/json';
 import { InstallationTokenResponseSchema } from './models';
 import { toPkcs8 } from './pkcs8';
 import type { InstallationTokenResponse } from './models';
-import type { Result } from '../result';
+import type { Result } from '../transport/result';
 
 /** How long the app's signed token lives; GitHub allows ten minutes at most. */
 const JWT_LIFETIME_SECONDS = 540;

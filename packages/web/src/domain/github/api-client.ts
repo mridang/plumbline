@@ -1,7 +1,7 @@
 /**
  * @packageDocumentation
  *
- * What the app does with the GitHub clients (`@/lib/github`): the clients
+ * What the app does with the GitHub clients (`@/lib/github`, and the OAuth client of `./oauth`): the clients
  * answer with results, and this turns a failure into the exception the flows
  * handle, joins the person's identity from the two calls it takes, and makes the
  * REST client of an installation.
@@ -12,10 +12,10 @@ import {
   GitHubAppClient,
   GitHubClient,
   GitHubError,
-  GitHubOAuthClient,
   InstallationsPageSchema,
 } from '@/lib/github';
-import type { GitHubConfig } from '@/lib/github';
+import { GitHubOAuthClient } from './oauth/client';
+import type { GitHubConfig } from './config';
 
 /** Who a GitHub person is, and where the app is installed for them. */
 export interface GitHubIdentity {
