@@ -6,7 +6,7 @@
  */
 
 import { appOrigins } from '@/lib/cloudflare';
-import { ApiController, ApiError } from '@/lib/api';
+import { Api, ApiError } from '@/lib/api';
 import { services } from '@/domain/services';
 import type { Domain } from '@/domain/domains';
 
@@ -21,41 +21,42 @@ interface DomainContext {
 /** A person's domains are theirs alone: nothing here is kept by a shared cache. */
 const PRIVATE = { 'Cache-Control': 'private, no-cache' } as const;
 
-/** The controller of `/api/domains/{id}`. */
-const domain = new ApiController<DomainContext>({
+/** The API of `/api/domains/{id}`. */
+const domain = new Api<DomainContext>({
   origin: (request) => appOrigins.of(request),
-  context: async (request, params) => ({
-    uid: await services().auth.liveUid(request),
-    id: params['id'] ?? '',
-  }),
+  auth: {
+    authenticate: async (request, params) => ({
+      uid: await services().auth.liveUid(request),
+      id: params['id'] ?? '',
+    }),
+  },
 })
-  .on({
-    method: 'GET',
+  .on('GET', {
     headers: PRIVATE,
     etag: true,
     view: (found: Domain) => services().domains.domainResource(found),
-    handle: async ({ ctx }) => services().domains.ownedDomain(ctx.uid, ctx.id),
+    handle: async ({ caller }) =>
+      services().domains.ownedDomain(caller.uid, caller.id),
   })
-  .on({
-    method: 'PATCH',
+  .on('PATCH', {
     headers: PRIVATE,
     etag: true,
     view: (found: Domain) => services().domains.domainResource(found),
     body: {
-      parse: (body) => services().domains.parseDomainPatch(body),
       mediaTypes: ['application/merge-patch+json'],
       notObject: 'The patch must be a JSON object.',
       invalid: 'The patch is not valid.',
     },
-    precondition: async ({ ctx }) =>
+    input: (body) => services().domains.parseDomainPatch(body),
+    precondition: async ({ caller }) =>
       services().domains.domainResource(
-        await services().domains.ownedDomain(ctx.uid, ctx.id),
+        await services().domains.ownedDomain(caller.uid, caller.id),
       ),
-    handle: async ({ ctx, body }) => {
+    handle: async ({ caller, input }) => {
       const updated = await services().domains.repository.setDomainChecks(
-        ctx.uid,
-        ctx.id,
-        body,
+        caller.uid,
+        caller.id,
+        input,
       );
       if (!updated) {
         throw ApiError.notFound('domain');

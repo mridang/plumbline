@@ -104,8 +104,8 @@ export class Webhook<Events extends EventMap, Routes extends object = object> {
   public handlers(): WebhookRoutes {
     const pipeline = new Pipeline<Verified, Found, void>(
       {
-        authenticate: async (request) =>
-          this.options.auth.authenticate(request),
+        authenticate: async (request, params) =>
+          this.options.auth.authenticate(request, params),
         read: (_request, _route, delivery) =>
           foundIn(this.options.auth.events, this.table, delivery),
         handle: async ({ input, caller }) =>

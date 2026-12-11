@@ -45,7 +45,9 @@ describe('jsonObjectOf', () => {
 
   it('refuses a body over the limit with 413 and the limit in KiB', async () => {
     const big = JSON.stringify({ a: 'x'.repeat(3000) });
-    await expect(jsonObjectOf(post(big), 2048)).rejects.toMatchObject({
+    await expect(
+      jsonObjectOf(post(big), { maxBytes: 2048 }),
+    ).rejects.toMatchObject({
       status: 413,
       detail: 'The request body must be at most 2 KiB.',
     });

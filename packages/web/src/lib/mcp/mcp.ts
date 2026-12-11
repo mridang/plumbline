@@ -85,7 +85,8 @@ export class Mcp<Caller, Routes extends object = object> {
    */
   public handlers(): McpRoutes {
     const pipeline = new Pipeline<Caller, Request, Response>({
-      authenticate: async (request) => this.options.auth.authenticate(request),
+      authenticate: async (request, params) =>
+        this.options.auth.authenticate(request, params),
       read: (request) => request,
       handle: async ({ input, caller }) =>
         serve(input, caller, this.options.info ?? DEFAULT_INFO, this.table),

@@ -5,7 +5,7 @@
  */
 
 import { appOrigins } from '@/lib/cloudflare';
-import { ApiController } from '@/lib/api';
+import { Api } from '@/lib/api';
 import { services } from '@/domain/services';
 import type { Domain } from '@/domain/domains';
 
@@ -16,20 +16,21 @@ interface UidContext {
   readonly uid: number;
 }
 
-/** The controller of `/api/domains`: a person's domains are theirs alone, so nothing here is kept by a shared cache. */
-const domains = new ApiController<UidContext>({
+/** The API of `/api/domains`: a person's domains are theirs alone, so nothing here is kept by a shared cache. */
+const domains = new Api<UidContext>({
   origin: (request) => appOrigins.of(request),
-  context: async (request) => ({
-    uid: await services().auth.liveUid(request),
-  }),
-}).on({
-  method: 'GET',
+  auth: {
+    authenticate: async (request) => ({
+      uid: await services().auth.liveUid(request),
+    }),
+  },
+}).on('GET', {
   list: true,
   headers: { 'Cache-Control': 'private, no-cache' },
   view: (domain: Domain) => services().domains.domainResource(domain),
-  handle: async ({ ctx, page }) =>
+  handle: async ({ caller, page }) =>
     page.slice(
-      await services().domains.repository.listDomains(ctx.uid),
+      await services().domains.repository.listDomains(caller.uid),
       (domain) => ({
         key: domain.created_at,
         id: domain.id,

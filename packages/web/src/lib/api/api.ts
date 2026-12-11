@@ -2,19 +2,23 @@
  * @packageDocumentation
  *
  * A REST API made of operations, one per HTTP method. Each is registered with
- * `.on(method, definition)`, which returns a new object with the method added:
- * a method registered twice, or one that is not an HTTP method, does not compile.
- * `.handlers()` then gives the route handlers a Next.js route file exports, one
- * for each method that was registered.
+ * `.on(method, definition)`, which returns a new API with the method added: a
+ * method registered twice, or one that is not an HTTP method, does not compile.
+ * `.handlers()` gives the route handlers a Next.js route file exports, one for
+ * each method that was registered.
+ *
+ * Each request runs the same pipeline: refuse over a limit, authenticate (the
+ * caller is what `auth` returns, and it is given the path's dynamic segments),
+ * read and check the input, check the precondition, handle, and write the answer.
  */
 
-import { Pipeline } from '@/lib/endpoint';
-import { inputOf } from './input';
+import { Pipeline, problemFor } from '@/lib/endpoint';
+import { checkPrecondition } from './etag';
+import { readRequest } from './input';
 import { respond } from './output';
-import type { z } from 'zod';
-
-import type { Auth, Handle, RouteHandler } from '@/lib/endpoint';
-
+import type { Read } from './input';
+import type { Auth, Gate, RouteHandler } from '@/lib/endpoint';
+import type { Definition, Erased } from './definition';
 import type { HttpMethod } from './method';
 
 /**
@@ -26,66 +30,53 @@ import type { HttpMethod } from './method';
 export interface ApiOptions<Caller> {
   /** Says who is calling; throws to refuse. */
   readonly auth: Auth<Caller>;
-}
-
-/**
- * One operation: its input, its output and the handler.
- *
- * @typeParam I - the input schema
- * @typeParam O - the output schema
- * @typeParam Caller - who is calling
- * @public
- */
-export interface Definition<I extends z.ZodType, O extends z.ZodType, Caller> {
-  /** Checks the input, from the query (GET, DELETE) or the JSON body (others). */
-  readonly input: I;
-  /** Checks what `handle` returns; extra members are removed. */
-  readonly output: O;
-  /** Does the work. */
-  readonly handle: Handle<z.output<I>, Caller, z.input<O>>;
-}
-
-/** An operation with its types erased, as the table holds it. */
-interface Erased<Caller> {
-  /**
-   *
-   */
-  readonly input: z.ZodType;
-  /**
-   *
-   */
-  readonly output: z.ZodType;
-  /**
-   *
-   */
-  readonly handle: Handle<unknown, Caller, unknown>;
+  /** The app's public origin for a request, which absolute links are built on. */
+  readonly origin?: (request: Request) => string;
+  /** Refuses a caller over a limit, before anything else. */
+  readonly limit?: Gate;
+  /** Answers anything thrown that is not a refusal; a 500 by default. */
+  readonly onError?: (error: unknown) => Response;
 }
 
 /**
  * The route handler for one operation.
  *
  * @param method - the method it answers
- * @param auth - who is calling
+ * @param options - the API's auth, origin and limit
  * @param definition - the operation
  * @returns the route handler
  */
 function handlerFor<Caller>(
   method: HttpMethod,
-  auth: Auth<Caller>,
+  options: ApiOptions<Caller>,
   definition: Erased<Caller>,
 ): RouteHandler {
-  const pipeline = new Pipeline<Caller, unknown, unknown>({
-    authenticate: async (request) => auth.authenticate(request),
-    read: async (request, route) =>
-      inputOf(request, method, (await route.params) ?? {}, definition.input),
-    handle: definition.handle,
-    write: (output) => respond(definition.output, output),
-  });
+  const pipeline = new Pipeline<Caller, Read, unknown>(
+    {
+      limit: options.limit,
+      authenticate: async (request, params) =>
+        options.auth.authenticate(request, params),
+      read: async (request) => readRequest(method, definition, request),
+      handle: async ({ input: read, caller }) => {
+        const call = { input: read.input, caller, page: read.page };
+        if (definition.precondition) {
+          await checkPrecondition(
+            read.request.headers.get('if-match'),
+            JSON.stringify(await definition.precondition(call)),
+          );
+        }
+        return definition.handle(call);
+      },
+      write: async (output, request) =>
+        respond(definition, output, request, options.origin?.(request)),
+    },
+    (error) => problemFor(error, options.onError),
+  );
   return async (request, route) => pipeline.run(request, route);
 }
 
 /**
- * A REST API. Build it with its auth, register each method with `.on`, and
+ * A REST API. Build it with its options, register each method with `.on`, and
  * export `.handlers()` from the route file.
  *
  * @typeParam Caller - who is calling
@@ -96,7 +87,7 @@ export class Api<Caller, Routes extends object = object> {
   /**
    * Make an API with no operations yet.
    *
-   * @param options - the auth
+   * @param options - the auth, origin and limit
    * @param table - the operations registered so far
    */
   public constructor(
@@ -112,10 +103,10 @@ export class Api<Caller, Routes extends object = object> {
    * @param definition - the operation
    * @returns the API with the method added
    */
-  public on<K extends HttpMethod, I extends z.ZodType, O extends z.ZodType>(
+  public on<K extends HttpMethod, Input, Out>(
     method: Exclude<K, keyof Routes>,
-    definition: Definition<I, O, Caller>,
-  ): Api<Caller, Routes & Record<K, Definition<I, O, Caller>>> {
+    definition: Definition<Input, Caller, Out>,
+  ): Api<Caller, Routes & Record<K, Definition<Input, Caller, Out>>> {
     return new Api(
       this.options,
       new Map([
@@ -136,7 +127,7 @@ export class Api<Caller, Routes extends object = object> {
     return Object.fromEntries(
       Array.from(this.table, ([method, definition]) => [
         method,
-        handlerFor(method, this.options.auth, definition),
+        handlerFor(method, this.options, definition),
       ]),
     ) as { readonly [K in keyof Routes]: RouteHandler };
   }

@@ -58,5 +58,6 @@ export { ApiController } from './controller';
 export { ApiError } from './error';
 export type { Slice } from './paging';
 export { Api } from './api';
-export type { ApiOptions, Definition } from './api';
+export type { ApiOptions } from './api';
+export type { Call, Definition, Item } from './definition';
 export type { HttpMethod } from './method';

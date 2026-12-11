@@ -1,23 +1,104 @@
 /**
  * @packageDocumentation
  *
- * Writes the answer of an API operation. The output is parsed with the
- * operation's schema, so members the schema does not name are removed before
- * anything is sent. A missing output (`undefined`) is a 204 with no body.
+ * Writes the answer of an operation: what `handle` returned becomes JSON with the
+ * right status, `Location`, `ETag` and headers; a page of a list is `{ self, next,
+ * items }`; nothing is a 204 (or a 404 when the operation names what is missing);
+ * a `Response` is sent as it is.
  */
 
-import type { z } from 'zod';
+import { z } from 'zod';
+
+import { entityTag } from './etag';
+import { ApiError } from './error';
+import { paging } from './paging';
+import type { Erased } from './definition';
+
+/** A page of already-made items. */
+const SliceSchema = z.object({
+  items: z.array(
+    z.custom<object>((item) => typeof item === 'object' && item !== null),
+  ),
+  next: z.object({ key: z.string(), id: z.string() }).optional(),
+});
 
 /**
- * The response for an operation's output.
+ * The response for a page of a list.
  *
- * @param schema - the output schema
- * @param output - what the handler returned
- * @returns the response: JSON with 200, or 204 with no body
+ * @param definition - the operation
+ * @param output - the page
+ * @param headers - the headers to send
+ * @param url - the request's address
+ * @param base - the app's public origin
+ * @returns the response
  */
-export function respond(schema: z.ZodType, output: unknown): Response {
-  const value: unknown = schema.parse(output);
-  return value === undefined
-    ? new Response(null, { status: 204 })
-    : Response.json(value);
+function pageResponse<Caller>(
+  definition: Erased<Caller>,
+  output: unknown,
+  headers: Headers,
+  url: URL,
+  base: string,
+): Response {
+  const slice = SliceSchema.parse(output);
+  const query = new URLSearchParams(url.search);
+  if (slice.next) {
+    query.set('cursor', paging.encodeCursor(slice.next));
+  }
+  return Response.json(
+    {
+      self: `${base}${url.pathname}${url.search}`,
+      ...(slice.next
+        ? { next: `${base}${url.pathname}?${query.toString()}` }
+        : {}),
+      items: definition.view
+        ? slice.items.map((item) => definition.view?.(item))
+        : slice.items,
+    },
+    { headers },
+  );
+}
+
+/**
+ * Turn what an operation produced into the response.
+ *
+ * @param definition - the operation
+ * @param output - what `handle` returned
+ * @param request - the request
+ * @param origin - the app's public origin, which absolute links are built on
+ * @returns the response
+ */
+export async function respond<Caller>(
+  definition: Erased<Caller>,
+  output: unknown,
+  request: Request,
+  origin: string | undefined,
+): Promise<Response> {
+  if (output instanceof Response) {
+    return output;
+  }
+  const url = new URL(request.url);
+  const base = origin ?? url.origin;
+  const headers = new Headers(definition.headers);
+  if (definition.list) {
+    return pageResponse(definition, output, headers, url, base);
+  }
+  if (output === undefined || output === null) {
+    if (definition.missing) {
+      throw ApiError.notFound(definition.missing);
+    }
+    return new Response(null, { status: 204, headers });
+  }
+  const wire: unknown = definition.view ? definition.view(output) : output;
+  const path = definition.location?.(output);
+  if (path !== undefined) {
+    headers.set('Location', `${base}${path}`);
+  }
+  if (definition.etag) {
+    headers.set('ETag', await entityTag(JSON.stringify(wire)));
+  }
+  const created =
+    typeof definition.created === 'function'
+      ? definition.created(output)
+      : definition.created;
+  return Response.json(wire, { status: created ? 201 : 200, headers });
 }

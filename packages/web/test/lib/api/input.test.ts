@@ -1,34 +1,74 @@
 import { describe, expect, it } from '@jest/globals';
 import { z } from 'zod';
 
-import { inputOf } from '@/lib/api/input';
+import { readRequest } from '@/lib/api/input';
+import type { Erased } from '@/lib/api/definition';
 
-const WidgetQuery = z.object({ id: z.string(), size: z.coerce.number() });
+const Widget = z.object({ id: z.string(), size: z.coerce.number() });
 
-describe('inputOf', () => {
+/**
+ * An operation that reads only what the test needs.
+ *
+ * @param extra - what else the operation declares
+ * @returns the operation
+ */
+function operation(extra: Partial<Erased<unknown>> = {}): Erased<unknown> {
+  return { handle: () => undefined, ...extra };
+}
+
+describe('readRequest', () => {
   it('reads a GET from the query string', async () => {
-    const input = await inputOf(
-      new Request('https://app.example/x?id=a&size=2'),
+    const read = await readRequest(
       'GET',
-      {},
-      WidgetQuery,
+      operation({ input: Widget }),
+      new Request('https://app.example/x?id=a&size=2'),
     );
-    expect(input).toEqual({ id: 'a', size: 2 });
+    expect(read.input).toEqual({ id: 'a', size: 2 });
   });
 
   it('reads a POST from the JSON body and not the query', async () => {
-    const request = new Request('https://app.example/x?id=query', {
-      method: 'POST',
-      headers: { 'content-type': 'application/json' },
-      body: '{"id":"body","size":1}',
-    });
-    const input = await inputOf(request, 'POST', {}, WidgetQuery);
-    expect(input).toEqual({ id: 'body', size: 1 });
+    const read = await readRequest(
+      'POST',
+      operation({ input: Widget }),
+      new Request('https://app.example/x?id=query', {
+        method: 'POST',
+        headers: { 'content-type': 'application/json' },
+        body: '{"id":"body","size":1}',
+      }),
+    );
+    expect(read.input).toEqual({ id: 'body', size: 1 });
   });
 
-  it('lets the path parameter win over the query value of the same name', async () => {
-    const request = new Request('https://app.example/x?id=query&size=1');
-    const input = await inputOf(request, 'GET', { id: 'path' }, WidgetQuery);
-    expect(input.id).toBe('path');
+  it('reads nothing when the operation declares no input', async () => {
+    const read = await readRequest(
+      'POST',
+      operation(),
+      new Request('https://app.example/x', {
+        method: 'POST',
+        headers: { 'content-type': 'text/plain' },
+        body: 'not json',
+      }),
+    );
+    expect(read.input).toBeNull();
+  });
+
+  it('leaves limit and cursor out of a list query, and reads them as the page', async () => {
+    const read = await readRequest(
+      'GET',
+      operation({ list: true, input: z.object({ id: z.string() }).strict() }),
+      new Request('https://app.example/x?id=a&limit=5'),
+    );
+    expect(read.input).toEqual({ id: 'a' });
+    expect(read.page.limit).toBe(5);
+  });
+
+  it('keeps limit and cursor in a query that is not a list', async () => {
+    const schema = z.object({ limit: z.string() }).strict();
+    const read = await readRequest(
+      'GET',
+      operation({ input: schema }),
+      new Request('https://app.example/x?limit=5'),
+    );
+    expect(read.input).toEqual({ limit: '5' });
   });
 });

@@ -54,9 +54,9 @@ describe('checked', () => {
     expect(refusal.extra.errors).toBeUndefined();
   });
 
-  it('names a root problem as value', () => {
+  it('names a problem at the root of the schema as value', () => {
     expect(
-      refusalOf(() => checked(z.string(), 3, 'body')).extra.errors,
-    ).toEqual(['value: Invalid input: expected string, received number']);
+      refusalOf(() => checked(z.string(), {}, 'body')).extra.errors,
+    ).toEqual(['value: Invalid input: expected string, received object']);
   });
 });

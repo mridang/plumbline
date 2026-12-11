@@ -1,18 +1,21 @@
 /**
  * @packageDocumentation
  *
- * The one order every library runs a request in: authenticate, read the input,
- * handle, write the answer. A refusal thrown at any step (an {@link ApiError},
- * or a `Response` the step chooses) becomes the answer; anything else thrown
- * goes to `onError`.
+ * The one order every library runs a request in: refuse over a limit, authenticate,
+ * read the input, handle, write the answer. A refusal thrown at any step (an
+ * {@link ApiError}, or a `Response` the step chooses) becomes the answer; anything
+ * else thrown goes to `onError`.
  */
 
 import { problemFor } from './answer';
-import type { Auth } from './auth';
+import type { Auth, Params } from './auth';
 import type { Handle, RouteContext } from './handler';
 
+/** A limit: the refusal for a request over it, or nothing when it may go on. */
+export type Gate = (request: Request) => Promise<Response | undefined>;
+
 /**
- * The four steps a library supplies for one operation.
+ * The steps a library supplies for one operation.
  *
  * @typeParam Caller - who is calling
  * @typeParam Input - what `read` produces
@@ -20,12 +23,14 @@ import type { Handle, RouteContext } from './handler';
  * @public
  */
 export interface Stages<Caller, Input, Output> {
+  /** Refuses a caller over a limit, before anything else. Optional. */
+  readonly limit?: Gate;
   /** Says who is calling. Throws to refuse. */
   readonly authenticate: Auth<Caller>['authenticate'];
   /** Reads and checks the input. Throws to refuse. */
   readonly read: (
     request: Request,
-    route: RouteContext,
+    params: Params,
     caller: Caller,
   ) => Input | Promise<Input>;
   /** Does the work. */
@@ -49,7 +54,7 @@ export class Pipeline<Caller, Input, Output> {
   /**
    * Make a pipeline for one operation.
    *
-   * @param stages - the four steps
+   * @param stages - the steps
    * @param onError - answers anything thrown that is not a refusal; a problem document with a 500 by default
    */
   public constructor(
@@ -69,8 +74,13 @@ export class Pipeline<Caller, Input, Output> {
     route: RouteContext = {},
   ): Promise<Response> {
     try {
-      const caller = await this.stages.authenticate(request);
-      const input = await this.stages.read(request, route, caller);
+      const refused = await this.stages.limit?.(request);
+      if (refused) {
+        return refused;
+      }
+      const params = (await route.params) ?? {};
+      const caller = await this.stages.authenticate(request, params);
+      const input = await this.stages.read(request, params, caller);
       const output = await this.stages.handle({ input, caller });
       return await this.stages.write(output, request);
     } catch (error) {
