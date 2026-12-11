@@ -185,24 +185,22 @@
  * }
  * ```
  */
-export { Aes128GcmEncryptor } from './encryptors/aes128gcm';
-export { Hkdf } from './encryptors/hkdf';
-export { Es256VapidSigner } from './signers/es256';
-export { FetchPushTransport } from './transports/fetch';
-export {
-  WebCryptoKeyPairSource,
-  WebCryptoRandomSource,
-} from './sources/webcrypto';
-export { WebPushSender } from './senders/web';
-export { WebPush } from './services/web';
-export { SubscriptionIds } from './subscriptions/ids';
+export { Aes128GcmEncryptor, Hkdf } from './encryptors';
+export { Es256VapidSigner } from './signers';
+export type { VapidConfig } from './signers';
+export { FetchPushTransport } from './transports';
+export type { PushTransport } from './transports';
+export { WebCryptoKeyPairSource, WebCryptoRandomSource } from './sources';
+export { WebPushSender } from './senders';
+export { WebPush } from './services';
+export { SubscriptionIds } from './subscriptions';
+export type {
+  PushSubscriptionRecord,
+  PushSubscriptionStore,
+} from './subscriptions';
 export {
   InvalidSubscriptionError,
   InvalidVapidKeyError,
   PushError,
 } from './errors';
-export type { PushPayload } from './messages/payload';
-export type { PushSubscriptionRecord } from './subscriptions/record';
-export type { PushSubscriptionStore } from './subscriptions/store';
-export type { PushTransport } from './transports/transport';
-export type { VapidConfig } from './signers/signer';
+export type { PushPayload } from './messages';

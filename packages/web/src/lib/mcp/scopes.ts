@@ -1,4 +1,4 @@
-import type { AnyMcpTool, ToolAnnotations } from './tool/tool';
+import type { AnyMcpTool, ToolAnnotations } from './tool';
 /**
  * @packageDocumentation
  *

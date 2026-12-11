@@ -16,7 +16,7 @@ import {
 } from '../tool-fixtures';
 import type { FailureExplainer } from '@/lib/mcp';
 import type { FixtureContext } from '../tool-fixtures';
-import type { FailureLog } from '@/lib/mcp/server/invoker';
+import type { FailureLog } from '@/lib/mcp/server/options';
 
 /** The text of a result's one piece of content. */
 const textOf = (result: { content: readonly { text: string }[] }) =>

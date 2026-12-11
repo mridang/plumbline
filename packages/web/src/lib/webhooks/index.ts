@@ -30,11 +30,7 @@
  */
 
 export { Webhook } from './webhook';
-export type {
-  Subscription,
-  WebhookCall,
-  WebhookCaller,
-  WebhookRoutes,
-} from './webhook';
-export { GitHubProvider } from './providers/github';
+export type { WebhookCall, WebhookCaller } from './call';
+export type { Subscription, WebhookRoutes } from './webhook';
+export { GitHubProvider } from './providers';
 export type { EventMap, Verified, WebhookProvider } from './provider';

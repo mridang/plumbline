@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 import { DEFAULT_LIMIT, MAX_LIMIT, paging } from '@/lib/api/paging';
-import type { CursorPosition } from '@/lib/api/paging';
+import type { CursorPosition } from '@/lib/api/slice';
 
 describe('cursor', () => {
   it('round-trips a position through an opaque token', () => {

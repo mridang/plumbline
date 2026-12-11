@@ -11,8 +11,7 @@ import { WebManifest } from './manifest';
 import { RobotsFile } from './robots';
 import { SecurityTxt } from './security';
 import { SitemapFile } from './sitemap';
-import type { ManifestOptions } from './manifest';
-import type { SitemapPage } from './sitemap';
+import type { SiteFilesOptions } from './options';
 
 /** What a path serves. */
 interface FileBody {
@@ -26,20 +25,6 @@ interface FileBody {
   readonly resourcePolicy?: string;
 }
 
-/** A text document the app serves from a path of its own. */
-export interface SiteDocument {
-  /** Where it is served, such as `/llms.txt`. */
-  readonly path: string;
-  /** Its media type. */
-  readonly contentType: string;
-  /** Its text. */
-  readonly body: string;
-  /** Its cache rule; none is sent when absent. */
-  readonly cacheControl?: string;
-  /** Who may load it, such as `cross-origin`; the shell's default applies when absent. */
-  readonly crossOriginResourcePolicy?: string;
-}
-
 /** Where each standard file lives. */
 export const FILE_PATHS = {
   robots: '/robots.txt',
@@ -47,32 +32,6 @@ export const FILE_PATHS = {
   manifest: '/manifest.webmanifest',
   security: '/.well-known/security.txt',
 } as const;
-
-/** What the standard files say. */
-export interface SiteFilesOptions {
-  /** The site's public address, with no trailing slash. */
-  readonly origin: string;
-  /** What crawlers may read and what they are asked to stay out of. */
-  readonly robots: {
-    /** The paths crawlers may read. */
-    readonly allow: readonly string[];
-    /** The paths crawlers are asked to stay out of. */
-    readonly disallow: readonly string[];
-  };
-  /** The pages worth indexing. */
-  readonly sitemap: readonly SitemapPage[];
-  /** What the installed app is called and looks like. */
-  readonly manifest: ManifestOptions;
-  /** Who to tell about a security problem. */
-  readonly security: {
-    /** Who to tell, such as `mailto:security@example.com`. */
-    readonly contact: string;
-    /** The address of the disclosure policy. */
-    readonly policy: string;
-  };
-  /** The plain documents served besides the standard files. */
-  readonly documents?: readonly SiteDocument[];
-}
 
 /**
  * The standard files of a site.

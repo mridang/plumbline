@@ -41,25 +41,25 @@ export { Mcp } from './mcp';
 export type { McpOptions } from './mcp';
 export type { ToolDefinition } from './definition';
 export type { ServerInfo } from './sdk';
-export { ToolCatalogue } from './registry/catalogue';
+export { ToolCatalogue, ToolRegistry } from './registry';
+export type { NameOf } from './registry';
 export type { FailureExplainer } from './failures';
-export { ToolInvoker } from './server/invoker';
-export { NOT_BLANK } from './schema/schema';
-export type { JsonSchema } from './schema/schema';
-export { ToolRegistry } from './registry/registry';
-export type { NameOf } from './registry/registry';
-export { toolResults } from './tool/results';
-export type { ToolResult } from './tool/results';
-export { ReadWriteScopes } from './scopes';
-export { toolArgs } from './tool/args';
+export { ToolInvoker } from './server';
+export { NOT_BLANK, jsonSchema } from './schema';
+export type { JsonSchema } from './schema';
+export { toolResults, toolArgs, McpTool, READS, toolEffects } from './tool';
+export type {
+  ToolResult,
+  ArgumentSpellings,
+  ToolAnnotations,
+  ToolArgs,
+} from './tool';
 export {
   BackendFailureError,
   InvalidToolArgumentsError,
   UnknownToolError,
-} from './tool/errors';
-export { McpTool, READS, toolEffects } from './tool/tool';
-export type { ArgumentSpellings, ToolAnnotations, ToolArgs } from './tool/tool';
-export { jsonSchema } from './schema/schema';
+} from './tool';
+export { ReadWriteScopes } from './scopes';
 export { McpEndpoint, OriginPolicy, DEFAULT_MAX_BODY_BYTES } from './http';
 export type {
   EndpointLogs,

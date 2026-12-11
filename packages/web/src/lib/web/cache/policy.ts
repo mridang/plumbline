@@ -11,43 +11,15 @@
  */
 
 import { replacingHeaders } from '../headers/replace';
-
-/** A port at the end of a `Host` header value, such as `:8787`. */
-const HOST_PORT_SUFFIX = /:\d+$/u;
-/** A caller address in `127.0.0.0/8`, bare or IPv4-mapped. */
-const LOOPBACK_IPV4_CALLER = /^(::ffff:)?127\./u;
-
-/** The most query parameters a kept page may carry. */
-const MAX_PARAMS = 8;
-/** The longest value a parameter of a kept page may have. */
-const MAX_VALUE_LENGTH = 64;
-/** Addresses a developer reaches the Worker on; what they see is never kept. */
-const LOCAL_HOSTS: ReadonlySet<string> = new Set([
-  'localhost',
-  '127.0.0.1',
-  '[::1]',
-]);
-
-/** The kinds of response worth keeping. */
-const STORABLE_TYPES: readonly string[] = ['text/html', 'application/rss+xml'];
-
-/**
- * What an {@link EdgeCachePolicy} is built from.
- *
- * @public
- */
-export interface EdgeCachePolicyOptions {
-  /** The pages the edge may keep a copy of. */
-  readonly pages: ReadonlySet<string>;
-  /** The query parameter names a kept page may carry. */
-  readonly queryParams: ReadonlySet<string>;
-  /** How long the edge may keep a page before asking the app again, in seconds. */
-  readonly ttlSeconds: number;
-  /** The name of the cookie that carries a session, or undefined for an app with no sign-in. */
-  readonly sessionCookie?: string;
-  /** A name for the site, part of the keys of its copies. */
-  readonly siteName: string;
-}
+import {
+  HOST_PORT_SUFFIX,
+  LOOPBACK_IPV4_CALLER,
+  LOCAL_HOSTS,
+  MAX_PARAMS,
+  MAX_VALUE_LENGTH,
+  STORABLE_TYPES,
+} from './constants';
+import type { EdgeCachePolicyOptions } from './options';
 
 /**
  * Decides what the edge may keep, and under what key.

@@ -4,7 +4,7 @@ import { McpServer } from '@modelcontextprotocol/server';
 import { McpEndpoint } from '@/lib/mcp/http/endpoint';
 import { OriginPolicy } from '@/lib/mcp/http/origins';
 import { recorder } from '../../../helpers/recorder';
-import type { McpHttpOptions } from '@/lib/mcp/http/endpoint';
+import type { McpHttpOptions } from '@/lib/mcp/http/options';
 import type { Token } from '@/lib/mcp/http/token';
 
 const SELF = 'https://app.example';

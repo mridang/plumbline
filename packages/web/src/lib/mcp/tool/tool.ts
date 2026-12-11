@@ -19,73 +19,10 @@
  */
 
 import { z } from 'zod';
-import type { JsonSchema } from '../schema/schema';
+import type { JsonSchema } from '../schema';
 import type { JsonContent, ToolResult } from './results';
-
-/** The arguments of a tool call, before they are checked against the schema. */
-export type ToolArgs = Readonly<Record<string, unknown>>;
-
-/**
- * What a tool tells hosts about its effects, as the MCP specification's
- * `ToolAnnotations`. Hosts use these to decide when to ask the person before a
- * call, so each is set from what the tool's code really does rather than from
- * what its name suggests.
- */
-export interface ToolAnnotations {
-  /** Whether the tool only reads, so a read-only grant may call it. */
-  readonly readOnlyHint: boolean;
-  /** Whether it may remove or overwrite something the person cannot get back. */
-  readonly destructiveHint: boolean;
-  /** Whether calling it twice with the same arguments leaves the same state as once. */
-  readonly idempotentHint: boolean;
-  /** Whether it reaches the open web rather than only the app's own records. */
-  readonly openWorldHint: boolean;
-}
-
-/** What a writing tool may do, for {@link writes}. */
-export interface WriteEffects {
-  /** It may remove or overwrite something the person cannot get back. */
-  readonly destructive?: boolean;
-  /** Calling it twice with the same arguments leaves the same state as once. */
-  readonly idempotent?: boolean;
-  /** It reaches the open web. */
-  readonly openWorld?: boolean;
-}
-
-/**
- * The hints of a tool that only reads the app's own records, which are a closed
- * world.
- */
-export const READS: ToolAnnotations = {
-  readOnlyHint: true,
-  destructiveHint: false,
-  idempotentHint: true,
-  openWorldHint: false,
-};
-
-/** The hints of a tool that only reads, but reads the open web as well. */
-export const READS_THE_WEB: ToolAnnotations = {
-  ...READS,
-  openWorldHint: true,
-};
-
-/**
- * The looser spellings of its arguments a tool forgives.
- *
- * A catalogue lists only canonical names, so a model sees one way to say each
- * thing and the input schema can stay closed. A connector that cached an
- * earlier catalogue, or a model carrying an argument over from a similar tool,
- * is corrected rather than refused.
- */
-export interface ArgumentSpellings {
-  /** Looser names, and the canonical name each one stands for. */
-  readonly aliases?: Readonly<Record<string, string>>;
-  /**
-   * Arguments declared as a list of text that a model may send as one piece of
-   * text. Such a value is wrapped into a one-item list before it is checked.
-   */
-  readonly listsOfText?: readonly string[];
-}
+import type { ToolAnnotations } from './effects';
+import type { ArgumentSpellings } from './spellings';
 
 /**
  * One tool: what it is called, what it says about itself, and what it does.
@@ -220,46 +157,3 @@ export abstract class McpTool<
  * says about itself and never calls it, as a catalogue or a scope policy does.
  */
 export type AnyMcpTool = McpTool<string, never, unknown>;
-/**
- * The operations of {@link ToolEffects}.
- *
- * @public
- */
-export interface ToolEffectDescriber {
-  /**
-   * The hints of a tool that changes something. Every effect defaults to false,
-   * which describes a tool that adds something new to the app's own records.
-   * @param effects - What this particular tool may do.
-   * @returns The four hints, with `readOnlyHint` false.
-   */
-  writes(effects?: WriteEffects): ToolAnnotations;
-}
-
-/**
- * Describes the effects of an MCP tool.
- *
- * @public
- */
-export class ToolEffects implements ToolEffectDescriber {
-  /**
-   * The hints of a tool that changes something. Every effect defaults to false,
-   * which describes a tool that adds something new to the app's own records.
-   * @param effects - What this particular tool may do.
-   * @returns The four hints, with `readOnlyHint` false.
-   */
-  public writes(effects: WriteEffects = {}): ToolAnnotations {
-    return {
-      readOnlyHint: false,
-      destructiveHint: effects.destructive === true,
-      idempotentHint: effects.idempotent === true,
-      openWorldHint: effects.openWorld === true,
-    };
-  }
-}
-
-/**
- * The shared ToolEffects.
- *
- * @public
- */
-export const toolEffects = new ToolEffects();

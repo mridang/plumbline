@@ -5,8 +5,8 @@
  * network is one counter and nothing in the key reveals who it is.
  */
 
-import { ClientAddress } from '../address/client';
-import type { AddressResolver } from '../address/resolver';
+import { ClientAddress } from '../address';
+import type { AddressResolver } from '../address';
 import type { Counted } from './classes';
 
 /** An `Authorization: Bearer <token>` header, capturing the token. */

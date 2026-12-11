@@ -1,7 +1,8 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { ReportingEndpoints } from '@/lib/web/policy/reporting';
-import { SecurityHeaders, SECURITY_HEADERS } from '@/lib/web/headers/headers';
+import { SecurityHeaders } from '@/lib/web/headers/headers';
+import { SECURITY_HEADERS } from '@/lib/web/headers/defaults';
 
 const OPEN_FILES = /^\/(icon\.svg|robots\.txt)$/u;
 const PUBLIC_PAGES: ReadonlySet<string> = new Set(['/', '/about']);

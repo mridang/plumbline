@@ -9,7 +9,7 @@ export type {
   EdgeLimits,
   GenericClass,
   GenericPaths,
-} from './limit/classes';
-export { GenericRequestClasses } from './limit/generic';
-export { EdgeLimiter } from './limit/limiter';
-export type { EdgeLimitEnv } from './limit/limiter';
+} from './limit';
+export { GenericRequestClasses } from './limit';
+export { EdgeLimiter } from './limit';
+export type { EdgeLimitEnv } from './limit';

@@ -1,7 +1,7 @@
 import { beforeEach, describe, expect, it } from '@jest/globals';
 
-import { stub } from '../helpers/double';
-import { installFakeTracing } from '../helpers/tracing';
+import { stub } from '../../helpers/double';
+import { installFakeTracing } from '../../helpers/tracing';
 
 const fake = installFakeTracing();
 const { errorContext, SpanErrorContext } = await import('@/utils/tracing');

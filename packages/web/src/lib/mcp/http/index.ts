@@ -18,6 +18,8 @@
  */
 
 export { OriginPolicy } from './origins';
-export { McpEndpoint, DEFAULT_MAX_BODY_BYTES } from './endpoint';
-export type { EndpointLogs, McpHttpOptions } from './endpoint';
+export { McpEndpoint } from './endpoint';
+export { DEFAULT_MAX_BODY_BYTES } from './options';
+export type { McpHttpOptions } from './options';
+export type { EndpointLogs } from './responses';
 export type { Refusal, Token, TokenGuard } from './token';

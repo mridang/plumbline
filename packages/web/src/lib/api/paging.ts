@@ -15,6 +15,7 @@
 
 import { base64 } from '@/utils/base64';
 import { ApiError } from './error';
+import type { CursorPosition, Slice } from './slice';
 
 /**
  * The default page size when the client asks for none.
@@ -29,30 +30,6 @@ export const DEFAULT_LIMIT = 20;
  * @public
  */
 export const MAX_LIMIT = 100;
-
-/**
- * Where a page starts after: the sort key and id of the previous page's last item.
- *
- * @public
- */
-export interface CursorPosition {
-  /** The sort key of the last item. */
-  readonly key: string;
-  /** The identifier of the last item. */
-  readonly id: string;
-}
-
-/**
- * One page of already-sorted items, with the position of the last when more follow.
- *
- * @public
- */
-export interface Slice<T> {
-  /** The items on this page. */
-  readonly items: readonly T[];
-  /** Position of the last item, when more follow. */
-  readonly next?: CursorPosition;
-}
 
 /**
  * The pieces a handler uses to compute a cursor-paginated page.

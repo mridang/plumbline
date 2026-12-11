@@ -44,8 +44,8 @@
  * `whoIs` and `findWidget` stand for the app's own code.
  */
 export { ApiError } from './error';
-export type { Slice } from './paging';
+export type { Slice } from './slice';
 export { Api } from './api';
-export type { ApiOptions } from './api';
+export type { ApiOptions } from './options';
 export type { Call, Definition, Item } from './definition';
 export type { HttpMethod } from './method';

@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it } from '@jest/globals';
 import { D1RateLimitStore } from '@/lib/cloudflare';
 import { RateLimiter, MemoryRateLimitStore } from '@/utils/limit';
 import { FixedClock } from '@/utils/clock';
-import { RATE_LIMITS_TABLE } from '../helpers/db/counters-table';
-import { d1Engine } from '../helpers/db/d1-engine';
+import { RATE_LIMITS_TABLE } from '../../helpers/db/counters-table';
+import { d1Engine } from '../../helpers/db/d1-engine';
 import type { RateLimit } from '@/utils/limit';
 
 const TOOLS: RateLimit = { name: 'tool', limit: 3, windowSeconds: 60 };

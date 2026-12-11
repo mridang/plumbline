@@ -56,7 +56,7 @@
  * }
  * ```
  */
-export { Model } from './models/model';
+export { Model } from './models';
 export type {
   ModelClass,
   ModelOptions,
@@ -64,10 +64,10 @@ export type {
   ModelFields,
   ModelInstance,
   ModelWire,
-} from './models/model';
-export { ModelError } from './models/error';
-export type { ModelIssue } from './models/error';
-export { isoDate } from './models/date';
+} from './models';
+export { ModelError } from './models';
+export type { ModelIssue } from './models';
+export { isoDate } from './models';
 export type {
   Assets,
   Background,

@@ -8,7 +8,7 @@
 
 import { ApiError } from './error';
 import { paging } from './paging';
-import type { CursorPosition, Slice } from './paging';
+import type { CursorPosition, Slice } from './slice';
 
 /**
  * Order two texts as code points, so the cursor order never depends on a collator.

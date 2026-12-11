@@ -1,6 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 import { NOT_BLANK } from '@/lib/mcp';
-import { PROBLEMS_SHOWN, jsonSchema } from '@/lib/mcp/schema/schema';
+import { PROBLEMS_SHOWN } from '@/lib/mcp/schema/keywords';
+import { jsonSchema } from '@/lib/mcp/schema/schema';
 import type { JsonSchema } from '@/lib/mcp';
 
 /** The problems found, with the subject spelled out as "It". */

@@ -26,7 +26,7 @@
  * import { GitHubAppClient, GitHubClient } from '@/lib/github';
  *
  * const app = new GitHubAppClient({ appId, slug, privateKey });
- * const token = await app.installationToken(installationId, fetch);
+ * const token = await app.installationToken(installationId);
  * if (token.ok) {
  *   const api = new GitHubClient(token.value.token, fetch);
  *   const repos = await api.repositories();
@@ -49,8 +49,8 @@ export type {
   PullRef,
   Repo,
 } from './api';
-export { GitHubAppClient } from './auth/app';
-export type { GitHubAppCredentials } from './auth/app';
-export { JsonClient } from './transport/json';
-export type { JsonRequest } from './transport/json';
-export type { Failed, Result, Succeeded } from './transport/result';
+export { GitHubAppClient } from './auth';
+export type { GitHubAppCredentials } from './auth';
+export { JsonClient } from './transport';
+export type { JsonRequest } from './transport';
+export type { Failed, Result, Succeeded } from './transport';

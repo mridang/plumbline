@@ -9,7 +9,7 @@
 
 import { z } from 'zod';
 import { McpTool, READS, toolEffects, toolResults } from '@/lib/mcp';
-import { READS_THE_WEB } from '@/lib/mcp/tool/tool';
+import { READS_THE_WEB } from '@/lib/mcp/tool/effects';
 import type {
   ArgumentSpellings,
   JsonSchema,

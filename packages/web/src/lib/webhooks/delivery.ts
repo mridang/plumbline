@@ -11,7 +11,7 @@
 import { z } from 'zod';
 
 import type { EventMap, Verified } from './provider';
-import type { WebhookCaller } from './webhook';
+import type { WebhookCaller } from './call';
 
 /** The JSON value a body parses to. */
 const Json = z.json();

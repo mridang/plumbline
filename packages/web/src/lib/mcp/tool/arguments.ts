@@ -12,13 +12,14 @@
  * as a refusal naming each problem.
  */
 
-import { jsonSchema } from '../schema/schema';
+import { jsonSchema } from '../schema';
 import { toolResults } from './results';
 import { toolArgs } from './args';
 import { InvalidToolArgumentsError } from './errors';
 import type { ToolResult } from './results';
-import type { JsonSchema } from '../schema/schema';
-import type { AnyMcpTool, ToolArgs } from './tool';
+import type { JsonSchema } from '../schema';
+import type { AnyMcpTool } from './tool';
+import type { ToolArgs } from './spellings';
 
 /** Arguments that fit the schema, or the refusal to answer with instead. */
 export type CheckedArguments =

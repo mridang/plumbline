@@ -9,8 +9,8 @@
  * the places hosts read it, and the sign-in a call needs.
  */
 
-import type { JsonSchema } from '../schema/schema';
-import type { ToolAnnotations } from '../tool/tool';
+import type { JsonSchema } from '../schema';
+import type { ToolAnnotations } from '../tool/effects';
 import type { ToolRegistry } from './registry';
 import type { ScopePolicy } from '../scopes';
 

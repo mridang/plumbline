@@ -8,7 +8,7 @@
 
 import type { HealthEndpoint } from '../health';
 import type { SiteFiles } from '../files/site';
-import type { ReportCollector } from '../reports/collector';
+import type { ReportCollector } from '../reports';
 import type { SecurityMiddleware } from '../middleware';
 import type { Answer, Exchange, Feature, Next } from '../site';
 import type { ShellContext } from '../shell';

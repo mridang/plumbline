@@ -8,13 +8,12 @@
  * injected `fetch`, and knows nothing about what the app stores. A failed call
  * throws a {@link GitHubError} carrying the HTTP status.
  *
- * The operations themselves live in `resources/`, one module per kind of
+ * The request layer lives in `requests.ts` ({@link GitHubRequests}), and this
+ * class adds the operations. Those live in `resources/`, one module per kind of
  * resource; the methods here hand each one this client as its {@link Calls}.
  */
 
-import { decodeChunks, readChunks } from '@/utils/body';
-import { JsonClient } from '../transport/json';
-import { GitHubError, TooLargeError } from './errors';
+import { GitHubRequests } from './requests';
 import {
   commentOnIssue,
   createCheckRun,
@@ -26,8 +25,6 @@ import {
   openIssue,
   pullRequestsOf,
 } from './resources';
-import type { z } from 'zod';
-import type { Calls } from './resources';
 import type {
   CheckRun,
   IssueChange,
@@ -36,230 +33,9 @@ import type {
   PullRef,
   Repo,
 } from './models';
-import type { Result } from '../transport/result';
-
-/** The base address of GitHub's REST API. */
-const API = 'https://api.github.com';
-
-/** The media type to ask JSON documents in. */
-const JSON_ACCEPT = 'application/vnd.github+json';
-
-/** The page size GitHub allows at most. */
-const PER_PAGE = 100;
-
-/** The most pages read of a list, so a huge account cannot run a request out of time. */
-const MAX_PAGES = 5;
-
-/** What a write sends: the method and the JSON body. */
-interface Write {
-  /** The method of the request. */
-  readonly method: 'POST' | 'PATCH';
-  /** The JSON body. */
-  readonly body: unknown;
-}
-
-/**
- * The headers of a request.
- *
- * @param token - the bearer token the request carries
- * @param accept - the media type to ask for
- * @param writes - whether the request carries a JSON body
- * @returns the headers
- */
-export function headersFor(token: string, accept: string, writes = false) {
-  return {
-    Authorization: `Bearer ${token}`,
-    Accept: accept,
-    'X-GitHub-Api-Version': '2022-11-28',
-    ...(writes ? { 'Content-Type': 'application/json' } : {}),
-  };
-}
-
-/**
- * Send a request and refuse an answer that is not a success.
- *
- * @param fetcher - the `fetch` to send with
- * @param token - the bearer token the request carries
- * @param path - the path on `api.github.com`
- * @param accept - the media type to ask for
- * @param write - the method and body, for a request that writes
- * @returns the response
- */
-export async function send(
-  fetcher: typeof fetch,
-  token: string,
-  path: string,
-  accept: string,
-  write?: Write,
-): Promise<Response> {
-  const response = await fetcher(`${API}${path}`, {
-    method: write?.method ?? 'GET',
-    headers: headersFor(token, accept, write !== undefined),
-    ...(write ? { body: JSON.stringify(write.body) } : {}),
-  });
-  if (!response.ok) {
-    throw new GitHubError(
-      `GitHub answered ${response.status} for ${path}`,
-      response.status,
-    );
-  }
-  return response;
-}
-
-/**
- * The decoded document of a call, or the {@link GitHubError} that says why not.
- *
- * @param path - the path, for the message
- * @param result - the outcome of the call
- * @returns the decoded document
- */
-export function unwrap<T>(path: string, result: Result<T>): T {
-  if (result.ok) {
-    return result.value;
-  }
-  throw result.status !== undefined && result.status >= 400
-    ? new GitHubError(
-        `GitHub answered ${result.status} for ${path}`,
-        result.status,
-      )
-    : new Error(
-        `GitHub's answer for ${path} was not what was expected: ${result.error}`,
-      );
-}
 
 /** Talks to the GitHub API with one bearer token. */
-export class GitHubClient implements Calls {
-  /** The `fetch` every request goes through, wrapped so Workers accept it as a method call. */
-  readonly #fetch: typeof fetch;
-  /** The JSON layer that reads and writes documents. */
-  readonly #http: JsonClient;
-
-  /**
-   * Make a client.
-   *
-   * @param token - the installation or user access token
-   * @param fetcher - the `fetch` to use; wrapped because Workers reject the global one called as a method
-   */
-  constructor(
-    private readonly token: string,
-    fetcher: typeof fetch = fetch,
-  ) {
-    this.#fetch = async (input, init) => fetcher(input, init);
-    this.#http = new JsonClient(API, this.#fetch);
-  }
-
-  /**
-   * A JSON document, checked against `schema`.
-   *
-   * @param path - the path on `api.github.com`
-   * @param schema - what the document must look like
-   * @returns the document
-   */
-  async json<T>(path: string, schema: z.ZodType<T>): Promise<T> {
-    const result = await this.#http.request(
-      {
-        path,
-        init: { method: 'GET', headers: headersFor(this.token, JSON_ACCEPT) },
-      },
-      schema,
-    );
-    return unwrap(path, result);
-  }
-
-  /**
-   * What GitHub answers to a POST or PATCH of `body`, checked against `schema`.
-   *
-   * @param method - the method to send
-   * @param path - the path on `api.github.com`
-   * @param body - the JSON body to send
-   * @param schema - what the answer must look like
-   * @returns the answer
-   */
-  async write<T>(
-    method: 'POST' | 'PATCH',
-    path: string,
-    body: unknown,
-    schema: z.ZodType<T>,
-  ): Promise<T> {
-    const result = await this.#http.request(
-      {
-        path,
-        init: {
-          method,
-          headers: headersFor(this.token, JSON_ACCEPT, true),
-          body: JSON.stringify(body),
-        },
-      },
-      schema,
-    );
-    return unwrap(path, result);
-  }
-
-  /**
-   * A file's text; a file longer than `maxBytes` (when given) is refused with a {@link TooLargeError}.
-   *
-   * @param path - the path on `api.github.com`
-   * @param maxBytes - the most bytes to read
-   * @returns the text
-   */
-  async text(path: string, maxBytes?: number): Promise<string> {
-    const response = await send(
-      this.#fetch,
-      this.token,
-      path,
-      'application/vnd.github.raw+json',
-    );
-    if (maxBytes === undefined) {
-      return response.text();
-    }
-    const { chunks, truncated } = await readChunks(response.body, maxBytes);
-    if (truncated) {
-      throw new TooLargeError(path);
-    }
-    return decodeChunks(chunks);
-  }
-
-  /**
-   * A POST whose answer is empty (a 204).
-   *
-   * @param path - the path on `api.github.com`
-   * @param body - the JSON body to send
-   */
-  async dispatch(path: string, body: unknown): Promise<void> {
-    await send(this.#fetch, this.token, path, JSON_ACCEPT, {
-      method: 'POST',
-      body,
-    });
-  }
-
-  /**
-   * Every item of a paged list, up to {@link MAX_PAGES} pages. `pick` takes
-   * the items out of a page (GitHub wraps some lists in an object).
-   *
-   * @param path - the path on `api.github.com`
-   * @param schema - what a page must look like
-   * @param pick - takes the items out of a page
-   * @returns the items of every page read
-   */
-  async list<P, I>(
-    path: string,
-    schema: z.ZodType<P>,
-    pick: (page: P) => readonly I[],
-  ): Promise<I[]> {
-    const from = async (page: number): Promise<I[]> => {
-      const got = pick(
-        await this.json(
-          `${path}${path.includes('?') ? '&' : '?'}per_page=${PER_PAGE}&page=${page}`,
-          schema,
-        ),
-      );
-      return got.length < PER_PAGE || page >= MAX_PAGES
-        ? [...got]
-        : [...got, ...(await from(page + 1))];
-    };
-    return from(1);
-  }
-
+export class GitHubClient extends GitHubRequests {
   /**
    * The repositories an installation token can reach.
    *

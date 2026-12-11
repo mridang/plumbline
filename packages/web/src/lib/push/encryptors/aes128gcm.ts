@@ -7,6 +7,7 @@
 import { base64 } from '@/utils/base64';
 import { buffers } from '@/utils/buffers';
 import { InvalidSubscriptionError } from '../errors';
+import { headerFor } from './header';
 import type { KeyPairSource, RandomSource } from '../sources/random';
 import type { Hkdf } from './hkdf';
 import type {
@@ -132,18 +133,7 @@ export class Aes128GcmEncryptor implements PayloadEncryptor {
       ),
     );
 
-    const rs = Uint8Array.of(
-      Math.floor(RECORD_SIZE / 2 ** 24) % 256,
-      Math.floor(RECORD_SIZE / 2 ** 16) % 256,
-      Math.floor(RECORD_SIZE / 2 ** 8) % 256,
-      RECORD_SIZE % 256,
-    );
-    const header = buffers.concat(
-      salt,
-      rs,
-      new Uint8Array([serverPub.length]),
-      serverPub,
-    );
+    const header = headerFor(salt, serverPub);
 
     return {
       body: buffers.concat(header, ciphertext),
@@ -170,9 +160,6 @@ export class Aes128GcmEncryptor implements PayloadEncryptor {
     }
   }
 }
-
-/** The size of one record: the whole message is a single record of at most this. */
-const RECORD_SIZE = 4096;
 
 /** Length of the random salt, in bytes. */
 const SALT_BYTES = 16;

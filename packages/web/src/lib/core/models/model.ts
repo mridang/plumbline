@@ -5,6 +5,7 @@
  */
 import { z } from 'zod';
 import { ModelError } from './error';
+import type { ModelOptions } from './types';
 
 /**
  * The declaration of a model: each field name with the Zod schema that checks it.
@@ -74,16 +75,6 @@ export type ModelInstance<S extends ModelDefinition> = Readonly<
 
 /** Proof that a constructor call comes from `parse`, which checks the data first. */
 const PARSED: unique symbol = Symbol('parsed');
-
-/**
- * How a model checks its data.
- *
- * @public
- */
-export interface ModelOptions {
-  /** Refuse a field the definition does not declare, rather than dropping it. Off by default. */
-  readonly strict?: boolean;
-}
 
 /**
  * Make a model base from its definition.

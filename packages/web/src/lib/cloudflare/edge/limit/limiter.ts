@@ -6,36 +6,15 @@
  * (local development, tests) or one that throws lets the request through.
  */
 
-import { errorMessage, logError } from '@/utils/log';
-import { ClientAddress } from '../address/client';
+import { ClientAddress } from '../address';
 import { BindingLimiter } from '../../limiter/limiter';
+import { isBinding, logCounterFailure } from './binding';
 import { CounterKeys } from './keys';
 import { RefusalResponses } from './refusal';
 import { GenericRequestClasses } from './generic';
-import type { LimitBinding } from '../../limiter/limiter';
+import type { EdgeLimitEnv, EdgeLimiterOptions } from './options';
+import type { AddressResolver } from '../address';
 import type { EdgeLimits } from './classes';
-import type { AddressResolver } from '../address/resolver';
-
-/**
- * The bindings the Worker may have; absent ones are skipped.
- *
- * @public
- */
-export type EdgeLimitEnv = Readonly<Record<string, unknown>>;
-
-/**
- * What an {@link EdgeLimiter} is built from.
- *
- * @public
- */
-export interface EdgeLimiterOptions {
-  /** The classes, the rule that sorts requests into them, and the session cookie. */
-  readonly limits: EdgeLimits;
-  /** How a caller's network is worked out; {@link ClientAddress} by default. */
-  readonly addresses?: AddressResolver;
-  /** Told when a counter could not be reached; logs the failure by default. */
-  readonly onCounterFailure?: (binding: string, error: unknown) => void;
-}
 
 /**
  * Refuses the requests that are over their limit.
@@ -148,32 +127,8 @@ export class EdgeLimiter {
     try {
       return await new BindingLimiter(candidate).limit(key);
     } catch (error) {
-      (this.options.onCounterFailure ?? this.logFailure)(binding, error);
+      (this.options.onCounterFailure ?? logCounterFailure)(binding, error);
       return true;
     }
   }
-
-  /** Log that a counter could not be reached. */
-  private readonly logFailure = (binding: string, error: unknown): void => {
-    logError({
-      event: 'edge-limit.counter-failed',
-      binding,
-      error: errorMessage(error),
-    });
-  };
-}
-
-/**
- * Whether `value` is a usable binding.
- *
- * @param value - what the environment holds under the name
- * @returns `true` when the value is a usable binding
- */
-function isBinding(value: unknown): value is LimitBinding {
-  return (
-    typeof value === 'object' &&
-    value !== null &&
-    'limit' in value &&
-    typeof value.limit === 'function'
-  );
 }
