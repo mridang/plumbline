@@ -9,11 +9,11 @@
  * What an app counts against its rate limits is in its own `extras.ts`.
  */
 
-import { WorkersCacheProvider } from '@/lib/cloudflare';
-import { WebShell } from '@/lib/web';
+import { CloudflareAssets, WorkersCacheProvider } from '@/lib/cloudflare';
+import { SECURITY_HEADERS, StaticAssets, WebShell } from '@/lib/web';
 import { errorContext } from '@/utils/tracing';
 import {
-  APP_ASSETS,
+  APP_ASSET_RULES,
   APP_CACHE_CONTROL,
   APP_EDGE_CACHE,
   APP_EDGE_LIMITER,
@@ -29,6 +29,28 @@ export type ServeEnv = EdgeLimitEnv & {
   readonly CF_VERSION_METADATA?: { readonly id?: string };
   readonly ASSETS?: { fetch(request: Request): Promise<Response> };
 };
+
+/**
+ * The static files the Worker serves itself, fetched from the ASSETS binding
+ * of the request's environment. Built here, the composition root, so the
+ * platform's binding is named nowhere else.
+ *
+ * @returns the answerer for the app's static files
+ */
+export function appAssets(): StaticAssets<ServeEnv> {
+  return new StaticAssets<ServeEnv>(
+    {
+      fetcher: async (request, env) => {
+        if (!env.ASSETS) {
+          throw new Error('the ASSETS binding is missing');
+        }
+        return new CloudflareAssets(env.ASSETS).fetch(request);
+      },
+      rules: APP_ASSET_RULES,
+    },
+    { securityHeaders: SECURITY_HEADERS, defaultResourcePolicy: 'same-site' },
+  );
+}
 
 /** The app that answers what the edge does not: the generated OpenNext handler. */
 export type ServeApp = ShellApp<ExecutionContext>;
@@ -89,7 +111,7 @@ export class WorkerServer {
       cacheControl: deps.cacheControl ?? APP_CACHE_CONTROL,
       limiter: deps.limiter ?? APP_EDGE_LIMITER,
       files: deps.files ?? APP_FILES,
-      assets: deps.assets ?? APP_ASSETS,
+      assets: deps.assets ?? appAssets(),
       health: deps.health ?? APP_HEALTH,
       ...(cache ? { cache } : {}),
       onFlow: async (flowId) => errorContext.set({ 'flow.id': flowId }),

@@ -3,8 +3,8 @@ import path from 'node:path';
 import { describe, expect, it } from '@jest/globals';
 
 import { packageDirectorySync } from 'package-directory';
+import { appAssets } from '@/domain/http/worker-server';
 import {
-  APP_ASSETS,
   APP_CACHE_CONTROL,
   APP_EDGE_CACHE,
   APP_SECURITY,
@@ -123,7 +123,7 @@ describe('the files the Worker serves from the asset store', () => {
     ['/screenshots/a.png', 'public, max-age=86400', 'cross-origin'],
     ['/sw.js', 'no-cache', 'same-site'],
   ])('%s gets the rule of public/_headers', async (route, cache, policy) => {
-    const res = await APP_ASSETS.answer(get(route), env);
+    const res = await appAssets().answer(get(route), env);
     expect(res?.headers.get('cache-control')).toBe(cache);
     expect(res?.headers.get('cross-origin-resource-policy')).toBe(policy);
     for (const [name, value] of Object.entries(SECURITY_HEADERS)) {
@@ -134,7 +134,7 @@ describe('the files the Worker serves from the asset store', () => {
 
   it('leaves every other path to the platform and the app', async () => {
     expect(
-      await APP_ASSETS.answer(get('/_next/static/a.js'), env),
+      await appAssets().answer(get('/_next/static/a.js'), env),
     ).toBeUndefined();
   });
 });
@@ -158,5 +158,11 @@ describe('the app’s edge cache settings', () => {
     if (name === undefined) {
       expect(APP_EDGE_CACHE.isCacheable(get(`${page}?x=1`))).toBe(false);
     }
+  });
+
+  it('refuses to answer a static file when the ASSETS binding is missing', async () => {
+    await expect(appAssets().answer(get('/sw.js'), {})).rejects.toThrow(
+      'the ASSETS binding is missing',
+    );
   });
 });

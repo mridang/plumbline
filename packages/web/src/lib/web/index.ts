@@ -8,6 +8,8 @@
  */
 
 export { WebShell } from './shell';
+export { StaticAssets } from './assets';
+export type { AssetRule, StaticAssetsOptions } from './assets';
 export type { ShellApp, ShellParts } from './shell';
 export { SiteStructuredData } from './seo/structured';
 export type { SiteDocument } from './files/site';

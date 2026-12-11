@@ -8,7 +8,7 @@
  * of them.
  */
 
-import { CloudflareAssets, EdgeLimiter } from '@/lib/cloudflare';
+import { EdgeLimiter } from '@/lib/cloudflare';
 import { WebShell } from '@/lib/web';
 import {
   BACKGROUND_COLOR,
@@ -42,6 +42,7 @@ import {
   PUBLIC_PAGES,
   RARELY_CHANGING,
 } from './site';
+import type { AssetRule } from '@/lib/web';
 import type { EdgeLimitEnv } from '@/lib/cloudflare';
 
 /**
@@ -50,6 +51,28 @@ import type { EdgeLimitEnv } from '@/lib/cloudflare';
  * to the client's address, so it needs a policy and an opener rule of its own.
  */
 export const APPROVAL_PATH = '/oauth/authorize';
+
+/**
+ * The static files the Worker serves itself, and the headers each carries. The
+ * same paths are listed in `wrangler.jsonc` (`assets.run_worker_first`), so
+ * their headers are set here and not in `public/_headers`. The icons and the
+ * install screenshots are also loaded by other sites and the browser's install
+ * dialog on purpose. The composition root (`worker-server.ts`) fetches them
+ * from the Worker's ASSETS binding.
+ */
+export const APP_ASSET_RULES: readonly AssetRule[] = [
+  {
+    pattern: '/icons/*',
+    cacheControl: 'public, max-age=86400',
+    crossOriginResourcePolicy: 'cross-origin',
+  },
+  {
+    pattern: '/screenshots/*',
+    cacheControl: 'public, max-age=86400',
+    crossOriginResourcePolicy: 'cross-origin',
+  },
+  { pattern: '/sw.js', cacheControl: 'no-cache' },
+];
 
 /** The shell of this app: its policy, headers, cache rules, files and limits, set up once. */
 export const APP_SHELL = WebShell.configure<
@@ -104,31 +127,6 @@ export const APP_SHELL = WebShell.configure<
     database: (env) => Boolean(env.DB),
     check: async () => appHealth.check(),
   },
-  // The few static files the Worker serves itself (wrangler.jsonc
-  // `assets.run_worker_first` lists the same paths), so their headers are set
-  // here and not in `public/_headers`. The icons and the install screenshots
-  // are also loaded by other sites and the browser's install dialog on purpose.
-  assets: {
-    fetcher: async (request, env) => {
-      if (!env.ASSETS) {
-        throw new Error('the ASSETS binding is missing');
-      }
-      return new CloudflareAssets(env.ASSETS).fetch(request);
-    },
-    rules: [
-      {
-        pattern: '/icons/*',
-        cacheControl: 'public, max-age=86400',
-        crossOriginResourcePolicy: 'cross-origin',
-      },
-      {
-        pattern: '/screenshots/*',
-        cacheControl: 'public, max-age=86400',
-        crossOriginResourcePolicy: 'cross-origin',
-      },
-      { pattern: '/sw.js', cacheControl: 'no-cache' },
-    ],
-  },
   limiter: new EdgeLimiter({ limits: EDGE_LIMITS }),
 });
 
@@ -143,9 +141,6 @@ export const APP_CACHE_CONTROL = APP_SHELL.parts.cacheControl;
 
 /** The standard files the Worker answers itself: `robots.txt`, `sitemap.xml`, the manifest, `security.txt`, `llms.txt` and the security policy. */
 export const APP_FILES = APP_SHELL.parts.files!;
-
-/** The static files the Worker serves itself, with their headers. */
-export const APP_ASSETS = APP_SHELL.parts.assets!;
 
 /** Answers `GET /health`. */
 export const APP_HEALTH = APP_SHELL.parts.health!;
