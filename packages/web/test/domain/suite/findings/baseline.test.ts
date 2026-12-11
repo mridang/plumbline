@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { GlobMatcher } from '@/domain/suite/config/globs';
+import { GlobMatcher } from '@/domain/modules/config';
 import { PreviewBaseline } from '@/domain/suite/findings/baseline';
 import type { Baseline } from '@/domain/suite/findings/baseline';
 import type { StoredFinding } from '@/domain/suite/findings/diff';

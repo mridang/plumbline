@@ -7,15 +7,17 @@ import {
 import { CheckResults } from '@/domain/suite/findings/check-results';
 import { DeploymentRunner } from '@/domain/suite/runs/runner';
 import { FindingDiffer } from '@/domain/suite/findings/differ';
-import { GlobMatcher } from '@/domain/suite/config/globs';
-import { PlanLimits } from '@/domain/suite/scanning/limits';
+import {
+  GlobMatcher,
+  RepoConfigLoader,
+  RuleEngine,
+  SiteAddressParser,
+  SuiteConfig,
+} from '@/domain/modules/config';
+import { PlanLimits } from '@/domain/modules/queue';
 import { PreviewBaseline } from '@/domain/suite/findings/baseline';
-import { RepoConfigLoader } from '@/domain/suite/config/loader';
-import { RULE_SETS, RuleEngine } from '@/domain/suite/config/rules';
 import { RunDispatcher } from '@/domain/suite/runs/dispatcher';
 import { RunReportWriter } from '@/domain/suite/runs/report-writer';
-import { SiteAddressParser } from '@/domain/suite/config/addresses';
-import { SuiteConfig } from '@/domain/suite/config/parser';
 import {
   MAX_NEW_ISSUES,
   SuitePublisher,
@@ -28,6 +30,7 @@ import { CHECKS } from '@/domain/modules/checks';
 
 import { DeploymentHandler } from '@/domain/suite/runs/handler';
 
+import { RULE_SETS, configCatalogue } from '../../../helpers/config';
 import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
 import { sqliteD1 } from '../../../helpers/db/sqlite-d1';
 import { GITHUB_ENV } from '../../modules/github/github-test-kit';
@@ -160,10 +163,10 @@ const handlerOf = (
   const reconciler = new SiteReconciler(repos.domains);
   const globs = new GlobMatcher();
   const differ = new FindingDiffer();
-  const rules = new RuleEngine();
+  const rules = new RuleEngine(configCatalogue);
   const baseline = new PreviewBaseline(globs);
   const addresses = new SiteAddressParser(graph.domains, graph.github);
-  const suiteConfig = new SuiteConfig(addresses);
+  const suiteConfig = new SuiteConfig(addresses, configCatalogue);
   const writer = new RunReportWriter(baseline);
   return new DeploymentHandler({
     runs: repos.runs,

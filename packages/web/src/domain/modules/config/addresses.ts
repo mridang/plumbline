@@ -8,8 +8,7 @@
  * never taken for the site.
  */
 
-import type { DomainsService } from '@/domain/modules/domains';
-import type { GithubService } from '@/domain/modules/github';
+import type { HostParser, RegistryHosts } from './ports';
 
 /** The host of an address that can be a site, or why it cannot. */
 export type SiteAddress =
@@ -24,8 +23,8 @@ const GITHUB_HOST = /(^|\.)github\.(com|io)$/u;
 
 /** Tells which addresses can be a site. */
 export class SiteAddressParser {
-  readonly #domainResources: Pick<DomainsService, 'parseHost'>;
-  readonly #deployments: Pick<GithubService, 'isRegistryHost'>;
+  readonly #domainResources: HostParser;
+  readonly #deployments: RegistryHosts;
 
   /**
    * Make the parser.
@@ -33,10 +32,7 @@ export class SiteAddressParser {
    * @param domainResources - reads host names
    * @param deployments - knows the package registries and app stores
    */
-  public constructor(
-    domainResources: Pick<DomainsService, 'parseHost'>,
-    deployments: Pick<GithubService, 'isRegistryHost'>,
-  ) {
+  public constructor(domainResources: HostParser, deployments: RegistryHosts) {
     this.#domainResources = domainResources;
     this.#deployments = deployments;
   }

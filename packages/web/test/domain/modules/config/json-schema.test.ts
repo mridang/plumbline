@@ -7,20 +7,21 @@ import {
   CONFIG_FILES,
   ENVIRONMENTS,
   SuiteConfig,
-} from '@/domain/suite/config/parser';
+} from '@/domain/modules/config/parser';
 import { DeploymentDetector } from '@/domain/modules/github';
-import { SiteAddressParser } from '@/domain/suite/config/addresses';
+import { SiteAddressParser } from '@/domain/modules/config/addresses';
 import {
   EXAMPLES,
   SCHEMA_PATH,
-  SCHEMA_URL,
   buildSchema,
   undocumentedKeys,
-} from '@/domain/suite/config/json-schema';
-import { DEFAULT_RULE_SET } from '@/domain/suite/config/rules';
+} from '@/domain/modules/config/json-schema';
+import { DEFAULT_RULE_SET } from '@/domain/modules/config/rules';
+import { SITE_URL } from '@/domain/shell/site';
 import { HTTP_SCHEME } from '../../../helpers/data.js';
+import { configCatalogue } from '../../../helpers/config';
 import { testServices } from '../../../helpers/graph';
-import type { JsonSchema } from '@/domain/suite/config/json-schema';
+import type { JsonSchema } from '@/domain/modules/config/json-schema';
 
 const DOMAIN_RESOURCES = testServices().domains;
 
@@ -29,6 +30,7 @@ const config = new SuiteConfig(
     DOMAIN_RESOURCES,
     new DeploymentDetector(DOMAIN_RESOURCES),
   ),
+  configCatalogue,
 );
 const parseConfig = config.parseConfig.bind(config);
 const parseLevel = config.parseLevel.bind(config);
@@ -37,7 +39,7 @@ const resolveRules = config.resolveRules.bind(config);
 /** Compares strings in the default locale order, built once. */
 const collator = new Intl.Collator();
 
-const schema = buildSchema();
+const schema = buildSchema(configCatalogue, SITE_URL);
 const validate = new Ajv2020({ strict: true }).compile(schema);
 
 /** The text of a file the reader takes, as the editor sees it once parsed. */
@@ -179,8 +181,8 @@ const FILES: readonly [string, string, boolean][] = [
 describe('buildSchema', () => {
   it('is a draft 2020-12 schema that names itself by the address it is served at', () => {
     expect(schema.$schema).toBe('https://json-schema.org/draft/2020-12/schema');
-    expect(schema.$id).toBe(SCHEMA_URL);
-    expect(SCHEMA_URL.endsWith(SCHEMA_PATH)).toBe(true);
+    expect(schema.$id).toBe(`${SITE_URL}${SCHEMA_PATH}`);
+    expect(schema.$id.endsWith(SCHEMA_PATH)).toBe(true);
   });
 
   it('refuses keys it does not know, at the top and in an environment', () => {

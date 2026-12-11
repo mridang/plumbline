@@ -19,7 +19,7 @@
 import { sink } from '@/utils/log';
 import { GitHubError } from '@/lib/github';
 import type { GitHubClient } from '@/lib/github';
-import type { Environment } from '../config/parser';
+import type { Environment } from '@/domain/modules/config';
 import type { RunReportWriter } from './report-writer';
 import type { StoredFinding } from '../findings/diff';
 

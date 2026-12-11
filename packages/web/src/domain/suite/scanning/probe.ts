@@ -30,7 +30,7 @@ import { sink } from '@/utils/log';
 import { createDatabase } from '@/domain/db';
 
 import { JOBS_PATH } from './scanner';
-import type { ScanJob } from './scanner';
+import type { ScanJob } from '@/domain/modules/queue';
 import type { SuiteRun } from '../runs/run-builder';
 
 /** The first `=` of a line, splitting a key from its value. */

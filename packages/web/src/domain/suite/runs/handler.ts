@@ -30,13 +30,16 @@ import type {
 import type { Deployment, DeploymentRunner, Deps } from './runner';
 import type { StoredFinding } from '../findings/diff';
 import type { FindingDiffer } from '../findings/differ';
-import type { GlobMatcher } from '../config/globs';
+import type {
+  GlobMatcher,
+  RepoConfigLoader,
+  ResolvedRules,
+  RuleEngine,
+  SiteAddressParser,
+  SuiteConfig,
+} from '@/domain/modules/config';
 import type { PreviewBaseline } from '../findings/baseline';
-import type { RepoConfigLoader } from '../config/loader';
-import type { RuleEngine } from '../config/rules';
 import type { RunDispatcher } from './dispatcher';
-import type { SiteAddressParser } from '../config/addresses';
-import type { ResolvedRules, SuiteConfig } from '../config/parser';
 import type { SuitePublisher } from '../issues/publisher';
 
 /** What the work can be given in place of the real thing, for tests. */

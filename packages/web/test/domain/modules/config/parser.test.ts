@@ -1,11 +1,11 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { DeploymentDetector } from '@/domain/modules/github';
-import { SiteAddressParser } from '@/domain/suite/config/addresses';
-import { CONFIG_FILES, SuiteConfig } from '@/domain/suite/config/parser';
+import { SiteAddressParser } from '@/domain/modules/config/addresses';
+import { CONFIG_FILES, SuiteConfig } from '@/domain/modules/config/parser';
 import { findCheck } from '@/domain/modules/checks';
-import { RULE_SETS } from '@/domain/suite/config/rules';
 import { HTTP_SCHEME } from '../../../helpers/data.js';
+import { RULE_SETS, configCatalogue } from '../../../helpers/config';
 import { testServices } from '../../../helpers/graph';
 
 const DOMAIN_RESOURCES = testServices().domains;
@@ -15,6 +15,7 @@ const config = new SuiteConfig(
     DOMAIN_RESOURCES,
     new DeploymentDetector(DOMAIN_RESOURCES),
   ),
+  configCatalogue,
 );
 const parseConfig = config.parseConfig.bind(config);
 const parseLevel = config.parseLevel.bind(config);

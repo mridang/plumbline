@@ -18,8 +18,6 @@
 
 import { z } from 'zod';
 
-import { CHECKS, RULE_SET_DEFS } from '@/domain/modules/checks';
-import { SITE_URL } from '@/domain/shell/site';
 import {
   CONFIG_FILES,
   ConfigModel,
@@ -27,12 +25,10 @@ import {
   OverlayModel,
 } from './parser';
 import { DEFAULT_RULE_SET } from './rules';
+import type { Catalogue } from './ports';
 
 /** Where the schema is served, and so its `$id`. */
 export const SCHEMA_PATH = '/schemas/plumbline.schema.json';
-
-/** The address of the schema. */
-export const SCHEMA_URL = `${SITE_URL}${SCHEMA_PATH}`;
 
 /** A JSON Schema, or a piece of one. */
 export type JsonSchema = Record<string, unknown>;
@@ -140,12 +136,12 @@ export const EXAMPLES: readonly JsonSchema[] = [
 ];
 
 /** The schema of `extends`: one rule set, or a list of them. */
-function extendsSchema() {
+function extendsSchema(catalogue: Pick<Catalogue, 'ruleSets'>) {
   const name = {
     title: 'A rule set',
     anyOf: [
       {
-        oneOf: RULE_SET_DEFS.map((set) => ({
+        oneOf: catalogue.ruleSets.map((set) => ({
           const: set.id,
           description: set.description,
         })),
@@ -171,13 +167,13 @@ function extendsSchema() {
 }
 
 /** The schema of `rules`: every check of the catalogue, each with its level. */
-function rulesSchema() {
+function rulesSchema(catalogue: Pick<Catalogue, 'checks'>) {
   return {
     title: KEY_DOCS.get('rules')?.title,
     description: KEY_DOCS.get('rules')?.text,
     type: 'object',
     properties: Object.fromEntries(
-      CHECKS.map((check) => [
+      catalogue.checks.map((check) => [
         check.id,
         {
           $ref: '#/$defs/level',
@@ -299,8 +295,15 @@ const OWN = new Map(
  * which are read the same way). Keys the reader takes that need no more than
  * their type, such as `issues` and `dispatch`, are generated straight from its
  * zod schema.
+ *
+ * @param catalogue - the checks and rule sets the schema lists
+ * @param siteUrl - the app's public address, which the schema is served from
+ * @returns the schema
  */
-export function buildSchema() {
+export function buildSchema(
+  catalogue: Pick<Catalogue, 'checks' | 'ruleSets'>,
+  siteUrl: string,
+) {
   const properties = Object.fromEntries(
     Object.entries(ConfigModel.schema.shape).map(([key, type]) => {
       const own = OWN.get(key);
@@ -318,7 +321,7 @@ export function buildSchema() {
   );
   return {
     $schema: 'https://json-schema.org/draft/2020-12/schema',
-    $id: SCHEMA_URL,
+    $id: `${siteUrl}${SCHEMA_PATH}`,
     title: 'plumbline.yaml',
     description: `The rules Plumbline checks a repository's sites with (${CONFIG_FILES.join(', ')}, in the root of the repository). Everything is optional: with no file, a site gets ${DEFAULT_RULE_SET}.`,
     type: 'object',
@@ -332,8 +335,8 @@ export function buildSchema() {
           'off turns the rule off; warn and error report everything it finds as that severity; on reports each finding with the severity the check gave it. true, false, 0, 1 and 2 work too, as in ESLint.',
         ...jsonOf(LevelInput),
       },
-      extends: extendsSchema(),
-      rules: rulesSchema(),
+      extends: extendsSchema(catalogue),
+      rules: rulesSchema(catalogue),
       overlay: overlaySchema(),
       environments: environmentsSchema(),
       sites: sitesSchema(),

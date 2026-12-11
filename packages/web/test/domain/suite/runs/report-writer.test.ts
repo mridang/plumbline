@@ -11,7 +11,7 @@ import {
   MAX_ISSUE_FINDINGS,
   RunReportWriter,
 } from '@/domain/suite/runs/report-writer';
-import { GlobMatcher } from '@/domain/suite/config/globs';
+import { GlobMatcher } from '@/domain/modules/config';
 import { PreviewBaseline } from '@/domain/suite/findings/baseline';
 import { HTTP_SCHEME } from '../../../helpers/data.js';
 import type { Comparison } from '@/domain/suite/findings/baseline';

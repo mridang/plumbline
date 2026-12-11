@@ -3,8 +3,9 @@
  *
  * What runs the checks of a repository's sites after a deployment, and on a
  * schedule: reading `plumbline.yaml`, resolving the rules, building the run of a
- * scan, keeping the GitHub issues and check runs, the queue of scan jobs, the
- * cron trigger, and pausing a repository. The rest of the app asks the suite
+ * scan, keeping the GitHub issues and check runs, and pausing a repository. The
+ * configuration comes from the config module and the queue of scan jobs from
+ * the queue module. The rest of the app asks the suite
  * through this class; the classes it is made of are private to the package.
  */
 
@@ -13,29 +14,23 @@ import { CheckResults } from './findings/check-results';
 import { DeploymentHandler } from './runs/handler';
 import { DeploymentRunner } from './runs/runner';
 import { FindingDiffer } from './findings/differ';
-import { GlobMatcher } from './config/globs';
 import { IssueEventHandler } from './issues/events';
-import { PlanLimits } from './scanning/limits';
 import { PreviewBaseline } from './findings/baseline';
-import { RepoConfigLoader } from './config/loader';
 import { RepoPauser } from './issues/pauser';
-import { RuleEngine } from './config/rules';
 import { RunDispatcher } from './runs/dispatcher';
 import { RunReportWriter } from './runs/report-writer';
-import { ScanQueueService } from './scanning/queue';
 import { ScannerService } from './scanning/service';
-import { ScheduledTrigger } from './scanning/trigger';
-import { SiteAddressParser } from './config/addresses';
 import { SiteUnreachableError } from './scanning/scanner';
-import { SuiteConfig } from './config/parser';
 import { SuitePublisher } from './issues/publisher';
 import { SuiteRunBuilder } from './runs/run-builder';
 import { IssueHistoryRepository } from './repositories/issue-history';
-import { PendingScanRepository } from './repositories/pending-scans';
 import { SuiteRepository } from './repositories/state';
-import type { ScanQueue } from './scanning/queue';
-import type { DueSites } from './scanning/trigger';
-import type { ScanJob } from './scanning/scanner';
+import type { ConfigService, RepoConfigLoader } from '@/domain/modules/config';
+import type {
+  PlanLimits,
+  ScanJob,
+  ScannerNamespace,
+} from '@/domain/modules/queue';
 import type { SuiteRun } from './runs/run-builder';
 import type { Live } from '@/domain/modules/live';
 import type { DomainsService } from '@/domain/modules/domains';
@@ -56,12 +51,12 @@ export interface SuiteDependencies {
   readonly github: GithubService;
   /** Which repositories are off and which deployments named no address. */
   readonly repositories: RepositoriesService;
-  /** Finds the sites due for a check. */
-  readonly dueSites: DueSites;
+  /** Reads `plumbline.yaml` and applies the rules. */
+  readonly config: ConfigService;
+  /** What one Worker invocation may do, by plan. */
+  readonly limits: PlanLimits;
   /** Runs work after the response has been sent. */
   readonly background: (work: Promise<unknown>) => void;
-  /** The queue scan messages are sent to, or undefined where the Worker has none. */
-  readonly queue: ScanQueue | undefined;
 }
 
 /** The checks of a repository's sites. */
@@ -70,21 +65,17 @@ export class SuiteService {
   public readonly state: SuiteRepository;
   /** What was said of each issue over time. */
   public readonly issueHistory: IssueHistoryRepository;
-  /** The scans waiting to be run. */
-  public readonly pendingScans: PendingScanRepository;
   readonly #disabled: RepositoriesService['disabled'];
   readonly #github: GithubService;
-  readonly #limits = new PlanLimits();
+  readonly #limits: PlanLimits;
   readonly #scanner = new ScannerService();
-  readonly #config: SuiteConfig;
+  readonly #config: ConfigService['parser'];
   readonly #configLoader: RepoConfigLoader;
   readonly #runBuilder: SuiteRunBuilder;
   readonly #runner: DeploymentRunner;
   readonly #handler: DeploymentHandler;
   readonly #issueEvents: IssueEventHandler;
   readonly #pauser: RepoPauser;
-  readonly #queue: ScanQueueService;
-  readonly #trigger: ScheduledTrigger;
 
   /**
    * Make the suite.
@@ -92,14 +83,13 @@ export class SuiteService {
    * @param deps - what the suite is built from
    */
   public constructor(deps: SuiteDependencies) {
-    const { db, domains, reports, github, background, queue, repositories } =
+    const { db, domains, reports, github, background, repositories, config } =
       deps;
+    this.#limits = deps.limits;
     this.issueHistory = new IssueHistoryRepository(db);
     this.state = new SuiteRepository(db, this.issueHistory);
-    this.pendingScans = new PendingScanRepository(db);
     const repos = {
       suite: this.state,
-      pendingScans: this.pendingScans,
       previewReports: reports.previews,
       domains: domains.repository,
       github: github.links,
@@ -108,14 +98,12 @@ export class SuiteService {
     };
     this.#disabled = repos.disabled;
     this.#github = github;
-    const globs = new GlobMatcher();
+    const { globs, rules, addresses } = config;
     const differ = new FindingDiffer();
-    const rules = new RuleEngine();
     const baseline = new PreviewBaseline(globs);
-    const addresses = new SiteAddressParser(domains, github);
     const reportWriter = new RunReportWriter(baseline);
-    this.#config = new SuiteConfig(addresses);
-    this.#configLoader = new RepoConfigLoader(this.#config);
+    this.#config = config.parser;
+    this.#configLoader = config.loader;
     this.#runBuilder = new SuiteRunBuilder(reports, new CheckResults());
     const dispatcher = new RunDispatcher(reportWriter);
     const publisher = new SuitePublisher(repos.suite, reportWriter);
@@ -161,16 +149,6 @@ export class SuiteService {
       differ,
       addresses,
     });
-    this.#queue = new ScanQueueService(repos.pendingScans, this.#scanner);
-    this.#trigger = new ScheduledTrigger(
-      deps.dueSites,
-      repos.github,
-      github,
-      this.#queue,
-      this.#limits,
-      github,
-      queue,
-    );
   }
 
   /**
@@ -257,37 +235,28 @@ export class SuiteService {
   }
 
   /**
-   * Leave a job with the scan queue.
+   * The key a scan job is kept under in the queue.
    *
-   * @param args - the queue binding, the job and the time
-   * @returns whether a message was sent
+   * @param job - the job
+   * @returns the key
    */
-  public async enqueueScan(
-    ...args: Parameters<ScanQueueService['enqueueScan']>
-  ): Promise<boolean> {
-    return this.#queue.enqueueScan(...args);
+  public keyOf(job: Readonly<ScanJob>): string {
+    return this.#scanner.keyOf(job);
   }
 
   /**
-   * The Worker's `queue` handler: the scans and the dead-letter queue.
+   * Run a queued job in the scanner Durable Object called `name`.
    *
-   * @param args - the messages and the scanner namespace
+   * @param namespace - the scanner's namespace
+   * @param name - the object's name
+   * @param job - the job
    */
-  public async handleQueue(
-    ...args: Parameters<ScanQueueService['handle']>
+  public async runJobThrough(
+    namespace: ScannerNamespace | undefined,
+    name: string,
+    job: Readonly<ScanJob>,
   ): Promise<void> {
-    await this.#queue.handle(...args);
-  }
-
-  /**
-   * The Worker's `scheduled` handler. It only queues work, so it returns at once.
-   *
-   * @param env - the Worker's settings
-   */
-  public async scheduled(
-    env: Parameters<ScheduledTrigger['scheduled']>[0],
-  ): Promise<void> {
-    await this.#trigger.scheduled(env);
+    await this.#scanner.runJobThrough(namespace, name, job);
   }
 
   /**

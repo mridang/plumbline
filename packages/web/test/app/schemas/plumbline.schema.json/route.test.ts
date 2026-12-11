@@ -1,7 +1,8 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { GET } from '@/app/schemas/plumbline.schema.json/route';
-import { SCHEMA_PATH, SCHEMA_URL } from '@/domain/suite';
+import { SCHEMA_PATH } from '@/domain/modules/config';
+import { SITE_URL } from '@/domain/shell/site';
 import {
   APP_CACHE_CONTROL,
   APP_SECURITY,
@@ -20,7 +21,7 @@ describe('GET /schemas/plumbline.schema.json', () => {
     const res = await get();
     expect(res.status).toBe(200);
     const body = await res.json<{ $id: string; $schema: string }>();
-    expect(body.$id).toBe(SCHEMA_URL);
+    expect(body.$id).toBe(`${SITE_URL}${SCHEMA_PATH}`);
     expect(body.$schema).toBe('https://json-schema.org/draft/2020-12/schema');
   });
 

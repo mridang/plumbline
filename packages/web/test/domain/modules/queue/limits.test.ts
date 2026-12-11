@@ -5,7 +5,7 @@ import {
   PAID_LIMITS,
   PlanLimits,
   SCAN_CONCURRENCY,
-} from '@/domain/suite/scanning/limits';
+} from '@/domain/modules/queue/limits';
 
 const limits = new PlanLimits();
 const inBatches = limits.inBatches.bind(limits);

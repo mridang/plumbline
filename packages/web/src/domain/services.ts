@@ -33,11 +33,17 @@ import { settingsOf } from '@/domain/shell/settings';
 import { IdentityService } from '@/domain/modules/identity';
 import { BadgeService } from '@/domain/modules/badges';
 import {
+  CHECKS,
+  RULE_SET_DEFS,
+  checksInGroup,
   enabledChecks,
   expandSelection,
   findCheck,
   isCheckId,
+  isGroup,
 } from '@/domain/modules/checks';
+import { ConfigService } from '@/domain/modules/config';
+import { QueueService } from '@/domain/modules/queue';
 import { DomainsService } from '@/domain/modules/domains';
 import { GithubService, readGitHubConfig } from '@/domain/modules/github';
 import { Broadcaster, LiveService } from '@/domain/modules/live';
@@ -61,6 +67,7 @@ import {
 import { SITE_NAME, SITE_URL } from '@/domain/shell/site';
 import { getDatabase } from '@/domain/db';
 import type { AppSettings } from '@/domain/shell/settings';
+import type { Catalogue } from '@/domain/modules/config';
 import type { PushSubscriptionStore } from '@/lib/push';
 import type { HubNamespace, HubNotifier } from '@/domain/modules/live';
 import type { IdentityDependencies } from '@/domain/modules/identity';
@@ -137,6 +144,16 @@ function hubsOf(env: ServiceEnv): HubNamespace | null {
   return env.USER_HUB as unknown as HubNamespace;
 }
 
+/** The catalogue of checks, as the config module reads it (`plumbline.yaml` names its checks and rule sets). */
+export const configCatalogue: Catalogue = {
+  checks: CHECKS,
+  ruleSets: RULE_SET_DEFS,
+  findCheck: (id) => findCheck(id),
+  isCheckId: (id) => isCheckId(id),
+  isGroup: (name) => isGroup(name),
+  checksInGroup: (group) => checksInGroup(group),
+};
+
 /** Every service of the app, over one database and one set of settings. */
 export class Services {
   readonly scans: ScansService;
@@ -144,6 +161,8 @@ export class Services {
   readonly reports: ReportsService;
   readonly github: GithubService;
   readonly repositories: RepositoriesService;
+  readonly config: ConfigService;
+  readonly queue: QueueService;
   readonly suite: SuiteService;
   readonly identity: IdentityService;
   readonly badges: BadgeService;
@@ -267,19 +286,54 @@ export class Services {
       domains: this.domains,
       config: readGitHubConfig(settings),
       fetcher: outbound,
-      suite: () => this.suite,
+      suite: () => ({
+        classifyDeployment: (delivery) =>
+          this.suite.classifyDeployment(delivery),
+        handleIssueEvent: async (...args) =>
+          this.suite.handleIssueEvent(...args),
+        loadConfig: async (...args) => this.suite.loadConfig(...args),
+        enqueueScan: async (sender, job) =>
+          this.queue.scans.enqueueScan(sender, job),
+      }),
       queue: () => scanQueue,
       origins: appOrigins,
       background,
     });
+    this.config = new ConfigService({
+      hosts: { parseHost: (raw) => this.domains.parseHost(raw) },
+      registries: {
+        isRegistryHost: (host) => this.github.isRegistryHost(host),
+      },
+      catalogue: configCatalogue,
+    });
+    this.queue = new QueueService({
+      db,
+      dueSites: this.findDueSites,
+      installations: {
+        isConfigured: () => this.github.config !== null,
+        staleInstallation: async (before) =>
+          this.github.links.staleInstallation(before),
+        touchInstallation: async (installationId, at) =>
+          this.github.links.touchInstallation(installationId, at),
+        syncAsApp: async (userId, installationId) => {
+          await this.github.syncAsApp(userId, installationId);
+        },
+      },
+      scanner: {
+        keyOf: (job) => this.suite.keyOf(job),
+        runJobThrough: async (namespace, name, job) =>
+          this.suite.runJobThrough(namespace, name, job),
+      },
+      sender: scanQueue,
+    });
     this.suite = new SuiteService({
       db,
-      queue: scanQueue,
       domains: this.domains,
       reports: this.reports,
       github: this.github,
       repositories: this.repositories,
-      dueSites: this.findDueSites,
+      config: this.config,
+      limits: this.queue.limits,
       background,
     });
     this.push = new PushService(

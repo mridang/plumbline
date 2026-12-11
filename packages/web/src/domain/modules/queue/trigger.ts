@@ -8,7 +8,7 @@
  * longest ago, so a repository deleted or added while no webhook reached us is
  * still noticed. It does not scan anything itself: it leaves a re-check of each
  * due site (the ones checked longest ago first) with the scan queue
- * (`domain/suite/queue.ts`), which runs them in scanner containers of their
+ * (`scan-queue.ts`), which runs them in scanner containers of their
  * own, and sends again the jobs that have waited too long. A run that failed,
  * because the scanner was busy or restarting, does not count as a check, so the
  * site stays due. A repository whose checks a person turned off is never
@@ -19,33 +19,15 @@ import { sink } from '@/utils/log';
 
 import { FREE_LIMITS } from './limits';
 import type { PlanLimits } from './limits';
-import type { GithubRepository, GithubService } from '@/domain/modules/github';
-import type { ScanQueue, ScanQueueService } from './queue';
+import type { ScanQueue } from './model';
+import type { DueSites, SiteSync } from './ports';
+import type { ScanQueueService } from './scan-queue';
 
 /** Sites checked by one trigger on the Free plan. */
 export const SCHEDULED_BATCH = FREE_LIMITS.scheduledBatch;
 
 /** A site is due again after this long without a check, in milliseconds (the trigger looks every ten minutes). */
 export const RECHECK_AFTER_MS = 6 * 60 * 60 * 1000;
-
-/** A site found through GitHub, with the person it belongs to. */
-export interface DueSite {
-  readonly user_id: number;
-  readonly host: string;
-  readonly repo: string | null;
-}
-
-/** Finds the sites that are due for a check. */
-export interface DueSites {
-  /**
-   * The sites last checked before `cutoff` or never, the longest-waiting first.
-   *
-   * @param cutoff - sites last checked before this time are due
-   * @param limit - the most sites to return
-   * @returns the due sites
-   */
-  of(cutoff: string, limit: number): Promise<DueSite[]>;
-}
 
 /** The settings of the Worker the trigger reads. */
 export interface TriggerEnv {
@@ -55,40 +37,32 @@ export interface TriggerEnv {
 /** Does what the cron trigger is for: re-checks due sites and re-reads stale installations. */
 export class ScheduledTrigger {
   readonly #suite: DueSites;
-  readonly #github: GithubRepository;
-  readonly #githubReader: Pick<GithubService, 'syncAsApp'>;
+  readonly #github: SiteSync;
   readonly #queue: ScanQueueService;
   readonly #limits: PlanLimits;
-  readonly #githubApi: Pick<GithubService, 'config'>;
   readonly #sender: ScanQueue | undefined;
 
   /**
    * Make the trigger.
    *
    * @param suite - finds the sites that are due
-   * @param github - the installations
-   * @param githubReader - reads an installation
+   * @param github - the installations: which are stale, and reading one
    * @param queue - the scan queue
    * @param limits - what the plan allows
-   * @param githubApi - the GitHub client, whose settings say whether GitHub is set up
    * @param sender - the queue's producer, or undefined where the Worker has no queue
    */
   public constructor(
     suite: DueSites,
-    github: GithubRepository,
-    githubReader: Pick<GithubService, 'syncAsApp'>,
+    github: SiteSync,
     queue: ScanQueueService,
     limits: PlanLimits,
-    githubApi: Pick<GithubService, 'config'>,
     sender: ScanQueue | undefined,
   ) {
     this.#sender = sender;
     this.#suite = suite;
     this.#github = github;
-    this.#githubReader = githubReader;
     this.#queue = queue;
     this.#limits = limits;
-    this.#githubApi = githubApi;
   }
 
   /**
@@ -168,9 +142,9 @@ export class ScheduledTrigger {
    * @param env - the Worker's settings
    */
   public async scheduled(env: Readonly<TriggerEnv>): Promise<void> {
-    if (this.#githubApi.config) {
+    if (this.#github.isConfigured()) {
       await this.resyncStaleInstallation(async (userId, installationId) => {
-        await this.#githubReader.syncAsApp(userId, installationId);
+        await this.#github.syncAsApp(userId, installationId);
       });
     }
     const queue = this.#sender;

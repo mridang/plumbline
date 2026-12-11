@@ -5,10 +5,7 @@ import {
   SiteUnreachableError,
 } from '@/domain/suite/scanning/scanner';
 import { ScannerService } from '@/domain/suite/scanning/service';
-import type {
-  ScannerNamespace,
-  SuiteJob,
-} from '@/domain/suite/scanning/scanner';
+import type { ScannerNamespace, SuiteJob } from '@/domain/modules/queue';
 
 const scanner = new ScannerService();
 

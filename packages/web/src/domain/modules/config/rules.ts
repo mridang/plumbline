@@ -19,8 +19,8 @@
  * configuration file turns it on.
  */
 
-import { findCheck, RULE_SET_DEFS } from '@/domain/modules/checks';
-import type { CheckResult, Finding } from '../findings/check-results';
+import type { CheckResult, Finding } from './model';
+import type { Catalogue } from './ports';
 
 /** How a rule reports. */
 export type Level = 'off' | 'on' | 'warn' | 'error';
@@ -28,19 +28,40 @@ export type Level = 'off' | 'on' | 'warn' | 'error';
 /** A rule set: the levels it sets, by rule id. */
 export type RuleSet = Readonly<Record<string, Level>>;
 
-/** The rule sets that ship with the app, by the name a configuration file extends. */
-export const RULE_SETS: Readonly<Record<string, RuleSet>> = Object.fromEntries(
-  RULE_SET_DEFS.map((set) => [
-    set.id,
-    Object.fromEntries(set.members.map((id) => [id, 'on' as const])),
-  ]),
-);
+/**
+ * The rule sets that ship with the app, by the name a configuration file
+ * extends, worked out from the catalogue's definitions.
+ *
+ * @param catalogue - the checks and rule sets
+ * @returns each set's levels, by set name
+ */
+export function ruleSetsOf(
+  catalogue: Pick<Catalogue, 'ruleSets'>,
+): Readonly<Record<string, RuleSet>> {
+  return Object.fromEntries(
+    catalogue.ruleSets.map((set) => [
+      set.id,
+      Object.fromEntries(set.members.map((id) => [id, 'on' as const])),
+    ]),
+  );
+}
 
 /** The rule set a site with no configuration uses. */
 export const DEFAULT_RULE_SET = 'plumbline:recommended';
 
 /** Applies the levels of the rules to what the checks found. */
 export class RuleEngine {
+  readonly #catalogue: Pick<Catalogue, 'findCheck'>;
+
+  /**
+   * Make the engine.
+   *
+   * @param catalogue - finds a check, to tell its tier
+   */
+  public constructor(catalogue: Pick<Catalogue, 'findCheck'>) {
+    this.#catalogue = catalogue;
+  }
+
   /**
    * The checks' findings as the rules say they are reported: a rule that is off
    * (or is not in the levels at all) reports nothing, `warn` and `error` set the
@@ -56,7 +77,8 @@ export class RuleEngine {
         id: check.id,
         findings: check.findings.flatMap((found): Finding[] => {
           const severity = this.severityUnder(level, found.severity);
-          const experimental = findCheck(check.id)?.tier === 'experimental';
+          const experimental =
+            this.#catalogue.findCheck(check.id)?.tier === 'experimental';
           if (level === 'on' && experimental && severity === 'error') {
             return [{ ...found, severity: 'warning' }];
           }

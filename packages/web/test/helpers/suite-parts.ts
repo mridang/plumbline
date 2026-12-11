@@ -1,5 +1,5 @@
+import { GlobMatcher } from '@/domain/modules/config';
 import {
-  GlobMatcher,
   PreviewBaseline,
   RunReportWriter,
   SuitePublisher,

@@ -6,16 +6,15 @@ import {
   RECHECK_AFTER_MS,
   SCHEDULED_BATCH,
   ScheduledTrigger,
-} from '@/domain/suite/scanning/trigger';
-import { PlanLimits } from '@/domain/suite/scanning/limits';
-import { ScanQueueService } from '@/domain/suite/scanning/queue';
-import { ScannerService } from '@/domain/suite/scanning/service';
+} from '@/domain/modules/queue/trigger';
+import { PlanLimits } from '@/domain/modules/queue/limits';
+import { ScanQueueService } from '@/domain/modules/queue/scan-queue';
 
 import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
 import { sqliteD1 } from '../../../helpers/db/sqlite-d1';
 import { captureLogs } from '../../../helpers/logs';
 import { graphOf } from '../../../helpers/graph';
-import type { ScanQueue } from '@/domain/suite/scanning/queue';
+import type { ScanQueue } from '@/domain/modules/queue';
 
 const logs = captureLogs();
 
@@ -42,11 +41,18 @@ const triggerOf = (
     disabled: graph.repositories.disabled,
     scheduledTrigger: new ScheduledTrigger(
       graph.findDueSites,
-      graph.github.links,
-      graph.github,
-      new ScanQueueService(graph.suite.pendingScans, new ScannerService()),
+      {
+        isConfigured: () => graph.github.config !== null,
+        staleInstallation: async (before) =>
+          graph.github.links.staleInstallation(before),
+        touchInstallation: async (id, at) =>
+          graph.github.links.touchInstallation(id, at),
+        syncAsApp: async (userId, id) => {
+          await graph.github.syncAsApp(userId, id);
+        },
+      },
+      new ScanQueueService(graph.queue.pending, graph.suite),
       new PlanLimits(),
-      graph.github,
       sender,
     ),
   };
@@ -178,7 +184,7 @@ describe('scheduled', () => {
   it('sends a job again that has waited for hours', async () => {
     const made = sqliteD1(...APP_MIGRATIONS);
     const db = createDatabase(made.d1);
-    await graphOf(db).suite.pendingScans.putPending(
+    await graphOf(db).queue.pending.putPending(
       'deploy:acme/a',
       '{}',
       '2020-01-01T00:00:00.000Z',

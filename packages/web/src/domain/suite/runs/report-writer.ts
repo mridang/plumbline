@@ -9,7 +9,7 @@
 
 import { findCheck } from '@/domain/modules/checks';
 import type { Comparison, PreviewBaseline } from '../findings/baseline';
-import type { IssueLevel } from '../config/parser';
+import type { IssueLevel } from '@/domain/modules/config';
 import type { StoredFinding } from '../findings/diff';
 
 /** Orders rule ids as `localeCompare` does, without a collator per call. */

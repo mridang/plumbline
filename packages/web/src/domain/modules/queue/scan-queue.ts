@@ -24,26 +24,21 @@
 
 import { sink } from '@/utils/log';
 
-import { ScanFailedError } from './scanner';
-import type { Queue } from '@/lib/core';
-import type { ScanJob, ScannerNamespace } from './scanner';
-import type { PendingScanRepository } from '../repositories/pending-scans';
-import type { ScannerService } from './service';
+import { ScanFailedError } from './errors';
+import type {
+  ScanJob,
+  ScanMessage,
+  ScanQueue,
+  ScannerNamespace,
+} from './model';
+import type { JobScanner } from './ports';
+import type { PendingScanRepository } from './repository';
 
 /** The queue the scans go through; create it with `wrangler queues create`. */
 export const SCAN_QUEUE_NAME = 'plumbline-scans';
 
 /** Where a message goes after its last retry; it is logged there (see {@link ScanQueueService.handle}). */
 export const SCAN_DEAD_LETTER_NAME = 'plumbline-scans-dlq';
-
-/** What a message says: which job to run. The job itself is in D1. */
-export interface ScanMessage {
-  readonly key: string;
-  readonly seq: number;
-}
-
-/** The queue the producers send scan messages to: the platform's queue, behind the core interface. */
-export type ScanQueue = Queue<ScanMessage>;
 
 /** How long a consumer may hold a job before another may take it: longer than a consumer invocation lives (15 minutes). */
 export const LEASE_MS = 20 * 60 * 1000;
@@ -69,7 +64,7 @@ export interface ConsumerDeps {
 /** Leaves jobs for the scanners and runs the ones the queue hands out. */
 export class ScanQueueService {
   readonly #pendingScans: PendingScanRepository;
-  readonly #scanner: ScannerService;
+  readonly #scanner: JobScanner;
 
   /**
    * Make the service.
@@ -77,10 +72,7 @@ export class ScanQueueService {
    * @param pendingScans - where the jobs wait until they have finished
    * @param scanner - names the jobs and runs them in a scanner Durable Object
    */
-  public constructor(
-    pendingScans: PendingScanRepository,
-    scanner: ScannerService,
-  ) {
+  public constructor(pendingScans: PendingScanRepository, scanner: JobScanner) {
     this.#pendingScans = pendingScans;
     this.#scanner = scanner;
   }

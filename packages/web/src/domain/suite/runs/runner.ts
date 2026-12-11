@@ -12,19 +12,19 @@
 
 import { sink } from '@/utils/log';
 
-import { FREE_LIMITS } from '../scanning/limits';
+import { FREE_LIMITS } from '@/domain/modules/queue';
 import { SiteUnreachableError } from '../scanning/scanner';
-import type { Deployment } from '../scanning/scanner';
-
-export type { Deployment };
-import type { Limits, PlanLimits } from '../scanning/limits';
-import type { SuiteConfig } from '../config/parser';
+import type { Deployment, Limits, PlanLimits } from '@/domain/modules/queue';
+import type {
+  Level,
+  RuleEngine,
+  SiteAddressParser,
+  SuiteConfig,
+} from '@/domain/modules/config';
 import type { SuiteRunBuilder, SuiteRun } from './run-builder';
-import type { RuleEngine, Level } from '../config/rules';
 import type { FindingDiffer, Changes } from '../findings/differ';
 import type { StoredFinding } from '../findings/diff';
 import type { RunReportWriter } from './report-writer';
-import type { SiteAddressParser } from '../config/addresses';
 import type { DomainRepository } from '@/domain/modules/domains';
 import type {
   RunHistoryRepository,
@@ -32,6 +32,8 @@ import type {
   SuiteRunKind,
 } from '@/domain/modules/reports';
 import type { Live } from '@/domain/modules/live';
+
+export type { Deployment };
 
 /** Sites checked for one deployment on the Free plan. */
 export const MAX_SITES = FREE_LIMITS.maxSites;

@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { PendingScanRepository } from '@/domain/suite/repositories/pending-scans';
+import { PendingScanRepository } from '@/domain/modules/queue/repository';
 
 import { createDatabase } from '@/domain/db';
 

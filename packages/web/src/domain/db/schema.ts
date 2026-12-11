@@ -38,8 +38,8 @@ export {
 } from '../modules/repositories/schema';
 export { pushSubscriptions } from '../modules/push/schema';
 export { previewReports, reports, suiteRuns } from '../modules/reports/schema';
+export { pendingScans } from '../modules/queue/schema';
 export {
-  pendingScans,
   suiteCheckIssues,
   suiteIssueHistory,
   suiteIssues,

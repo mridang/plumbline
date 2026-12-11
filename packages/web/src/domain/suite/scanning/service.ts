@@ -9,18 +9,10 @@
 import { z } from 'zod';
 import { Model } from '@/lib/core';
 
-import {
-  JOBS_PATH,
-  OutcomeModel,
-  ScanFailedError,
-  SiteUnreachableError,
-} from './scanner';
-import type {
-  ScanJob,
-  ScanOutcome,
-  ScanResult,
-  ScannerNamespace,
-} from './scanner';
+import { ScanFailedError } from '@/domain/modules/queue';
+import { JOBS_PATH, OutcomeModel, SiteUnreachableError } from './scanner';
+import type { ScanJob, ScannerNamespace } from '@/domain/modules/queue';
+import type { ScanOutcome, ScanResult } from './scanner';
 
 /** A plain JSON object. */
 const JsonObject = z.record(z.string(), z.unknown());

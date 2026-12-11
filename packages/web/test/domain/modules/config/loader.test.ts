@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import { GitHubClient } from '@/lib/github';
 import { Services } from '@/domain/services';
-import { CONFIG_MAX_BYTES } from '@/domain/suite/config/loader';
+import { CONFIG_MAX_BYTES } from '@/domain/modules/config/loader';
 
 import { createDatabase } from '@/domain/db';
 import { APP_MIGRATIONS } from '../../../helpers/db/migrations';

@@ -22,10 +22,8 @@ import type {
   RunReport,
   RunReportWriter,
 } from '../runs/report-writer';
-import type { IssueLevel } from '../config/parser';
+import type { IssueLevel, Level } from '@/domain/modules/config';
 import type { StoredFinding } from '../findings/diff';
-
-import type { Level } from '../config/rules';
 
 /** The label put on the issues the app opens. */
 export const ISSUE_LABEL = 'plumbline';

@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { GlobMatcher } from '@/domain/suite/config/globs';
+import { GlobMatcher } from '@/domain/modules/config/globs';
 
 const globs = new GlobMatcher();
 const globMatches = globs.matches.bind(globs);

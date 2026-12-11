@@ -23,7 +23,7 @@
  * and a baseline warning that became an error is still the same problem.
  */
 
-import type { GlobMatcher } from '../config/globs';
+import type { GlobMatcher } from '@/domain/modules/config';
 import type { StoredFinding } from './diff';
 
 /** A run of characters that are not lower-case letters or digits. */

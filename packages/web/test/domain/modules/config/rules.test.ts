@@ -1,15 +1,12 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { isCheckId } from '@/domain/modules/checks';
-import {
-  DEFAULT_RULE_SET,
-  RULE_SETS,
-  RuleEngine,
-} from '@/domain/suite/config/rules';
-import type { Level } from '@/domain/suite/config/rules';
-import type { CheckResult } from '@/domain/suite/findings/check-results';
+import { DEFAULT_RULE_SET, RuleEngine } from '@/domain/modules/config/rules';
+import type { Level } from '@/domain/modules/config/rules';
+import type { CheckResult } from '@/domain/modules/config/model';
+import { RULE_SETS, configCatalogue } from '../../../helpers/config';
 
-const engine = new RuleEngine();
+const engine = new RuleEngine(configCatalogue);
 const applyLevels = engine.applyLevels.bind(engine);
 const fingerprintOf = engine.fingerprintOf.bind(engine);
 

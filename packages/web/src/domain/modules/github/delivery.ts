@@ -21,7 +21,8 @@
 
 import { sink } from '@/utils/log';
 import type { Delivery, DeploymentDetector } from './sync/detector';
-import type { SuiteService, SuiteJob, SuiteRepository } from '@/domain/suite';
+import type { SuiteService, SuiteRepository } from '@/domain/suite';
+import type { ScanJob, ScanQueue, SuiteJob } from '@/domain/modules/queue';
 import type { RepoSwitches } from './ports';
 import type { GithubRepository } from './repositories/links';
 import type { GithubApiClient } from './api-client';
@@ -52,8 +53,20 @@ const REREADING_ACTIONS = new Map<string, readonly string[]>([
 /** What the delivery service asks of the suite. */
 export type GithubSuite = Pick<
   SuiteService,
-  'classifyDeployment' | 'enqueueScan' | 'handleIssueEvent' | 'loadConfig'
->;
+  'classifyDeployment' | 'handleIssueEvent' | 'loadConfig'
+> & {
+  /**
+   * Leave a job with the scan queue.
+   *
+   * @param queue - the queue binding
+   * @param job - the job
+   * @returns whether a message was sent
+   */
+  enqueueScan(
+    queue: ScanQueue | undefined,
+    job: Readonly<ScanJob>,
+  ): Promise<boolean>;
+};
 
 /** What the service is made of. */
 export interface GithubDeliveryDependencies {

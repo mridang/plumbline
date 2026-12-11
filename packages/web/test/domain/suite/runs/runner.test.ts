@@ -5,13 +5,10 @@ import { services } from '@/domain/services';
 import { createDatabase } from '@/domain/db';
 
 import { MAX_SITES } from '@/domain/suite/runs/runner';
-import { PAID_LIMITS } from '@/domain/suite/scanning/limits';
-import { RULE_SETS } from '@/domain/suite/config/rules';
-import {
-  ScanFailedError,
-  SiteUnreachableError,
-} from '@/domain/suite/scanning/scanner';
+import { PAID_LIMITS, ScanFailedError } from '@/domain/modules/queue';
+import { SiteUnreachableError } from '@/domain/suite/scanning/scanner';
 
+import { RULE_SETS } from '../../../helpers/config';
 import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
 import { sqliteD1 } from '../../../helpers/db/sqlite-d1';
 import { HTTP_SCHEME } from '../../../helpers/data.js';

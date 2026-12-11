@@ -9,20 +9,10 @@
  * nothing about the site.
  */
 
+import type { CheckResult, Finding } from '@/domain/modules/config';
 import type { ScanOutcome } from '../scanning/scanner';
 
-/** One thing a check found. */
-export interface Finding {
-  readonly severity: 'error' | 'warning' | 'hint';
-  readonly message: string;
-}
-
-/** What one check found. */
-export interface CheckResult {
-  /** The id of the check, as the catalogue and the rules name it. */
-  readonly id: string;
-  readonly findings: readonly Finding[];
-}
+export type { CheckResult, Finding };
 
 /** Reads what a scan's checks found. */
 export class CheckResults {

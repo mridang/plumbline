@@ -9,7 +9,7 @@ import { stub } from '../../../helpers/double';
 import { captureLogs } from '../../../helpers/logs';
 import { withoutInternet } from '../../../helpers/network';
 import { graphOf } from '../../../helpers/graph';
-import type { SuiteJob } from '@/domain/suite/scanning/scanner';
+import type { SuiteJob } from '@/domain/modules/queue';
 
 const logs = captureLogs();
 

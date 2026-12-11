@@ -7,16 +7,14 @@ import {
   ScanQueueService,
   backoffSeconds,
   SCAN_DEAD_LETTER_NAME,
-} from '@/domain/suite/scanning/queue';
-import { ScannerService } from '@/domain/suite/scanning/service';
+} from '@/domain/modules/queue/scan-queue';
 
 import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
 import { sqliteD1 } from '../../../helpers/db/sqlite-d1';
 import { double } from '../../../helpers/double';
 import { captureLogs } from '../../../helpers/logs';
 import { graphOf } from '../../../helpers/graph';
-import type { ScanMessage } from '@/domain/suite/scanning/queue';
-import type { ScanJob } from '@/domain/suite/scanning/scanner';
+import type { ScanJob, ScanMessage } from '@/domain/modules/queue';
 
 const logs = captureLogs();
 
@@ -52,8 +50,8 @@ const setup = () => {
     },
   };
   const service = new ScanQueueService(
-    graphOf(db).suite.pendingScans,
-    new ScannerService(),
+    graphOf(db).queue.pending,
+    graphOf(db).suite,
   );
   return { made, db, sent, queue, service };
 };
@@ -227,7 +225,7 @@ describe('consumeScans', () => {
 
   it('drops a job that cannot be read, since no retry would read it either', async () => {
     const { db, service } = setup();
-    await graphOf(db).suite.pendingScans.putPending(
+    await graphOf(db).queue.pending.putPending(
       'bad',
       '{nope',
       NOW.toISOString(),

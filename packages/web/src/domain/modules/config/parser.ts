@@ -40,15 +40,10 @@ import { parse } from 'yaml';
 import { z } from 'zod';
 import { Model } from '@/lib/core';
 
-import {
-  checksInGroup,
-  findCheck,
-  isCheckId,
-  isGroup,
-} from '@/domain/modules/checks';
-import { DEFAULT_RULE_SET, RULE_SETS } from './rules';
-import type { Level } from './rules';
+import { DEFAULT_RULE_SET, ruleSetsOf } from './rules';
+import type { Level, RuleSet } from './rules';
 import type { SiteAddressParser } from './addresses';
+import type { Catalogue } from './ports';
 
 /** The file names looked for in the root of a repository, in order. */
 export const CONFIG_FILES = [
@@ -220,14 +215,19 @@ export interface ResolvedRules {
 /** Reads a repository's `plumbline.yaml` and works out the rules it sets. */
 export class SuiteConfig {
   readonly #addresses: SiteAddressParser;
+  readonly #catalogue: Catalogue;
+  readonly #ruleSets: Readonly<Record<string, RuleSet>>;
 
   /**
    * Make the reader.
    *
    * @param addresses - tells which addresses can be a site
+   * @param catalogue - the checks and rule sets a file can name
    */
-  public constructor(addresses: SiteAddressParser) {
+  public constructor(addresses: SiteAddressParser, catalogue: Catalogue) {
     this.#addresses = addresses;
+    this.#catalogue = catalogue;
+    this.#ruleSets = ruleSetsOf(catalogue);
   }
 
   /**
@@ -411,9 +411,11 @@ export class SuiteConfig {
     loaded: LoadedConfig | null,
     environment: Environment,
   ): ResolvedRules {
+    const catalogue = this.#catalogue;
+    const ruleSets = this.#ruleSets;
     const extendWith = (named: string, where: string): Step => {
       const [name = named, pin] = named.split('@');
-      const set = Object.hasOwn(RULE_SETS, name) ? RULE_SETS[name] : undefined;
+      const set = Object.hasOwn(ruleSets, name) ? ruleSets[name] : undefined;
       if (!set) {
         return {
           entries: [],
@@ -433,7 +435,8 @@ export class SuiteConfig {
         // A pinned set drops the checks added to the catalogue after the pin.
         entries: Object.entries(set).filter(
           ([id]) =>
-            version === undefined || (findCheck(id)?.since ?? 0) <= version,
+            version === undefined ||
+            (catalogue.findCheck(id)?.since ?? 0) <= version,
         ),
         problems: [],
       };
@@ -441,8 +444,8 @@ export class SuiteConfig {
     const apply = (overlay: Overlay, where: string): Step => {
       // Groups first, then single checks, so a check always beats its group.
       const entries = Object.entries(overlay.rules);
-      const groups = entries.filter(([id]) => !isCheckId(id));
-      const checks = entries.filter(([id]) => isCheckId(id));
+      const groups = entries.filter(([id]) => !catalogue.isCheckId(id));
+      const checks = entries.filter(([id]) => catalogue.isCheckId(id));
       const steps = [
         ...(overlay.extends ?? []).map((named) => extendWith(named, where)),
         ...[groups, checks].flat().map(([id, value]): Step => {
@@ -455,14 +458,14 @@ export class SuiteConfig {
               ],
             };
           }
-          if (isCheckId(id)) {
+          if (catalogue.isCheckId(id)) {
             return { entries: [[id, level]], problems: [] };
           }
-          if (id.includes(':') && isGroup(id)) {
+          if (id.includes(':') && catalogue.isGroup(id)) {
             return {
-              entries: checksInGroup(id).map(
-                (check) => [check.id, level] as const,
-              ),
+              entries: catalogue
+                .checksInGroup(id)
+                .map((check) => [check.id, level] as const),
               problems: [],
             };
           }

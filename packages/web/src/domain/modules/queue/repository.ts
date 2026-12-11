@@ -16,8 +16,8 @@
 
 import { and, asc, eq, inArray, isNull, lt, or, sql } from 'drizzle-orm';
 
-import { pendingScans } from '../schema';
-import type { Database } from '@/domain/db';
+import { pendingScans } from './schema';
+import type { Database } from '@/lib/cloudflare';
 
 /** A job, as a consumer takes it. */
 export interface ClaimedScan {

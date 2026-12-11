@@ -5,13 +5,13 @@
  * every app: handlers besides `fetch` (a cron trigger's `scheduled`), and the
  * Workflow or Durable Object classes the Worker must export by name. This app
  * has a cron trigger that queues the re-check of the sites found through
- * GitHub and re-reads stale installations (`domain/suite/scanning/trigger.ts`),
- * and the consumer of the scan queue (`domain/suite/scanning/queue.ts`).
+ * GitHub and re-reads stale installations (`domain/modules/queue/trigger.ts`),
+ * and the consumer of the scan queue (`domain/modules/queue/scan-queue.ts`).
  */
 
 import { createDatabase } from '@/domain/db';
 import { services } from '@/domain/services';
-import type { ScanMessage, ScannerNamespace } from '@/domain/suite';
+import type { ScanMessage, ScannerNamespace } from '@/domain/modules/queue';
 
 /** The Durable Object that streams a person's live updates (see `lib/cloudflare/user-hub.ts`). */
 export { UserHub } from '@/domain/modules/live/hub/user-hub';
@@ -29,7 +29,7 @@ export class WorkerExtras {
    */
   public readonly scheduled: ExportedHandlerScheduledHandler<CloudflareEnv> =
     async (_controller, env) => {
-      await services(createDatabase(env.DB), env).suite.scheduled(env);
+      await services(createDatabase(env.DB), env).queue.trigger.scheduled(env);
     };
 
   /**
@@ -44,7 +44,7 @@ export class WorkerExtras {
   > = async (batch, env) => {
     // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the binding is typed as a generic Durable Object namespace, and ScannerNamespace is the narrow view of it that the server side uses
     const namespace = env.PROBE as unknown as ScannerNamespace | undefined;
-    await services(createDatabase(env.DB), env).suite.handleQueue(
+    await services(createDatabase(env.DB), env).queue.scans.handle(
       batch,
       namespace,
     );
