@@ -31,3 +31,16 @@ export function getEnvSafe(name: string): string | undefined {
     return undefined;
   }
 }
+
+/**
+ * The extra origins the setting allows: its entries, trimmed, with the empty
+ * entries and the `*` and `null` wildcards that the setting ignores left out.
+ *
+ * @returns the origins, matched exactly
+ */
+export function extraOrigins(): readonly string[] {
+  return (getEnvSafe(ALLOWED_ORIGINS_SETTING) ?? '')
+    .split(',')
+    .map((entry) => entry.trim())
+    .filter((entry) => entry !== '' && entry !== '*' && entry !== 'null');
+}

@@ -10,14 +10,12 @@
 
 import { z } from 'zod';
 
-import { bodies } from '@/utils/body';
 import { runtime } from '@/lib/cloudflare';
 import { rateStore } from '@/domain/limits';
 import { errorMessage, logError } from '@/utils/log';
 import { RateLimiter } from '@/utils/limit';
 import { systemClock } from '@/utils/clock';
 import type { RateLimit, RateLimitStore } from '@/utils/limit';
-import type { JsonBody } from '@/utils/body';
 import type { Clock } from '@/utils/clock';
 import type { User } from '@/domain/db';
 
@@ -44,17 +42,6 @@ export const PURGE_PROBABILITY = 0.01;
 
 /** How long, in seconds, a counter must have been idle before a sweep removes it. */
 export const PURGE_IDLE_SECONDS = 3600;
-
-/**
- * Read the request body as JSON, refusing anything over {@link MAX_BODY_BYTES}.
- * A declared `Content-Length` over the limit is refused without reading a byte;
- * a body with no declared length (chunked) is read piece by piece and dropped
- * as soon as it grows past the limit, so a big upload is never held in memory.
- * Text that is not valid UTF-8 or not valid JSON is `unparseable`.
- */
-export async function readJsonBody(request: Request): Promise<JsonBody> {
-  return bodies.json(request, MAX_BODY_BYTES);
-}
 
 /** Where the rate limiter keeps its counters and how it tells the time and rolls dice. */
 export interface RateLimitDeps {

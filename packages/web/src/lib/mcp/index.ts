@@ -56,3 +56,11 @@ export {
 export { McpTool, READS, toolEffects } from './tool/tool';
 export type { ArgumentSpellings, ToolAnnotations, ToolArgs } from './tool/tool';
 export { jsonSchema } from './schema/schema';
+export { McpEndpoint, OriginPolicy, DEFAULT_MAX_BODY_BYTES } from './http';
+export type {
+  EndpointLogs,
+  McpHttpOptions,
+  Refusal,
+  Token,
+  TokenGuard,
+} from './http';
