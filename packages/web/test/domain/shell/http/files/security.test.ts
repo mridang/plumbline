@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { BRAND_URL, SECURITY_POLICY_URL } from '@/domain/shell/brand';
-import { APP_FILES } from '@/domain/modules/http';
+import { APP_FILES } from '@/domain/shell/http/protections';
 
 /** Matches a mailto contact address. */
 const MAILTO_CONTACT_PATTERN = /^mailto:.+@.+/u;

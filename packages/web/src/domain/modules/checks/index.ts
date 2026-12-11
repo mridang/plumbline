@@ -49,4 +49,3 @@ export {
 export { STOCK_HINTS } from './stock';
 export type { View, SearchParams } from './browse';
 export type { StockStatus } from './stock';
-export { savedScan } from '../../views/github/saved-scan';

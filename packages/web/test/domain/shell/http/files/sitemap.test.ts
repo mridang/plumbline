@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { BRAND_URL, SITEMAP_PAGES } from '@/domain/shell/brand';
-import { APP_FILES } from '@/domain/modules/http';
+import { APP_FILES } from '@/domain/shell/http/protections';
 
 describe('sitemap', () => {
   const entries = APP_FILES.sitemap.entries();

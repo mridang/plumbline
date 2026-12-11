@@ -18,4 +18,3 @@ export {
 } from './limits/manual-run';
 export type { HintOutcome, Finding, FindingLink } from './outcome';
 export { INTERACTIVE_SHARDS } from './scanner-client';
-export { runScan } from '../../views/scans/session';

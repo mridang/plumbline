@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import { BRAND_URL, COLOR_SCHEME, INDEX_BY_DEFAULT } from '@/domain/shell/brand';
 import RootLayout, { metadata, viewport } from '@/app/layout';
-import { APP_FILES } from '@/domain/modules/http';
+import { APP_FILES } from '@/domain/shell/http/protections';
 import { html } from '../helpers/render';
 
 /** Matches title template format. */

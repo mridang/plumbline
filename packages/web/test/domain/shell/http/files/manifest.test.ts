@@ -4,7 +4,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import { packageDirectorySync } from 'package-directory';
 import { BACKGROUND_COLOR, THEME_COLOR } from '@/domain/shell/brand';
-import { APP_FILES } from '@/domain/modules/http';
+import { APP_FILES } from '@/domain/shell/http/protections';
 import { pngSize } from '../../../../helpers/png';
 import type { MetadataRoute } from 'next';
 

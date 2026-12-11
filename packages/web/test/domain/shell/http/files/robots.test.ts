@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 import { z } from 'zod';
 
 import { BRAND_URL, CRAWLABLE_PATHS, PRIVATE_PATHS } from '@/domain/shell/brand';
-import { APP_FILES } from '@/domain/modules/http';
+import { APP_FILES } from '@/domain/shell/http/protections';
 
 /** Matches trailing dollar. */
 const TRAILING_DOLLAR = /\$$/u;
