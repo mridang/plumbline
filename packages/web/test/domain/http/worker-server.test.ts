@@ -622,3 +622,161 @@ describe('WorkerServerrTiming', () => {
     );
   });
 });
+
+/** The nonce token in a Content Security Policy, which is new on every request. */
+const NONCE_TOKEN = /nonce-[\w+/=-]+/gu;
+
+/** Any UUID, such as a flow id the shell made up for a request. */
+const ANY_UUID = /[\da-f]{8}-[\da-f]{4}-[\da-f]{4}-[\da-f]{4}-[\da-f]{12}/gu;
+
+/**
+ * The headers of a response, sorted by name, with what changes per request
+ * (the nonce, a made-up flow id) replaced by fixed text and the timing left
+ * out. Pinned so that the shell's headers are seen to stay the same.
+ */
+function pinned(response: Response): [string, string][] {
+  return [...response.headers.entries()]
+    .flatMap(([name, value]): [string, string][] =>
+      name === 'server-timing'
+        ? []
+        : [
+            [
+              name,
+              value
+                .replaceAll(NONCE_TOKEN, 'nonce-<n>')
+                .replaceAll(ANY_UUID, '<uuid>'),
+            ],
+          ],
+    )
+    .toSorted(([a], [b]) => (a < b ? -1 : Number(a > b)));
+}
+
+/** The app the header pins are answered by: JSON under /api, a page for the approval screen and the rest, a 404 for /missing. */
+function pinApp(): ServeApp {
+  return appAnswering((request) => {
+    const { pathname } = new URL(request.url);
+    if (pathname.startsWith('/api/')) {
+      return new Response('{}', {
+        headers: { 'content-type': 'application/json' },
+      });
+    }
+    if (pathname === '/missing') {
+      return new Response('not here', {
+        status: 404,
+        headers: { 'content-type': 'text/plain' },
+      });
+    }
+    const nonce = request.headers.get('x-nonce') ?? '';
+    return new Response(`<html><script nonce="${nonce}"></script></html>`, {
+      headers: { 'content-type': 'text/html; charset=utf-8' },
+    });
+  });
+}
+
+/** Answers one pinned request with the pin app, a memory cache and the test limits. */
+const answerPinned = async (request: Request, env: ServeEnv = {}) =>
+  serve(request, env, ctx().context, {
+    app: pinApp(),
+    limits,
+    cache: memoryCache(),
+  });
+
+describe('WorkerServer — pinned response headers', () => {
+  it('pins the home page with no session cookie', async () => {
+    expect(pinned(await answerPinned(get('/')))).toMatchSnapshot();
+  });
+
+  it('pins the home page with a domain query and no session cookie', async () => {
+    expect(
+      pinned(await answerPinned(get('/?domain=example.test'))),
+    ).toMatchSnapshot();
+  });
+
+  it('pins the home page with a domain query and a session cookie', async () => {
+    expect(
+      pinned(
+        await answerPinned(
+          get('/?domain=example.test', { cookie: 'app_session=abc' }),
+        ),
+      ),
+    ).toMatchSnapshot();
+  });
+
+  it('pins a public page', async () => {
+    expect(pinned(await answerPinned(get('/docs')))).toMatchSnapshot();
+  });
+
+  it('pins a private page', async () => {
+    expect(pinned(await answerPinned(get('/dashboard')))).toMatchSnapshot();
+  });
+
+  it('pins an API response', async () => {
+    expect(pinned(await answerPinned(get('/api/checks')))).toMatchSnapshot();
+  });
+
+  it('pins the approval screen, with its opener rule and redirect-form policy', async () => {
+    expect(
+      pinned(await answerPinned(get('/oauth/authorize'))),
+    ).toMatchSnapshot();
+  });
+
+  it('pins a static icon served by the shell', async () => {
+    expect(
+      pinned(
+        await answerPinned(get('/icons/a.png'), {
+          ASSETS: {
+            fetch: async () =>
+              new Response('png', { headers: { 'content-type': 'image/png' } }),
+          },
+        }),
+      ),
+    ).toMatchSnapshot();
+  });
+
+  it('pins the service worker served by the shell', async () => {
+    expect(
+      pinned(
+        await answerPinned(get('/sw.js'), {
+          ASSETS: {
+            fetch: async () =>
+              new Response('self', {
+                headers: { 'content-type': 'application/javascript' },
+              }),
+          },
+        }),
+      ),
+    ).toMatchSnapshot();
+  });
+
+  it('pins a standard file, robots.txt', async () => {
+    expect(pinned(await answerPinned(get('/robots.txt')))).toMatchSnapshot();
+  });
+
+  it('pins the health answer', async () => {
+    expect(pinned(await answerPinned(get('/health')))).toMatchSnapshot();
+  });
+
+  it('pins the CSP report endpoint', async () => {
+    const report = new Request('https://app.test/csp/reports', {
+      method: 'POST',
+      headers: { 'content-type': 'application/reports+json' },
+      body: '[]',
+    });
+    expect(pinned(await answerPinned(report))).toMatchSnapshot();
+  });
+
+  it('pins a 404 from the app', async () => {
+    expect(pinned(await answerPinned(get('/missing')))).toMatchSnapshot();
+  });
+
+  it('pins a limiter refusal', async () => {
+    expect(
+      pinned(
+        await serve(get('/app'), { site: refusing() }, ctx().context, {
+          app: pinApp(),
+          limits,
+        }),
+      ),
+    ).toMatchSnapshot();
+  });
+});
