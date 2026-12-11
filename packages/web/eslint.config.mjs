@@ -75,6 +75,38 @@ function packageBoundaries(own, layering) {
 /** Which layers a layer may not import: the app is above the domain, the domain above lib. */
 const LAYERING = { domain: ['@/app/**'], lib: ['@/app/**', '@/domain/**'] };
 
+/**
+ * The libraries that may import `lib/endpoint`, the shared request pipeline.
+ * Every other library imports only `lib/core` and `utils`.
+ */
+const ENDPOINT_USERS = new Set(['api', 'webhooks', 'mcp']);
+
+/**
+ * One zone per library folder for `import/no-restricted-paths`. A file in a
+ * library may import only its own folder, `lib/core`, `utils` (which lie outside
+ * `lib/`), and, for `api`, `webhooks` and `mcp`, `lib/endpoint`. The zones
+ * resolve real files, so a relative path such as `../mcp` is caught as well as
+ * an alias such as `@/lib/api`.
+ *
+ * @param {string[]} libraries - the directory names under `src/lib`
+ * @returns {object[]} the zones of `import/no-restricted-paths`
+ */
+function libraryZones(libraries) {
+  return libraries.map((name) => ({
+    target: `./src/lib/${name}`,
+    from: './src/lib',
+    except: [
+      ...new Set([
+        `./${name}`,
+        './core',
+        ...(ENDPOINT_USERS.has(name) ? ['./endpoint'] : []),
+      ]),
+    ],
+    message:
+      'A library imports only lib/core and utils, and api, webhooks and mcp may also import lib/endpoint.',
+  }));
+}
+
 export default [
   includeIgnoreFile(fileURLToPath(new URL('.gitignore', import.meta.url))),
   {
@@ -244,6 +276,20 @@ export default [
       ],
     },
   })),
+  {
+    // A library never reaches another library except through `lib/core`, and
+    // `lib/endpoint` for api, webhooks and mcp. See `libraryZones`.
+    files: ['src/lib/**/*.ts', 'src/lib/**/*.tsx'],
+    rules: {
+      'import/no-restricted-paths': [
+        'error',
+        {
+          basePath: import.meta.dirname,
+          zones: libraryZones(PACKAGES.lib),
+        },
+      ],
+    },
+  },
   ...PACKAGE_LAYERS.flatMap((layer) =>
     PACKAGES[layer].flatMap((name) => [
       {
