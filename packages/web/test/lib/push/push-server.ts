@@ -65,3 +65,22 @@ export class PushServer {
     });
   }
 }
+
+/**
+ * Run `run` against a push service of our own on the loopback, and stop the service afterwards, also when `run` fails.
+ *
+ * @param statuses - what each path answers (201 when not listed)
+ * @param run - the test, given the running service
+ * @returns what `run` returns
+ */
+export async function withPushServer<T>(
+  statuses: Readonly<Record<string, number>>,
+  run: (server: PushServer) => Promise<T>,
+): Promise<T> {
+  const server = await PushServer.start(statuses);
+  try {
+    return await run(server);
+  } finally {
+    await server.stop();
+  }
+}

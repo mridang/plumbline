@@ -1,7 +1,7 @@
 /**
  * @packageDocumentation
  *
- * What goes wrong in Web Push, as errors a caller can tell apart.
+ * What goes wrong in Web Push, as errors a caller can tell apart. Each class sets its own `name`, so a log line or a `catch` can say which one it was.
  */
 
 /**
@@ -10,15 +10,8 @@
  * @public
  */
 export class PushError extends Error {
-  /**
-   * Make an error.
-   *
-   * @param message - what went wrong
-   */
-  public constructor(message: string) {
-    super(message);
-    this.name = 'PushError';
-  }
+  /** The name of this error, as logs show it. */
+  public override readonly name: string = 'PushError';
 }
 
 /**
@@ -27,15 +20,8 @@ export class PushError extends Error {
  * @public
  */
 export class InvalidSubscriptionError extends PushError {
-  /**
-   * Make an error.
-   *
-   * @param message - which part of the subscription is wrong
-   */
-  public constructor(message: string) {
-    super(message);
-    this.name = 'InvalidSubscriptionError';
-  }
+  /** The name of this error, as logs show it. */
+  public override readonly name: string = 'InvalidSubscriptionError';
 }
 
 /**
@@ -44,13 +30,6 @@ export class InvalidSubscriptionError extends PushError {
  * @public
  */
 export class InvalidVapidKeyError extends PushError {
-  /**
-   * Make an error.
-   *
-   * @param message - which part of the key is wrong
-   */
-  public constructor(message: string) {
-    super(message);
-    this.name = 'InvalidVapidKeyError';
-  }
+  /** The name of this error, as logs show it. */
+  public override readonly name: string = 'InvalidVapidKeyError';
 }

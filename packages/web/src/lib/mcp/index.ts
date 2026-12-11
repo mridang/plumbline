@@ -1,8 +1,42 @@
 /**
  * @packageDocumentation
  *
- * A Model Context Protocol server toolkit, self-contained: the tool catalogue and registry, argument reading, JSON Schema validation, and the invoker, each a class behind an interface. It imports nothing from any other part of the app.
+ * A Model Context Protocol server toolkit, self-contained: the tool catalogue and registry, argument reading, JSON Schema validation, and the invoker, each a class behind an interface. The toolkit imports nothing from any other part of the app; the server described below imports only `lib/endpoint` and the SDK.
+ *
+ * ## The new server: `Mcp`
+ *
+ * {@link Mcp} is built the same way as the REST API and the webhook endpoint. Give it an `auth`, register each tool with `.on(name, { description, input, output, handle })`, and export `.handlers()`, which is the one `POST` route the protocol uses. `handle` is called with `{ input, caller }`: `input` is the arguments, checked by the `input` Zod schema, and `caller` is what the `auth` returned. The result is parsed with the `output` schema, so members it does not name are removed, and it is sent as both text and structured content. The protocol itself (the envelope, the handshake, the tool listing) is the official SDK's `createMcpHandler`, and a new server is built for every request.
+ *
+ * Registering a tool name twice does not compile, and a `handle` that returns something other than the output schema does not compile either. Tool names are open strings, so there is no list of names an unknown one could be checked against.
+ *
+ * ```ts
+ * import { z } from 'zod';
+ * import { Mcp } from '@/lib/mcp';
+ *
+ * const server = new Mcp({ auth: { authenticate: (request) => whoIs(request) } })
+ *   .on('search_domains', {
+ *     description: 'Find the domains that match a text.',
+ *     input: z.object({ text: z.string() }),
+ *     output: z.object({ domains: z.array(z.string()) }),
+ *     handle: async ({ input, caller }) => ({
+ *       domains: await findDomains(caller.uid, input.text),
+ *     }),
+ *   });
+ *
+ * // app/mcp/route.ts
+ * export const { POST } = server.handlers();
+ * ```
+ *
+ * `whoIs` and `findDomains` stand for the app's own code.
+ *
+ * ## The toolkit
+ *
+ * The rest of this package is the hand-written toolkit the app's tools are built from.
  */
+export { Mcp } from './mcp';
+export type { McpOptions } from './mcp';
+export type { ToolDefinition } from './definition';
+export type { ServerInfo } from './sdk';
 export { ToolCatalogue } from './registry/catalogue';
 export type { FailureExplainer } from './failures';
 export { ToolInvoker } from './server/invoker';

@@ -12,7 +12,17 @@
 import { appOrigins, runtime } from '@/lib/cloudflare';
 import { systemClock } from '@/utils/clock';
 import { readGitHubConfig } from '@/lib/github';
-import { SubscriptionIds, WebPush } from '@/lib/push';
+import {
+  Aes128GcmEncryptor,
+  Es256VapidSigner,
+  FetchPushTransport,
+  Hkdf,
+  SubscriptionIds,
+  WebCryptoKeyPairSource,
+  WebCryptoRandomSource,
+  WebPush,
+  WebPushSender,
+} from '@/lib/push';
 import { rateStore } from '@/domain/limits';
 import { AccountService } from '@/domain/account';
 import { AuthService } from '@/domain/auth';
@@ -26,6 +36,7 @@ import { ReportsService } from '@/domain/reports';
 import { ScansService } from '@/domain/scans';
 import { SuiteService } from '@/domain/suite';
 import { getDatabase } from '@/domain/db';
+import type { PushSubscriptionStore } from '@/lib/push';
 import type { HubNamespace } from '@/domain/live';
 import type { AuthDependencies } from '@/domain/auth';
 import type { Database } from '@/domain/db';
@@ -107,18 +118,31 @@ export class Services {
       env.fetcher ?? (async (input, init) => fetch(input, init));
     const webPush = (
       subject: string,
-      store: Parameters<typeof WebPush.forVapid>[1],
+      store: PushSubscriptionStore,
     ): WebPush | null =>
       env.VAPID_PUBLIC_KEY && env.VAPID_PRIVATE_KEY
-        ? WebPush.forVapid(
-            {
-              publicKey: env.VAPID_PUBLIC_KEY,
-              privateKey: env.VAPID_PRIVATE_KEY,
-              subject,
-            },
+        ? new WebPush({
+            sender: new WebPushSender({
+              signer: new Es256VapidSigner(
+                {
+                  publicKey: env.VAPID_PUBLIC_KEY,
+                  privateKey: env.VAPID_PRIVATE_KEY,
+                  subject,
+                },
+                systemClock,
+              ),
+              encryptor: new Aes128GcmEncryptor(
+                new WebCryptoRandomSource(),
+                new WebCryptoKeyPairSource(),
+                new Hkdf(),
+              ),
+              transport: new FetchPushTransport(async (input, init) =>
+                fetch(input, init),
+              ),
+            }),
             store,
-            { clock: systemClock },
-          )
+            clock: systemClock,
+          })
         : null;
     this.scans = new ScansService({
       store: rateStore(db),

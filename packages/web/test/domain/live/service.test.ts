@@ -2,7 +2,15 @@ import { describe, expect, it } from '@jest/globals';
 import { createDatabase } from '@/domain/db';
 
 import { LiveService } from '@/domain/live/service';
-import { WebPush } from '@/lib/push';
+import {
+  Aes128GcmEncryptor,
+  Es256VapidSigner,
+  Hkdf,
+  WebCryptoKeyPairSource,
+  WebCryptoRandomSource,
+  WebPush,
+  WebPushSender,
+} from '@/lib/push';
 import { systemClock } from '@/utils/clock';
 
 import { APP_MIGRATIONS } from '../../helpers/db/migrations';
@@ -86,15 +94,26 @@ async function setup(withPush = true, push = pushService()) {
     'now',
   );
   const notifier = withPush
-    ? WebPush.forVapid(
-        {
-          publicKey: vapid.publicKey,
-          privateKey: vapid.privateKey,
-          subject: 'mailto:a@b.test',
-        },
+    ? new WebPush({
+        sender: new WebPushSender({
+          signer: new Es256VapidSigner(
+            {
+              publicKey: vapid.publicKey,
+              privateKey: vapid.privateKey,
+              subject: 'mailto:a@b.test',
+            },
+            systemClock,
+          ),
+          encryptor: new Aes128GcmEncryptor(
+            new WebCryptoRandomSource(),
+            new WebCryptoKeyPairSource(),
+            new Hkdf(),
+          ),
+          transport: push.transport,
+        }),
         store,
-        { clock: systemClock, transport: push.transport },
-      )
+        clock: systemClock,
+      })
     : null;
   const live = (namespace: HubNamespace | null = null) =>
     new LiveService(db, store, namespace, notifier);

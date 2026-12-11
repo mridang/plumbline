@@ -1,5 +1,5 @@
 import { base64 } from '@/utils/base64';
-import type { KeyPairSource, RandomSource } from '@/lib/push/random/random';
+import type { KeyPairSource, RandomSource } from '@/lib/push/sources/random';
 
 /** Random bytes that are the same every time: the published test vectors fix the salt. */
 export class FixedRandomSource implements RandomSource {
