@@ -35,6 +35,10 @@ export function mcpOptions<Fields extends OAuthUserFields>(
     allowDynamicClientRegistration: config.dynamicClientRegistration ?? false,
     allowUnauthenticatedClientRegistration:
       config.dynamicClientRegistration ?? false,
+    // Many native clients omit application_type. "infer" takes such a client to
+    // be native when a redirect URI is a loopback http or app-scheme address, and
+    // web otherwise, so web-client redirect rules stay as they were.
+    clientRegistrationDefaultApplicationType: 'infer' as const,
   };
 }
 
@@ -76,6 +80,9 @@ export function createAuth<Fields extends OAuthUserFields>(
         trustedProviders: [...config.trustedProviders],
       },
     },
+    // Behind Cloudflare the visitor's address is in cf-connecting-ip; the default,
+    // x-forwarded-for, can hold a client-set value and put visitors in one bucket.
+    advanced: { ipAddress: { ipAddressHeaders: ['cf-connecting-ip'] } },
     socialProviders: config.providers,
     plugins: [
       jwt({ disableSettingJwtHeader: true }),
