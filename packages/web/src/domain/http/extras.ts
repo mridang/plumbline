@@ -13,7 +13,7 @@
 import { CSP_REPORT_PATH, DISCOVERY_PATHS, STATIC_PREFIXES } from './site';
 import { EdgeRequestClassifier } from './edge-request-classifier';
 import type { OwnClass } from './edge-request-classifier';
-import type { ClassSpec, EdgeLimits } from '@/lib/cloudflare';
+import type { ClassSpec, EdgeLimits, GenericClass } from '@/lib/cloudflare';
 
 /**
  * Every class this app counts, with its binding (limits in `wrangler.jsonc`):
@@ -59,6 +59,43 @@ const CLASSES: Readonly<Record<OwnClass, ClassSpec>> = {
   },
 };
 
+/**
+ * The bindings of the classes every app counts (pages, the API, pictures,
+ * discovery files, browser reports), with their limits in `wrangler.jsonc`.
+ */
+const GENERIC: Readonly<Record<GenericClass, ClassSpec>> = {
+  cover: {
+    binding: 'RL_COVER',
+    counted: 'person',
+    periodSeconds: 60,
+    style: 'problem',
+  },
+  api: {
+    binding: 'RL_API',
+    counted: 'person',
+    periodSeconds: 60,
+    style: 'problem',
+  },
+  discovery: {
+    binding: 'RL_DISCOVERY',
+    counted: 'address',
+    periodSeconds: 60,
+    style: 'text',
+  },
+  reports: {
+    binding: 'RL_REPORTS',
+    counted: 'address',
+    periodSeconds: 60,
+    style: 'text',
+  },
+  site: {
+    binding: 'RL_SITE',
+    counted: 'address',
+    periodSeconds: 60,
+    style: 'text',
+  },
+};
+
 /** Sorts the requests this app counts specially. */
 const classifier = new EdgeRequestClassifier();
 
@@ -70,6 +107,10 @@ export const EDGE_LIMITS: EdgeLimits = {
     staticPrefixes: STATIC_PREFIXES,
     discoveryPaths: DISCOVERY_PATHS,
     reportPath: CSP_REPORT_PATH,
+    apiPrefixes: ['/api/', '/rpc/'],
+    coverPaths: new Set(['/img']),
+    classes: GENERIC,
   },
   sessionCookie: 'better-auth.session_token',
+  overallBinding: 'RL_ADDRESS',
 };

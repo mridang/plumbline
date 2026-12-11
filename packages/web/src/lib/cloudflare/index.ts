@@ -18,11 +18,12 @@ export { BindingLimiter } from './limiter';
 export type { LimitBinding } from './limiter';
 export { CloudflareQueue } from './queue';
 export type { QueueBinding } from './queue';
-export {
-  EdgeLimiter,
-  GENERIC_CLASSES,
-  GenericRequestClasses,
-  OVERALL_BINDING,
+export { EdgeLimiter, GenericRequestClasses } from './edge';
+export type {
+  ClassSpec,
+  EdgeLimitEnv,
+  EdgeLimits,
+  GenericClass,
+  GenericPaths,
 } from './edge';
-export type { ClassSpec, EdgeLimitEnv, EdgeLimits } from './edge';
 export { appOrigins, runtime } from './runtime';

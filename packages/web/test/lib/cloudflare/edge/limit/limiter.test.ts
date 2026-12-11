@@ -2,16 +2,22 @@ import { describe, expect, it } from '@jest/globals';
 
 import { EdgeLimiter } from '@/lib/cloudflare';
 import { GenericRequestClasses } from '@/lib/cloudflare/edge/limit/generic';
-import { OVERALL_BINDING } from '@/lib/cloudflare/edge/limit/limiter';
+import {
+  GENERIC_PATHS,
+  OVERALL_BINDING,
+} from '../../../../helpers/edge-limits';
 import type { LimitBinding } from '@/lib/cloudflare/limiter';
 
 /** This test's own app: its static files, its discovery files and where reports go. */
 const classes = new GenericRequestClasses({
+  ...GENERIC_PATHS,
   staticPrefixes: ['/_next/'],
   discoveryPaths: new Set(['/robots.txt', '/sitemap.xml']),
   reportPath: '/csp/reports',
 });
-const limiter = new EdgeLimiter({ limits: classes.limits('app_session') });
+const limiter = new EdgeLimiter({
+  limits: { ...classes.limits('app_session'), overallBinding: OVERALL_BINDING },
+});
 
 /** A binding that allows the first `allowance` calls per key and refuses the rest. */
 function binding(allowance: number): LimitBinding & {
@@ -49,13 +55,13 @@ describe('EdgeLimiter.refusal', () => {
         throw new Error('down');
       },
     };
-    expect(await quiet.refusal(get('/'), { RL_SITE: broken })).toBeNull();
-    expect(failures).toEqual(['RL_SITE']);
+    expect(await quiet.refusal(get('/'), { site: broken })).toBeNull();
+    expect(failures).toEqual(['site']);
   });
 
   it('does not count static files or CORS preflights', async () => {
     const site = binding(0);
-    const env = { RL_SITE: site, RL_API: site, [OVERALL_BINDING]: site };
+    const env = { site, api: site, [OVERALL_BINDING]: site };
     expect(await limiter.refusal(get('/_next/static/x.js'), env)).toBeNull();
     expect(
       await limiter.refusal(
@@ -67,7 +73,7 @@ describe('EdgeLimiter.refusal', () => {
   });
 
   it('refuses the request after the allowance, with Retry-After', async () => {
-    const env = { RL_SITE: binding(2) };
+    const env = { site: binding(2) };
     const headers = { 'cf-connecting-ip': '203.0.113.7' };
     const allowed = [
       await limiter.refusal(get('/', headers), env),
@@ -80,7 +86,7 @@ describe('EdgeLimiter.refusal', () => {
   });
 
   it('counts callers separately', async () => {
-    const env = { RL_SITE: binding(1) };
+    const env = { site: binding(1) };
     const from = (ip: string) => get('/', { 'cf-connecting-ip': ip });
     expect(await limiter.refusal(from('203.0.113.1'), env)).toBeNull();
     expect(await limiter.refusal(from('203.0.113.2'), env)).toBeNull();
@@ -96,14 +102,14 @@ describe('EdgeLimiter.refusal', () => {
         cookie: 'app_session=abc',
         'cf-connecting-ip': '203.0.113.7',
       }),
-      { RL_API: api, [OVERALL_BINDING]: overall },
+      { api, [OVERALL_BINDING]: overall },
     );
     expect(api.keys[0]).toMatch(PERSON_KEY_PREFIX);
     expect(overall.keys).toEqual(['a:203.0.113.7']);
   });
 
   it('stops a caller who makes up cookies at the overall bucket', async () => {
-    const env = { RL_API: binding(100), [OVERALL_BINDING]: binding(1) };
+    const env = { api: binding(100), [OVERALL_BINDING]: binding(1) };
     const forged = (index: number) =>
       get('/api/recipes', {
         cookie: `app_session=forged${index}`,
@@ -115,7 +121,7 @@ describe('EdgeLimiter.refusal', () => {
   });
 
   it('answers a refused caller in the way its class says', async () => {
-    const env = { RL_API: binding(0) };
+    const env = { api: binding(0) };
     const refused = await limiter.refusal(get('/api/things'), env);
     expect(refused?.headers.get('content-type')).toBe(
       'application/problem+json',
@@ -131,7 +137,7 @@ describe('EdgeLimiter.refusal', () => {
         sessionCookie: undefined,
       },
     });
-    expect(await odd.refusal(get('/'), { RL_SITE: binding(0) })).toBeNull();
+    expect(await odd.refusal(get('/'), { site: binding(0) })).toBeNull();
   });
 });
 

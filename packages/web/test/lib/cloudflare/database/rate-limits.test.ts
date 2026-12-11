@@ -1,11 +1,11 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { D1RateLimitStore } from '@/lib/cloudflare/database/rate-limits';
-import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
-import { sqliteD1 } from '../../../helpers/db/sqlite-d1';
+import { RATE_LIMITS_TABLE } from '../../../helpers/db/counters-table';
+import { d1Engine } from '../../../helpers/db/d1-engine';
 
 /** A store over the real SQL on an in-memory SQLite, as D1 would run it. */
-const store = () => new D1RateLimitStore(sqliteD1(...APP_MIGRATIONS).d1);
+const store = () => new D1RateLimitStore(d1Engine(RATE_LIMITS_TABLE).d1);
 
 describe('D1RateLimitStore.hit', () => {
   it('starts a counter at one and counts each hit after it', async () => {
@@ -38,7 +38,7 @@ describe('D1RateLimitStore.hit', () => {
 
   it('fails when there is no counter table to answer', async () => {
     await expect(
-      new D1RateLimitStore(sqliteD1().d1).hit('k', 1, 60),
+      new D1RateLimitStore(d1Engine().d1).hit('k', 1, 60),
     ).rejects.toThrow();
   });
 });

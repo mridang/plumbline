@@ -1,10 +1,14 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { GENERIC_CLASSES } from '@/lib/cloudflare/edge/limit/classes';
 import { GenericRequestClasses } from '@/lib/cloudflare/edge/limit/generic';
+import {
+  GENERIC_CLASSES,
+  GENERIC_PATHS,
+} from '../../../../helpers/edge-limits';
 import type { GenericClass } from '@/lib/cloudflare/edge/limit/classes';
 
 const classes = new GenericRequestClasses({
+  ...GENERIC_PATHS,
   staticPrefixes: ['/_next/', '/static/'],
   discoveryPaths: new Set(['/robots.txt', '/sitemap.xml', '/api/spec']),
   reportPath: '/csp/reports',

@@ -6,12 +6,13 @@ import ts from 'typescript';
 
 import { packageDirectorySync } from 'package-directory';
 
-import {
-  EdgeLimiter,
-  GENERIC_CLASSES,
-  OVERALL_BINDING,
-} from '@/lib/cloudflare';
+import { EdgeLimiter } from '@/lib/cloudflare';
 import { EDGE_LIMITS as APP_LIMITS } from '@/domain/http/extras';
+
+/** The binding that counts every person-counted request by address, as the app declares it. */
+const OVERALL_BINDING = 'RL_ADDRESS';
+/** The classes every app counts, as the app declares them. */
+const GENERIC_CLASSES = APP_LIMITS.generic?.classes ?? {};
 
 const limitClassOf = (
   pathname: string,

@@ -7,7 +7,7 @@
  * address) and answers whether it may go ahead. Where the counters live is a
  * {@link RateLimitStore}: plain Node objects in {@link MemoryRateLimitStore},
  * a shared database in production. Which one the app uses is chosen in one
- * place (`domain/limits.ts`), so nothing that limits a request knows.
+ * place (the app's own limits module), so nothing that limits a request knows.
  *
  * Fixed windows are coarse (a burst can straddle two windows and briefly see
  * twice the limit) but they are cheap and predictable, which is what protects a

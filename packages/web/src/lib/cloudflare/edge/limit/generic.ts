@@ -1,28 +1,13 @@
 /**
  * @packageDocumentation
  *
- * Sorts requests into the classes every app has, by the paths of the app.
+ * Sorts requests into the generic classes, by the paths the app names.
  */
 
-import { GENERIC_CLASSES } from './classes';
-import type { EdgeLimits, GenericClass } from './classes';
+import type { GenericClass, GenericPaths, EdgeLimits } from './classes';
 
 /**
- * What a {@link GenericRequestClasses} needs to know about the app's paths.
- *
- * @public
- */
-export interface GenericRequestClassesOptions {
-  /** Paths served as static files: nothing to protect, and a page loads dozens of them. */
-  readonly staticPrefixes: readonly string[];
-  /** The files at the root that are read by crawlers and cost nothing to serve. */
-  readonly discoveryPaths: ReadonlySet<string>;
-  /** The address browsers send their policy reports to. */
-  readonly reportPath: string;
-}
-
-/**
- * Sorts requests into the classes every app has.
+ * Sorts requests into the generic classes, by the paths the app names.
  *
  * @public
  */
@@ -30,9 +15,9 @@ export class GenericRequestClasses {
   /**
    * Make the classifier.
    *
-   * @param options - the paths of this app that decide the class
+   * @param options - the paths and classes the app names
    */
-  public constructor(private readonly options: GenericRequestClassesOptions) {}
+  public constructor(private readonly options: GenericPaths) {}
 
   /**
    * Which of the {@link GenericClass}es a path belongs to, or undefined for a
@@ -50,10 +35,12 @@ export class GenericRequestClasses {
     if (pathname === this.options.reportPath) {
       return 'reports';
     }
-    if (pathname === '/img') {
+    if (this.options.coverPaths.has(pathname)) {
       return 'cover';
     }
-    if (pathname.startsWith('/api/') || pathname.startsWith('/rpc/')) {
+    if (
+      this.options.apiPrefixes.some((prefix) => pathname.startsWith(prefix))
+    ) {
       return this.options.discoveryPaths.has(pathname) ? 'discovery' : 'api';
     }
     if (
@@ -66,14 +53,14 @@ export class GenericRequestClasses {
   }
 
   /**
-   * The limits of an app that has only the {@link GENERIC_CLASSES}.
+   * The limits of an app that has only the generic classes.
    *
    * @param sessionCookie - the name of the session cookie
    * @returns the limits of an app with only the generic classes
    */
   public limits(sessionCookie?: string): EdgeLimits {
     return {
-      classes: GENERIC_CLASSES,
+      classes: this.options.classes,
       classify: (request) => this.kindOf(new URL(request.url).pathname),
       sessionCookie,
     };

@@ -11,7 +11,6 @@ import { ClientAddress } from '../address/client';
 import { BindingLimiter } from '../../limiter/limiter';
 import { CounterKeys } from './keys';
 import { RefusalResponses } from './refusal';
-import { GENERIC_CLASSES } from './classes';
 import { GenericRequestClasses } from './generic';
 import type { LimitBinding } from '../../limiter/limiter';
 import type { EdgeLimits } from './classes';
@@ -23,13 +22,6 @@ import type { AddressResolver } from '../address/resolver';
  * @public
  */
 export type EdgeLimitEnv = Readonly<Record<string, unknown>>;
-
-/**
- * The overall per-address bucket every request outside the static files also counts against.
- *
- * @public
- */
-export const OVERALL_BINDING = 'RL_ADDRESS';
 
 /**
  * What an {@link EdgeLimiter} is built from.
@@ -69,14 +61,14 @@ export class EdgeLimiter {
   public constructor(private readonly options: EdgeLimiterOptions) {
     this.addresses = options.addresses ?? new ClientAddress();
     this.keys = new CounterKeys(this.addresses);
-    const { generic, classes, classify, sessionCookie } = options.limits;
+    const { generic, classes, classify } = options.limits;
     const sorter = generic ? new GenericRequestClasses(generic) : undefined;
     this.resolved = sorter
       ? {
-          classes: { ...GENERIC_CLASSES, ...classes },
+          ...options.limits,
+          classes: { ...generic?.classes, ...classes },
           classify: (request) =>
             classify(request) ?? sorter.kindOf(new URL(request.url).pathname),
-          sessionCookie,
         }
       : options.limits;
   }
@@ -126,9 +118,10 @@ export class EdgeLimiter {
     ) {
       return this.refusals.tooManyRequests(spec.style, spec.periodSeconds);
     }
-    if (spec.counted !== 'address') {
+    const { overallBinding } = limits;
+    if (overallBinding !== undefined && spec.counted !== 'address') {
       const overall = `a:${this.addresses.callerSubject(request.headers)}`;
-      if (!(await this.allowed(env, OVERALL_BINDING, overall))) {
+      if (!(await this.allowed(env, overallBinding, overall))) {
         return this.refusals.tooManyRequests(spec.style, spec.periodSeconds);
       }
     }

@@ -19,8 +19,8 @@
  * - `transport/` is the JSON request layer both clients use, {@link JsonClient},
  *   and the {@link Result} it returns, which never throws for a failed call.
  *
- * Signing people in with GitHub is Better Auth's job, and the app's own
- * GitHub account linking lives in `@/domain/github`.
+ * Signing people in with GitHub is Better Auth's job. The app's own linking of
+ * accounts is its own code, outside this library.
  *
  * ```ts
  * import { GitHubAppClient, GitHubClient } from '@/lib/github';

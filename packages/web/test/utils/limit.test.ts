@@ -3,8 +3,8 @@ import { beforeEach, describe, expect, it } from '@jest/globals';
 import { D1RateLimitStore } from '@/lib/cloudflare';
 import { RateLimiter, MemoryRateLimitStore } from '@/utils/limit';
 import { FixedClock } from '@/utils/clock';
-import { APP_MIGRATIONS } from '../helpers/db/migrations';
-import { sqliteD1 } from '../helpers/db/sqlite-d1';
+import { RATE_LIMITS_TABLE } from '../helpers/db/counters-table';
+import { d1Engine } from '../helpers/db/d1-engine';
 import type { RateLimit } from '@/utils/limit';
 
 const TOOLS: RateLimit = { name: 'tool', limit: 3, windowSeconds: 60 };
@@ -22,7 +22,7 @@ function limiter(): Limited {
   const clock = new FixedClock(1_000_000);
   return {
     limiter: new RateLimiter(
-      new D1RateLimitStore(sqliteD1(...APP_MIGRATIONS).d1),
+      new D1RateLimitStore(d1Engine(RATE_LIMITS_TABLE).d1),
       clock,
     ),
     clock,

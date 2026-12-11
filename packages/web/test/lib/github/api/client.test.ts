@@ -162,14 +162,14 @@ describe('GitHubClient, writes and size limits', () => {
       const issue = await api.openIssue('acme/site', {
         title: 'T',
         body: 'B',
-        labels: ['plumbline'],
+        labels: ['label-a'],
       });
       expect(issue).toEqual({ number: 12, state: 'open' });
       expect(requests).toEqual([
         {
           method: 'POST',
           url: 'https://api.github.com/repos/acme/site/issues',
-          body: { title: 'T', body: 'B', labels: ['plumbline'] },
+          body: { title: 'T', body: 'B', labels: ['label-a'] },
           type: 'application/json',
         },
       ]);

@@ -9,6 +9,7 @@ const nonceOf = ContentSecurityPolicy.nonceOf;
 import { CACHED_QUERY_PARAMS, EDGE_CACHED_PAGES } from '@/domain/http/site';
 import { EdgeLimiter, GenericRequestClasses } from '@/lib/cloudflare';
 import { installFakeTracing } from '../../helpers/tracing';
+import { GENERIC_PATHS } from '../../helpers/edge-limits';
 import { double } from '../../helpers/double';
 import type { EdgeLimits } from '@/lib/cloudflare';
 import type {
@@ -65,6 +66,7 @@ const DB_AND_TOTAL_TIMING = /^db;dur=3, total;/u;
 
 /** What is rate limited in these tests: the classes every app has, with sessions in `app_session`. */
 const limits = new GenericRequestClasses({
+  ...GENERIC_PATHS,
   staticPrefixes: ['/_next/'],
   discoveryPaths: new Set(['/robots.txt', '/sitemap.xml']),
   reportPath: '/csp/reports',
@@ -318,7 +320,7 @@ describe('WorkerServer — flow id', () => {
   it('is on a refusal too', async () => {
     const response = await serve(
       get('/app', { 'x-flow-id': 'f1' }),
-      { RL_SITE: refusing() },
+      { site: refusing() },
       ctx().context,
       { app: appAnswering(html), limits },
     );
@@ -334,7 +336,7 @@ describe('WorkerServer — flow id', () => {
     expect(tracing.attributes['flow.id']).toBe('f2');
     await serve(
       get('/app', { 'x-flow-id': 'f3' }),
-      { RL_SITE: refusing() },
+      { site: refusing() },
       ctx().context,
       { app: appAnswering(html), limits },
     );
@@ -347,7 +349,7 @@ describe('WorkerServer — rate limits', () => {
     const app = appAnswering(html);
     const response = await serve(
       get('/app'),
-      { RL_SITE: refusing() },
+      { site: refusing() },
       ctx().context,
       { app, limits },
     );
@@ -365,7 +367,7 @@ describe('WorkerServer — rate limits', () => {
     await Promise.all(pending);
     expect(cache.stored.size).toBe(1);
     const binding = refusing();
-    const response = await serve(get('/'), { RL_SITE: binding }, context, {
+    const response = await serve(get('/'), { site: binding }, context, {
       app,
       cache,
       limits,
@@ -381,7 +383,7 @@ describe('WorkerServer — rate limits', () => {
     const binding = refusing();
     const response = await serve(
       get('/img?url=https://a.test/p.jpg'),
-      { RL_COVER: binding },
+      { cover: binding },
       ctx().context,
       { app, limits },
     );
@@ -502,7 +504,7 @@ describe('WorkerServer — the edge copy', () => {
     const binding = refusing();
     const response = await serve(
       get('/?alpha=1'),
-      { RL_SITE: binding },
+      { site: binding },
       context,
       deps,
     );
@@ -590,7 +592,7 @@ describe('WorkerServer — Server-Timing', () => {
     const binding = refusing();
     const response = await serve(
       get('/app'),
-      { RL_SITE: binding },
+      { site: binding },
       ctx().context,
       { app: appAnswering(html), limits },
     );

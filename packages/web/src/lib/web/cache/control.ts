@@ -19,6 +19,8 @@ export interface PageCacheControlOptions {
   readonly rules?: Readonly<Record<string, string>>;
   /** The small files that rarely change, and for which a stale copy is harmless. */
   readonly rarelyChanging?: ReadonlySet<string>;
+  /** Path prefixes whose responses the app never marks private, such as its API. */
+  readonly uncachedPrefixes?: readonly string[];
 }
 
 /**
@@ -55,8 +57,9 @@ export class PageCacheControl {
     }
     const type = response.headers.get('content-type') ?? '';
     const isPage = type.startsWith('text/html');
-    const ours =
-      !pathname.startsWith('/api/') && !pathname.startsWith('/oauth/');
+    const ours = !(this.options.uncachedPrefixes ?? []).some((prefix) =>
+      pathname.startsWith(prefix),
+    );
     if (isPage && ours) {
       // Pages are personal, so a shared cache must not keep them; "no-cache"
       // (rather than Next's "no-store") still lets the back button restore a

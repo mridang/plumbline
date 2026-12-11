@@ -13,6 +13,7 @@ const html = (headers: Record<string, string> = {}) =>
 const control = new PageCacheControl({
   rules: { '/shared': 'public, max-age=60' },
   rarelyChanging: RARELY_CHANGING,
+  uncachedPrefixes: ['/api/', '/oauth/'],
 });
 
 describe('PageCacheControl.apply — the small files that rarely change', () => {

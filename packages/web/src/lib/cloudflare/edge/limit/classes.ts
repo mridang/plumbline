@@ -16,9 +16,9 @@
  * for the signed-in API, the person (a hash of their session cookie, so many
  * people behind one office address do not share a budget).
  *
- * The classes every app has (pages, the API, pictures, discovery files and
- * browser reports) are here. An app with more adds its own and says which
- * request belongs to which.
+ * The app names the generic classes (pages, the API, pictures, discovery files
+ * and browser reports) with their bindings, and adds its own; this file holds
+ * the shapes only.
  */
 
 /**
@@ -77,48 +77,17 @@ export interface EdgeLimits {
   readonly classify: (request: Request) => string | undefined;
   /** The name of the cookie that carries a session, or undefined for an app with no sign-in. */
   readonly sessionCookie: string | undefined;
+  /** The binding that also counts every counted request of a person or token by address, or undefined for none. */
+  readonly overallBinding?: string;
 }
 
 /**
- * The classes every app has, with their bindings. The limits themselves are in
- * `wrangler.jsonc` (a test keeps the two in step).
+ * Which paths are not pages, and the classes and bindings the app gives the
+ * generic kinds of request. The app tells the limiter, which sorts everything
+ * else by itself.
  *
  * @public
  */
-export const GENERIC_CLASSES: Readonly<Record<GenericClass, ClassSpec>> = {
-  cover: {
-    binding: 'RL_COVER',
-    counted: 'person',
-    periodSeconds: 60,
-    style: 'problem',
-  },
-  api: {
-    binding: 'RL_API',
-    counted: 'person',
-    periodSeconds: 60,
-    style: 'problem',
-  },
-  discovery: {
-    binding: 'RL_DISCOVERY',
-    counted: 'address',
-    periodSeconds: 60,
-    style: 'text',
-  },
-  reports: {
-    binding: 'RL_REPORTS',
-    counted: 'address',
-    periodSeconds: 60,
-    style: 'text',
-  },
-  site: {
-    binding: 'RL_SITE',
-    counted: 'address',
-    periodSeconds: 60,
-    style: 'text',
-  },
-};
-
-/** Which paths are not pages: the app tells the limiter, which sorts everything else by itself. */
 export interface GenericPaths {
   /** Path prefixes served as static files, which are not counted. */
   readonly staticPrefixes: readonly string[];
@@ -126,4 +95,10 @@ export interface GenericPaths {
   readonly discoveryPaths: ReadonlySet<string>;
   /** Where browsers send their policy reports. */
   readonly reportPath: string;
+  /** Path prefixes of the JSON API: counted as `api`, or as `discovery` when the path is in `discoveryPaths`. */
+  readonly apiPrefixes: readonly string[];
+  /** Paths of the cover pictures, counted as `cover`. */
+  readonly coverPaths: ReadonlySet<string>;
+  /** The binding, who is counted and the period of each generic class. */
+  readonly classes: Readonly<Record<GenericClass, ClassSpec>>;
 }

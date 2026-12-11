@@ -4,9 +4,9 @@ import { runtime } from '@/lib/cloudflare';
 import { captureLogs } from '../../../helpers/logs';
 
 import {
+  d1Engine,
   installCloudflareContext,
-  sqliteD1,
-} from '../../../helpers/db/sqlite-d1';
+} from '../../../helpers/db/d1-engine';
 
 const logs = captureLogs();
 
@@ -54,7 +54,7 @@ describe('with a Cloudflare context', () => {
   });
 
   it("hands out the context's D1 binding and environment", () => {
-    const { d1 } = sqliteD1();
+    const { d1 } = d1Engine();
     restore = installCloudflareContext(d1, { SECRET: 'value' });
     expect(runtime.db()).toBe(d1);
     expect(runtime.env()).toMatchObject({ SECRET: 'value', DB: d1 });

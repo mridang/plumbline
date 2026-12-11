@@ -77,7 +77,11 @@ export const APP_SHELL = WebShell.configure<
     sessionCookie: EDGE_LIMITS.sessionCookie,
     siteName: SITE_NAME,
   },
-  cacheControl: { rules: PAGE_CACHE_RULES, rarelyChanging: RARELY_CHANGING },
+  cacheControl: {
+    rules: PAGE_CACHE_RULES,
+    rarelyChanging: RARELY_CHANGING,
+    uncachedPrefixes: ['/api/', '/oauth/'],
+  },
   files: {
     origin: BRAND_URL,
     robots: { allow: CRAWLABLE_PATHS, disallow: PRIVATE_PATHS },
