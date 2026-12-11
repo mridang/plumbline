@@ -17,11 +17,13 @@
 
 import { sink } from '@/utils/log';
 
+import { CloudflareQueue } from '@/lib/cloudflare';
 import { FREE_LIMITS } from './limits';
 import type { PlanLimits } from './limits';
 import type { GithubRepository, GithubService } from '@/domain/github';
 import type { SuiteRepository } from '../repositories/state';
-import type { ScanQueue, ScanQueueService } from './queue';
+import type { ScanMessage, ScanQueue, ScanQueueService } from './queue';
+import type { QueueBinding } from '@/lib/cloudflare';
 
 /** Sites checked by one trigger on the Free plan. */
 export const SCHEDULED_BATCH = FREE_LIMITS.scheduledBatch;
@@ -31,7 +33,7 @@ export const RECHECK_AFTER_MS = 6 * 60 * 60 * 1000;
 
 /** The settings of the Worker the trigger reads. */
 export interface TriggerEnv {
-  readonly SCAN_QUEUE?: ScanQueue;
+  readonly SCAN_QUEUE?: QueueBinding<ScanMessage, unknown>;
   readonly WORKERS_PLAN?: string;
 }
 
@@ -152,7 +154,9 @@ export class ScheduledTrigger {
         await this.#githubReader.syncAsApp(userId, installationId);
       });
     }
-    const queue = env.SCAN_QUEUE;
+    const queue: ScanQueue | undefined = env.SCAN_QUEUE
+      ? new CloudflareQueue(env.SCAN_QUEUE)
+      : undefined;
     await this.enqueueDueSites(queue, {
       batch: this.#limits.readLimits(env).scheduledBatch,
     });

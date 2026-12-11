@@ -22,28 +22,6 @@
  */
 
 /**
- * One Workers Rate Limiting binding: `limit` says whether `key` may go ahead.
- *
- * @public
- */
-export interface RateLimitBinding {
-  /**
-   * Count one hit and say whether it may go ahead.
-   *
-   * @param options - what to count
-   * @param options.key - what is counted, such as a hashed address or session
-   * @returns whether the key may go ahead
-   */
-  limit(options: {
-    /** What is counted. */
-    readonly key: string;
-  }): Promise<{
-    /** Whether the key may go ahead. */
-    readonly success: boolean;
-  }>;
-}
-
-/**
  * Who a class counts.
  *
  * @public

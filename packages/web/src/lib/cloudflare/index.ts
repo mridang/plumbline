@@ -8,8 +8,16 @@
  */
 
 export { WorkersCacheProvider } from './cache';
-export { D1RateLimitStore, databases } from './database';
+export { CloudflareAssets } from './assets';
+export type { AssetsBinding } from './assets';
+export { D1Connection, D1RateLimitStore, databases } from './database';
 export type { Database } from './database';
+export { DurableObjectChannel } from './channel';
+export type { NamespaceBinding } from './channel';
+export { BindingLimiter } from './limiter';
+export type { LimitBinding } from './limiter';
+export { CloudflareQueue } from './queue';
+export type { QueueBinding } from './queue';
 export {
   EdgeLimiter,
   GENERIC_CLASSES,

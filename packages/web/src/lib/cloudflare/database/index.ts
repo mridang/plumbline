@@ -6,4 +6,5 @@
 
 export { databases } from './drizzle';
 export type { Database } from './factory';
+export { D1Connection } from './connection';
 export { D1RateLimitStore } from './rate-limits';

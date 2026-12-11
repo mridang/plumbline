@@ -1,7 +1,21 @@
 import { describe, expect, test } from '@jest/globals';
 import { Broadcaster } from '@/domain/live/hub/broadcaster';
+import { DurableObjectChannel } from '@/lib/cloudflare';
 import { double } from '../../../helpers/double';
 import type { HubNamespace } from '@/domain/live/hub/broadcaster';
+
+/** A broadcaster whose channel reaches the hubs of the namespace. */
+function broadcasterOf(hubs: HubNamespace): Broadcaster {
+  return new Broadcaster(
+    new DurableObjectChannel(
+      hubs,
+      (userId: string) => userId,
+      async (hub, userId) => {
+        await hub.notify(userId);
+      },
+    ),
+  );
+}
 
 describe('Broadcaster', () => {
   test('wakes the hub named after the repository', async () => {
@@ -19,7 +33,7 @@ describe('Broadcaster', () => {
         fetch: async () => new Response(),
       }),
     });
-    await new Broadcaster(hubs).notify('7');
+    await broadcasterOf(hubs).notify('7');
     expect(names).toEqual(['7']);
     expect(woken).toEqual(['7']);
   });
@@ -47,7 +61,7 @@ describe('Broadcaster', () => {
     ],
   ])('never fails the caller when the hub %s', async (_label, hubs) => {
     await expect(
-      new Broadcaster(double<HubNamespace>(hubs)).notify('7'),
+      broadcasterOf(double<HubNamespace>(hubs)).notify('7'),
     ).resolves.toBeUndefined();
   });
 });

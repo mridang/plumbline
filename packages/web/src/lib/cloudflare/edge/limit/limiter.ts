@@ -8,11 +8,13 @@
 
 import { errorMessage, logError } from '@/utils/log';
 import { ClientAddress } from '../address/client';
+import { BindingLimiter } from '../../limiter/limiter';
 import { CounterKeys } from './keys';
 import { RefusalResponses } from './refusal';
 import { GENERIC_CLASSES } from './classes';
 import { GenericRequestClasses } from './generic';
-import type { EdgeLimits, RateLimitBinding } from './classes';
+import type { LimitBinding } from '../../limiter/limiter';
+import type { EdgeLimits } from './classes';
 import type { AddressResolver } from '../address/resolver';
 
 /**
@@ -151,8 +153,7 @@ export class EdgeLimiter {
       return true;
     }
     try {
-      const outcome = await candidate.limit({ key });
-      return outcome.success;
+      return await new BindingLimiter(candidate).limit(key);
     } catch (error) {
       (this.options.onCounterFailure ?? this.logFailure)(binding, error);
       return true;
@@ -174,7 +175,7 @@ export class EdgeLimiter {
    * @param value - what the environment holds under the name
    * @returns `true` when the value is a usable binding
    */
-  private isBinding(value: unknown): value is RateLimitBinding {
+  private isBinding(value: unknown): value is LimitBinding {
     return (
       typeof value === 'object' &&
       value !== null &&

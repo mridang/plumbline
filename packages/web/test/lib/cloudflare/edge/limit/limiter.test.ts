@@ -3,7 +3,7 @@ import { describe, expect, it } from '@jest/globals';
 import { EdgeLimiter } from '@/lib/cloudflare';
 import { GenericRequestClasses } from '@/lib/cloudflare/edge/limit/generic';
 import { OVERALL_BINDING } from '@/lib/cloudflare/edge/limit/limiter';
-import type { RateLimitBinding } from '@/lib/cloudflare/edge/limit/classes';
+import type { LimitBinding } from '@/lib/cloudflare/limiter';
 
 /** This test's own app: its static files, its discovery files and where reports go. */
 const classes = new GenericRequestClasses({
@@ -14,7 +14,7 @@ const classes = new GenericRequestClasses({
 const limiter = new EdgeLimiter({ limits: classes.limits('app_session') });
 
 /** A binding that allows the first `allowance` calls per key and refuses the rest. */
-function binding(allowance: number): RateLimitBinding & {
+function binding(allowance: number): LimitBinding & {
   readonly keys: string[];
 } {
   const keys: string[] = [];
@@ -44,7 +44,7 @@ describe('EdgeLimiter.refusal', () => {
       limits: classes.limits('app_session'),
       onCounterFailure: (name) => failures.push(name),
     });
-    const broken: RateLimitBinding = {
+    const broken: LimitBinding = {
       limit: async () => {
         throw new Error('down');
       },

@@ -8,7 +8,7 @@
  * of them.
  */
 
-import { EdgeLimiter } from '@/lib/cloudflare';
+import { CloudflareAssets, EdgeLimiter } from '@/lib/cloudflare';
 import { WebShell } from '@/lib/web';
 import {
   BACKGROUND_COLOR,
@@ -109,7 +109,7 @@ export const APP_SHELL = WebShell.configure<
       if (!env.ASSETS) {
         throw new Error('the ASSETS binding is missing');
       }
-      return env.ASSETS.fetch(request);
+      return new CloudflareAssets(env.ASSETS).fetch(request);
     },
     rules: [
       {

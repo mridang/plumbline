@@ -10,6 +10,7 @@
  */
 
 import { errorMessage, logWarn } from '@/utils/log';
+import { DurableObjectChannel } from '@/lib/cloudflare';
 import { Broadcaster } from './hub/broadcaster';
 import { ChangeNarrator } from './change-narrator';
 import { AccessRepository } from './repositories/access';
@@ -94,7 +95,17 @@ export class LiveService implements Live {
     this.#live = this.repository;
     this.#access = this.access;
     this.#subscriptions = subscriptions;
-    this.#hub = hubs ? new Broadcaster(hubs) : null;
+    this.#hub = hubs
+      ? new Broadcaster(
+          new DurableObjectChannel(
+            hubs,
+            (userId: string) => userId,
+            async (hub, userId) => {
+              await hub.notify(userId);
+            },
+          ),
+        )
+      : null;
     this.#notifier = notifier;
   }
 

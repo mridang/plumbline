@@ -6,29 +6,30 @@
  */
 
 import { errorMessage, logWarn } from '@/utils/log';
+import type { Channel } from '@/lib/core';
 import type { UserHub } from './user-hub';
 
 /** The Durable Object namespace holding one hub per person. */
 export type HubNamespace = DurableObjectNamespace<UserHub>;
 
-/** Wakes a person's hub after facts were recorded. */
+/** Wakes a person's hub after facts were recorded. The message is the person's id. */
 export class Broadcaster {
   /**
    * Make a broadcaster.
    *
-   * @param hubs - the hub namespace, one object per person id
+   * @param channel - the channel that reaches each person's hub
    */
-  constructor(private readonly hubs: HubNamespace) {}
+  constructor(private readonly channel: Channel<string>) {}
 
   /**
    * Wake the person's hub. The facts are already recorded when this runs,
    * so a hub that cannot be reached is logged and never fails the caller.
+   *
    * @param userId - The person whose log grew.
    */
   async notify(userId: string): Promise<void> {
     try {
-      const hub = this.hubs.get(this.hubs.idFromName(userId));
-      await hub.notify(userId);
+      await this.channel.publish(userId);
     } catch (error) {
       logWarn({
         event: 'broadcast.failed',

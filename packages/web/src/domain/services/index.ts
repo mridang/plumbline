@@ -9,7 +9,7 @@
  * they are wired lives here.
  */
 
-import { appOrigins, runtime } from '@/lib/cloudflare';
+import { CloudflareQueue, appOrigins, runtime } from '@/lib/cloudflare';
 import { systemClock } from '@/utils/clock';
 import {
   Aes128GcmEncryptor,
@@ -166,7 +166,8 @@ export class Services {
       config: readGitHubConfig(env),
       fetcher: outbound,
       suite: () => this.suite,
-      queue: () => env.SCAN_QUEUE,
+      queue: () =>
+        env.SCAN_QUEUE ? new CloudflareQueue(env.SCAN_QUEUE) : undefined,
       origins: appOrigins,
       background,
     });

@@ -25,6 +25,7 @@
 import { sink } from '@/utils/log';
 
 import { ScanFailedError } from './scanner';
+import type { Queue } from '@/lib/core';
 import type { ScanJob, ScannerNamespace } from './scanner';
 import type { PendingScanRepository } from '../repositories/pending-scans';
 import type { ScannerService } from './service';
@@ -41,10 +42,8 @@ export interface ScanMessage {
   readonly seq: number;
 }
 
-/** The part of a queue binding the producers use. */
-export interface ScanQueue {
-  send(message: ScanMessage): Promise<QueueSendResponse | void>;
-}
+/** The queue the producers send scan messages to: the platform's queue, behind the core interface. */
+export type ScanQueue = Queue<ScanMessage>;
 
 /** How long a consumer may hold a job before another may take it: longer than a consumer invocation lives (15 minutes). */
 export const LEASE_MS = 20 * 60 * 1000;

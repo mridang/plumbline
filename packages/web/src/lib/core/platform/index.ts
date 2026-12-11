@@ -11,8 +11,9 @@
  * - `Origin` works out the public origin a request was made to.
  * - `Background` runs work after the response has been sent.
  * - `CacheProvider` gives the platform's response cache, if there is one.
+ * - `Database` gives the client the app queries.
  * - `Assets` serves the static files the app ships with.
- * - `Limiter` counts requests per key and decides whether one more is allowed.
+ * - `Limiter` decides whether a request under a key may go ahead.
  * - `Queue` holds work that must not be lost until a consumer takes it.
  * - `Channel` fans a message out to the listeners connected right now.
  *
@@ -38,6 +39,7 @@ export type { Assets } from './assets';
 export type { Background } from './background';
 export type { CacheProvider } from './cache';
 export type { Channel } from './channel';
+export type { Database } from './database';
 export type { Limiter } from './limiter';
 export type { Origin } from './origin';
 export type { Queue } from './queue';

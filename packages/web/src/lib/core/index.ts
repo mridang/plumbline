@@ -72,6 +72,7 @@ export type {
   Background,
   CacheProvider,
   Channel,
+  Database,
   Limiter,
   Origin,
   Queue,
