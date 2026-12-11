@@ -30,6 +30,12 @@ function configFor(
 }
 
 describe('mcpOptions', () => {
+  it('infers the application type of a registration that omits it', () => {
+    expect(
+      mcpOptions(configFor()).clientRegistrationDefaultApplicationType,
+    ).toBe('infer');
+  });
+
   it('leaves dynamic client registration off by default', () => {
     expect(mcpOptions(configFor()).allowDynamicClientRegistration).toBe(false);
   });
@@ -62,6 +68,12 @@ describe('mcpOptions', () => {
 });
 
 describe('createAuth', () => {
+  it('reads the client address from the header Cloudflare sets', () => {
+    expect(
+      createAuth(configFor()).options.advanced.ipAddress.ipAddressHeaders,
+    ).toEqual(['cf-connecting-ip']);
+  });
+
   it('keeps Better Auth default base path when none is given', () => {
     expect(createAuth(configFor()).options.basePath).toBeUndefined();
   });
