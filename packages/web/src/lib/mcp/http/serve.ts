@@ -26,7 +26,11 @@ export async function serveVerified<Caller>(
       authenticate: async () => {
         const caller = await options.caller(token);
         if (caller === undefined) {
-          throw refusal(401, 'Authorization required');
+          // The token is good but its person is gone: the client must sign in again.
+          throw refusal(401, 'Authorization required', {
+            'WWW-Authenticate':
+              'Bearer error="invalid_token", error_description="The access token belongs to nobody"',
+          });
         }
         return caller;
       },

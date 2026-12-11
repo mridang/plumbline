@@ -39,6 +39,17 @@ describe('mcpOptions', () => {
     expect(options.allowDynamicClientRegistration).toBe(true);
   });
 
+  it('lets clients register without a session when registration is on', () => {
+    const options = mcpOptions(configFor({ dynamicClientRegistration: true }));
+    expect(options.allowUnauthenticatedClientRegistration).toBe(true);
+  });
+
+  it('keeps registration without a session off when registration is off', () => {
+    expect(mcpOptions(configFor()).allowUnauthenticatedClientRegistration).toBe(
+      false,
+    );
+  });
+
   it('passes the pages, resource and scopes through unchanged', () => {
     const options = mcpOptions(configFor());
     expect(options).toMatchObject({
@@ -59,5 +70,22 @@ describe('createAuth', () => {
     expect(
       createAuth(configFor({ basePath: '/custom/auth' })).options.basePath,
     ).toBe('/custom/auth');
+  });
+
+  it('hands a provider’s redirect URI to Better Auth as it was given', () => {
+    const auth = createAuth(
+      configFor({
+        providers: {
+          google: {
+            clientId: 'id',
+            clientSecret: 'secret',
+            redirectURI: 'https://app.example/auth/callback',
+          },
+        },
+      }),
+    );
+    expect(auth.options.socialProviders['google']).toMatchObject({
+      redirectURI: 'https://app.example/auth/callback',
+    });
   });
 });

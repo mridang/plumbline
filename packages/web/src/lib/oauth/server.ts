@@ -30,7 +30,11 @@ export function mcpOptions<Fields extends OAuthUserFields>(
     resource: config.resource,
     scopes: [...config.scopes],
     // Off by default, so an app that does not ask for it gets no /oauth2/register.
+    // MCP clients register without a session, so an app that enables it allows
+    // unauthenticated registration too.
     allowDynamicClientRegistration: config.dynamicClientRegistration ?? false,
+    allowUnauthenticatedClientRegistration:
+      config.dynamicClientRegistration ?? false,
   };
 }
 

@@ -7,13 +7,14 @@
  * package.
  */
 
+import { sink } from '@/utils/log';
 import { ApiAuth } from './guards/api-auth';
 import { BetterAuth } from './better-auth';
 import { ClientMetadataClient } from './client-metadata';
 import { RequestGuard } from './guards/request-guard';
 import { ReturnPathPolicy } from './guards/return-path';
 import { SessionService } from './session';
-import { SignInService } from './sign-in';
+import { SignInService, callbackRequest } from './sign-in';
 import { UserRepository } from './repository';
 import type { Signed } from './session';
 import type { Caller } from './guards/request-guard';
@@ -34,6 +35,11 @@ export interface AuthDependencies {
   readonly origins: Origin;
   /** The `fetch` the client metadata documents are read with. */
   readonly fetcher: typeof fetch;
+  /** Called after a GitHub sign-in with the person's app id and GitHub token. */
+  readonly onGitHubSignIn?: (
+    appUserId: number,
+    accessToken: string,
+  ) => Promise<void>;
 }
 
 /** Sign-in, sessions, the guards of the REST API and the OAuth server's instance. */
@@ -45,6 +51,7 @@ export class AuthService {
   readonly #guard: RequestGuard;
   readonly #api: ApiAuth;
   readonly #signIn: SignInService;
+  readonly #onGitHubSignIn: AuthDependencies['onGitHubSignIn'];
 
   /**
    * Make the service.
@@ -53,6 +60,7 @@ export class AuthService {
    */
   public constructor(deps: AuthDependencies) {
     this.users = new UserRepository(deps.db);
+    this.#onGitHubSignIn = deps.onGitHubSignIn;
     this.#better = new BetterAuth(
       deps.db,
       deps.config,
@@ -72,6 +80,81 @@ export class AuthService {
   /** The Better Auth instance, built the first time it is asked for. */
   public get instance(): Auth {
     return this.#better.instance;
+  }
+
+  /**
+   * Answer a request to Better Auth's endpoints. After a GitHub sign-in has
+   * made its session, the repositories the person can reach are read again, as
+   * a GitHub sign-in always did, so the dashboard shows what GitHub says now.
+   * A failure there is logged and does not undo the sign-in.
+   *
+   * @param request - the request
+   * @returns Better Auth's answer
+   */
+  public async handle(request: Request): Promise<Response> {
+    const answer = await this.#better.instance.handler(request);
+    if (new URL(request.url).pathname.endsWith('/callback/github')) {
+      await this.refreshGitHubAccess(answer);
+    }
+    return answer;
+  }
+
+  /**
+   * Answer a provider's callback that arrived on the path registered with it.
+   *
+   * @param request - the request the provider sent the browser back with
+   * @param provider - whose callback it is
+   * @returns Better Auth's answer
+   */
+  public async callback(
+    request: Request,
+    provider: 'google' | 'github',
+  ): Promise<Response> {
+    return this.handle(callbackRequest(request, provider));
+  }
+
+  /**
+   * Read the repositories a newly signed-in GitHub person can reach, with the
+   * GitHub token Better Auth kept for them.
+   *
+   * @param answer - Better Auth's answer to the GitHub callback, carrying the session cookie
+   */
+  public async refreshGitHubAccess(answer: Response): Promise<void> {
+    const onSignIn = this.#onGitHubSignIn;
+    const cookie = answer.headers
+      .getSetCookie()
+      .map((line) => line.split(';', 1)[0])
+      .join('; ');
+    if (!onSignIn || !cookie) {
+      return;
+    }
+    try {
+      const headers = new Headers({ cookie });
+      const better = this.#better.instance;
+      const session = await better.api.getSession({ headers });
+      if (!session) {
+        return;
+      }
+      const context = await better.$context;
+      const accounts = await context.internalAdapter.findAccounts(
+        session.user.id,
+      );
+      const github = accounts.find(
+        (account) => account.providerId === 'github',
+      );
+      if (!github) {
+        return;
+      }
+      const { accessToken } = await better.api.getAccessToken({
+        body: { accountId: github.id },
+        headers,
+      });
+      if (accessToken && typeof session.user.appUserId === 'number') {
+        await onSignIn(session.user.appUserId, accessToken);
+      }
+    } catch (error) {
+      sink.error('reading the GitHub repositories after sign-in failed', error);
+    }
   }
 
   /**

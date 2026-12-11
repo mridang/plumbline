@@ -30,7 +30,7 @@ describe('GET /auth/github', () => {
     );
     expect(target.searchParams.get('client_id')).toBe('gh-client');
     expect(target.searchParams.get('redirect_uri')).toBe(
-      'https://plumbline.apps.mrida.ng/api/auth/callback/github',
+      'https://plumbline.apps.mrida.ng/auth/github/callback',
     );
   });
 

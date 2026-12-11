@@ -14,6 +14,24 @@ import type { BetterAuth } from './better-auth';
 import type { Origin } from '@/lib/core';
 import type { ReturnPathPolicy } from './guards/return-path';
 
+/**
+ * The request Better Auth should see for a provider's callback that arrived on
+ * the path registered with the provider: the same request, on Better Auth's
+ * own callback path for that provider.
+ *
+ * @param request - the request the provider sent the browser back with
+ * @param provider - whose callback it is
+ * @returns the request to hand to Better Auth
+ */
+export function callbackRequest(
+  request: Request,
+  provider: 'google' | 'github',
+): Request {
+  const { search } = new URL(request.url);
+  const url = new URL(`/api/auth/callback/${provider}${search}`, request.url);
+  return new Request(url, request);
+}
+
 /** Starts sign-ins with Google and GitHub. */
 export class SignInService {
   readonly #auth: BetterAuth;
