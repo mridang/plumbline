@@ -1,7 +1,7 @@
 /**
  * @packageDocumentation
  *
- * The core library: the shared base that every other library in plumbline builds on. It holds the models, which are the shapes of the data the code passes around, and the errors that go with them.
+ * The core library: the shared base that every other library builds on. It holds the models, which are the shapes of the data the code passes around, and the errors that go with them.
  *
  * ## What a model is
  *

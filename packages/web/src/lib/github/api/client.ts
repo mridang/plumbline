@@ -71,7 +71,6 @@ export function headersFor(token: string, accept: string, writes = false) {
     Authorization: `Bearer ${token}`,
     Accept: accept,
     'X-GitHub-Api-Version': '2022-11-28',
-    'User-Agent': 'plumbline',
     ...(writes ? { 'Content-Type': 'application/json' } : {}),
   };
 }

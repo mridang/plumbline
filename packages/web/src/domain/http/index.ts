@@ -5,3 +5,4 @@
  */
 
 export { APP_CACHE_CONTROL, APP_SECURITY, APP_FILES } from './protections';
+export { USER_AGENT, identifiedFetch } from './outbound';

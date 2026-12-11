@@ -10,6 +10,7 @@
  */
 
 import { CloudflareQueue, appOrigins, runtime } from '@/lib/cloudflare';
+import { identifiedFetch } from '@/domain/http';
 import { systemClock } from '@/utils/clock';
 import {
   Aes128GcmEncryptor,
@@ -113,8 +114,9 @@ export class Services {
     const background = (work: Promise<unknown>): void => {
       runtime.runInBackground(work);
     };
-    const outbound: typeof fetch =
-      env.fetcher ?? (async (input, init) => fetch(input, init));
+    const outbound: typeof fetch = identifiedFetch(
+      env.fetcher ?? (async (input, init) => fetch(input, init)),
+    );
     const webPush = (
       subject: string,
       store: PushSubscriptionStore,
