@@ -32,6 +32,8 @@ describe('GET /.well-known/oauth-authorization-server/api/auth', () => {
       authorization_endpoint:
         'https://plumbline.apps.mrida.ng/api/auth/oauth2/authorize',
       token_endpoint: 'https://plumbline.apps.mrida.ng/api/auth/oauth2/token',
+      registration_endpoint:
+        'https://plumbline.apps.mrida.ng/api/auth/oauth2/register',
       code_challenge_methods_supported: ['S256'],
       client_id_metadata_document_supported: true,
     });
