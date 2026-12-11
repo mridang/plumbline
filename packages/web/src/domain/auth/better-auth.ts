@@ -1,22 +1,18 @@
 /**
  * @packageDocumentation
  *
- * Sign-in, sessions and the OAuth server for the MCP endpoint, all from one
- * vendor: Better Auth. People sign in with Google or GitHub; assistants connect
- * through the OAuth server (`mcp()` with client metadata documents). The
- * library owns its tables (`schema.ts`); the app's own `users` row is
- * made on a person's first sign-in and linked by `appUserId`.
+ * This app's sign-in and OAuth server: the values the shared OAuth library
+ * (`@/lib/oauth`) is configured with. People sign in with Google or GitHub;
+ * assistants connect through the OAuth server, whose scopes and protected
+ * resource are plumbline's. The app's own `users` row is made on a person's
+ * first sign-in, through the hook below, and linked by `appUserId`.
  */
 
-import { cimd } from '@better-auth/cimd';
-import { mcp } from '@better-auth/mcp';
-import { betterAuth } from 'better-auth';
-import { drizzleAdapter } from 'better-auth/adapters/drizzle';
-import { jwt } from 'better-auth/plugins';
-
+import { OAuth } from '@/lib/oauth';
 import { SCOPE_READ, SCOPE_WRITE } from '@/domain/mcp';
 import { SITE_NAME, SITE_URL } from '@/domain/site';
 import { authTables } from './schema';
+import type { OAuthInstance, OAuthProvider } from '@/lib/oauth';
 import type { Database } from '@/domain/db';
 import type { UserRepository } from './repository';
 import type { ClientMetadataClient } from './client-metadata';
@@ -24,91 +20,68 @@ import type { ClientMetadataClient } from './client-metadata';
 /** Where the MCP endpoint is: the resource an access token is issued for. */
 export const MCP_RESOURCE = `${SITE_URL}/mcp`;
 
-/** An OAuth app's client id and secret. */
-export interface OAuthClient {
-  readonly clientId: string;
-  readonly clientSecret: string;
-}
+/** The extra columns of this app's sign-in user: the link to its own row. */
+const USER_FIELDS = {
+  appUserId: { type: 'number', required: false, input: false },
+} as const;
+
+/** The auth instance of this app. */
+export type Auth = OAuthInstance<typeof USER_FIELDS>;
 
 /** What sign-in is set up with: the secret that signs sessions and the providers. */
 export interface AuthConfig {
   /** The secret that signs the session cookie. */
   readonly secret: string;
   /** Signing in with Google. */
-  readonly google: OAuthClient;
+  readonly google: OAuthProvider;
   /** Signing in with GitHub, when it is set up. */
-  readonly github?: OAuthClient;
+  readonly github?: OAuthProvider;
 }
 
 /**
- * Build the auth instance.
+ * The OAuth configuration of this app, from its sign-in settings and its users.
  *
  * @param db - the database
  * @param config - what sign-in is set up with
  * @param users - the app's own users, made on a person's first sign-in
  * @param metadata - reads the metadata documents of connecting apps
- * @returns the auth instance
+ * @returns the instance
  */
 function build(
   db: Database,
   config: Readonly<AuthConfig>,
   users: UserRepository,
   metadata: ClientMetadataClient,
-) {
-  return betterAuth({
-    appName: SITE_NAME,
-    baseURL: SITE_URL,
+): Auth {
+  return new OAuth({
+    name: SITE_NAME,
+    baseUrl: SITE_URL,
     secret: config.secret,
-    database: drizzleAdapter(db, { provider: 'sqlite', schema: authTables }),
-    disabledPaths: ['/token'],
-    session: { cookieCache: { enabled: true, maxAge: 300 } },
-    user: {
-      additionalFields: {
-        appUserId: { type: 'number', required: false, input: false },
-      },
-    },
-    databaseHooks: {
-      user: {
-        create: {
-          before: async (created) => {
-            const { id } = await users.claimUser({
-              email: created.email,
-              name: created.name,
-              picture: created.image ?? undefined,
-            });
-            return { data: { ...created, appUserId: id } };
-          },
-        },
-      },
-    },
-    account: {
-      accountLinking: {
-        enabled: true,
-        trustedProviders: ['google', 'github'],
-      },
-    },
-    socialProviders: {
+    database: db,
+    schema: authTables,
+    providers: {
       google: config.google,
       ...(config.github ? { github: config.github } : {}),
     },
-    plugins: [
-      jwt({ disableSettingJwtHeader: true }),
-      mcp({
-        loginPage: '/login',
-        consentPage: '/oauth/consent',
-        resource: MCP_RESOURCE,
-        scopes: ['openid', SCOPE_READ, SCOPE_WRITE],
-      }),
-      cimd({
-        fetchClientMetadataResource: metadata.fetchResource,
-        metadataProfile: 'mcp-2026-07-28',
-      }),
-    ],
-  });
+    trustedProviders: ['google', 'github'],
+    scopes: ['openid', SCOPE_READ, SCOPE_WRITE],
+    resource: MCP_RESOURCE,
+    pages: { login: '/login', consent: '/oauth/consent' },
+    clientMetadata: {
+      fetchResource: metadata.fetchResource,
+      profile: 'mcp-2026-07-28',
+    },
+    userFields: USER_FIELDS,
+    onSignUp: async (created) => {
+      const { id } = await users.claimUser({
+        email: created.email,
+        name: created.name,
+        picture: created.image ?? undefined,
+      });
+      return { appUserId: id };
+    },
+  }).instance;
 }
-
-/** The auth instance of this app. */
-export type Auth = ReturnType<typeof build>;
 
 /** Sign-in, sessions and the OAuth server, all from Better Auth. */
 export class BetterAuth {
