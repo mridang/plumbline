@@ -10,19 +10,25 @@
 import { z } from 'zod';
 
 import { ApiError } from '@/lib/api';
-import { findCheck, isCheckId } from '@/domain/modules/checks';
-import { secondsUntilNextRun, waitMessage } from '@/domain/modules/scans';
 import { suiteRunNumber, RunRepository } from './repositories/runs';
 import { ReportRepository } from './repositories/records';
-import type { Domain, DomainsService, Parsed } from '@/domain/modules/domains';
+import { RunHistoryRepository } from './repositories/history';
+import { PreviewReportRepository } from './repositories/previews';
+import type {
+  CheckCatalogue,
+  Domain,
+  DomainAddressing,
+  ManualRunLimit,
+  Parsed,
+  ReportsPorts,
+} from './ports';
 import type {
   Report,
   ReportCounts,
   ReportSummary,
 } from './repositories/records';
 import type { Run, RunSummary } from './repositories/runs';
-import type { SuiteRepository } from '@/domain/suite';
-import type { Database } from '@/domain/db';
+import type { Database } from '@/lib/cloudflare';
 import type { Slice } from '@/lib/api';
 
 /** An http or https address. */
@@ -167,7 +173,11 @@ function findingOf(raw: unknown): StoredFinding | undefined {
 }
 
 /** One outcome as stored, or the reason it cannot be. */
-function outcomeOf(raw: unknown, index: number): Parsed<StoredOutcome> {
+function outcomeOf(
+  raw: unknown,
+  index: number,
+  checks: CheckCatalogue,
+): Parsed<StoredOutcome> {
   const where = `outcomes[${index}]`;
   const object = JsonObject.safeParse(raw);
   if (!object.success) {
@@ -175,7 +185,7 @@ function outcomeOf(raw: unknown, index: number): Parsed<StoredOutcome> {
   }
   const record = object.data;
   const id = record['id'];
-  if (typeof id !== 'string' || !isCheckId(id)) {
+  if (typeof id !== 'string' || !checks.has(id)) {
     return { ok: false, errors: [`${where}.id: not a check.`] };
   }
   const status = STATUSES.find((name) => name === record['status']);
@@ -227,29 +237,32 @@ export class ReportsService {
   public readonly records: ReportRepository;
   /** The stored runs, the reports and the server's runs together. */
   public readonly runs: RunRepository;
-  readonly #domains: DomainsService;
+  /** The server's own runs, which a report is dated against. */
+  public readonly history: RunHistoryRepository;
+  /** The reports of the previews of pull requests. */
+  public readonly previews: PreviewReportRepository;
+  readonly #checks: CheckCatalogue;
+  readonly #limit: ManualRunLimit;
+  readonly #domains: DomainAddressing;
   readonly #reports: ReportRepository;
   readonly #runs: RunRepository;
-  readonly #suite: () => SuiteRepository;
 
   /**
    * Make the service.
    *
-   * @param domains - checks the fields of a body
+   * @param ports - the checks a report may name, the manual-run limit and how domains are addressed
    * @param db - the database the reports and runs are stored in
-   * @param suite - the server's runs, for the commit the site is at, found when asked for
    */
-  public constructor(
-    domains: DomainsService,
-    db: Database,
-    suite: () => SuiteRepository,
-  ) {
-    this.#domains = domains;
+  public constructor(ports: ReportsPorts, db: Database) {
+    this.#checks = ports.checks;
+    this.#limit = ports.limit;
+    this.#domains = ports.domains;
     this.records = new ReportRepository(db);
     this.runs = new RunRepository(db);
+    this.history = new RunHistoryRepository(db);
+    this.previews = new PreviewReportRepository(db);
     this.#reports = this.records;
     this.#runs = this.runs;
-    this.#suite = suite;
   }
 
   /**
@@ -284,7 +297,7 @@ export class ReportsService {
     const url = urlErrors.length === 0 ? parsed?.href : undefined;
     const rawOutcomes = body['outcomes'];
     const results = Array.isArray(rawOutcomes)
-      ? rawOutcomes.map((raw, index) => outcomeOf(raw, index))
+      ? rawOutcomes.map((raw, index) => outcomeOf(raw, index, this.#checks))
       : [];
     const firstIndexOf = (id: string): number =>
       results.findIndex((other) => other.ok && other.value.id === id);
@@ -329,7 +342,7 @@ export class ReportsService {
 
   /** A stored outcome read back, or undefined when the row holds something else. */
   private storedOutcomeOf(raw: unknown): StoredOutcome | undefined {
-    const parsed = outcomeOf(raw, 0);
+    const parsed = outcomeOf(raw, 0, this.#checks);
     return parsed.ok ? parsed.value : undefined;
   }
 
@@ -339,7 +352,7 @@ export class ReportsService {
       const o = this.storedOutcomeOf(outcome);
       return o === undefined
         ? []
-        : [{ ...o, name: findCheck(o.id)?.name ?? o.id }];
+        : [{ ...o, name: this.#checks.nameOf(o.id) ?? o.id }];
     });
   }
 
@@ -481,14 +494,14 @@ export class ReportsService {
     if (!input.ok) {
       throw ApiError.badRequest('The report is not valid.', input.errors);
     }
-    const wait = secondsUntilNextRun(
+    const wait = this.#limit.secondsUntilNextRun(
       await this.#runs.lastManualRunAt(uid, domain.id),
       Date.now(),
     );
     if (wait > 0) {
-      throw ApiError.rateLimited(waitMessage(wait), wait);
+      throw ApiError.rateLimited(this.#limit.waitMessage(wait), wait);
     }
-    const latest = await this.#suite().latestRuns(uid, domain.host, 1);
+    const latest = await this.history.latestRuns(uid, domain.host, 1);
     return this.#reports.saveReport(
       uid,
       domain.id,

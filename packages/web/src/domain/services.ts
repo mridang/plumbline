@@ -33,14 +33,23 @@ import { settingsOf } from '@/domain/shell/settings';
 import { AccountService } from '@/domain/account';
 import { AuthService } from '@/domain/auth';
 import { BadgeService } from '@/domain/modules/badges';
-import { enabledChecks, expandSelection } from '@/domain/modules/checks';
+import {
+  enabledChecks,
+  expandSelection,
+  findCheck,
+  isCheckId,
+} from '@/domain/modules/checks';
 import { DomainsService } from '@/domain/modules/domains';
 import { GithubService, readGitHubConfig } from '@/domain/modules/github';
 import { Broadcaster, LiveService } from '@/domain/modules/live';
 import { McpService } from '@/domain/mcp';
 import { PushService } from '@/domain/modules/push';
 import { ReportsService } from '@/domain/modules/reports';
-import { ScansService } from '@/domain/modules/scans';
+import {
+  ScansService,
+  secondsUntilNextRun,
+  waitMessage,
+} from '@/domain/modules/scans';
 import { SuiteService } from '@/domain/suite';
 import { SiteOverview } from '@/domain/workflows';
 import { getDatabase } from '@/domain/db';
@@ -195,7 +204,21 @@ export class Services {
       { enabledChecks, expandSelection },
       db,
     );
-    this.reports = new ReportsService(this.domains, db, () => this.suite.state);
+    this.reports = new ReportsService(
+      {
+        checks: {
+          has: (id) => isCheckId(id),
+          nameOf: (id) => findCheck(id)?.name,
+        },
+        limit: { secondsUntilNextRun, waitMessage },
+        domains: {
+          unknownFields: (body, known) =>
+            this.domains.unknownFields(body, known),
+          domainPath: (id) => this.domains.domainPath(id),
+        },
+      },
+      db,
+    );
     this.auth = new AuthService({
       onGitHubSignIn: async (appUserId, accessToken) =>
         this.live.access.replaceAccess(

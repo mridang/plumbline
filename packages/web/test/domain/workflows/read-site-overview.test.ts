@@ -143,9 +143,9 @@ describe('of, for people who can see a repository on GitHub', () => {
     expect(
       await new SiteOverview(db).of(2, NOW + ACCESS_TTL_MS - 1),
     ).toHaveLength(1);
-    expect(
-      await new SiteOverview(db).of(2, NOW + ACCESS_TTL_MS + 1),
-    ).toEqual([]);
+    expect(await new SiteOverview(db).of(2, NOW + ACCESS_TTL_MS + 1)).toEqual(
+      [],
+    );
   });
 
   it('shows a site once, however it is reachable', async () => {
@@ -170,7 +170,7 @@ describe('of, with the last deployment and the open issues', () => {
     kind: 'deployment' | 'scheduled' = 'deployment',
     userId = 1,
   ) =>
-    services(db).suite.state.recordRun(
+    services(db).reports.history.recordRun(
       {
         userId,
         host,
@@ -290,17 +290,13 @@ describe('of, with the last deployment and the open issues', () => {
     await graphOf(db).domains.repository.addDomain(1, 'b.test', 'acme/b');
     const one = await new SiteOverview(db).of(1, NOW, 'acme/b');
     expect(one.map((r) => r.repo)).toEqual(['acme/b']);
-    expect(
-      await new SiteOverview(db).of(1, NOW, 'acme/none'),
-    ).toEqual([]);
+    expect(await new SiteOverview(db).of(1, NOW, 'acme/none')).toEqual([]);
   });
 
   it('does not show another person the repository asked for', async () => {
     const { db } = made();
     await graphOf(db).domains.repository.addDomain(2, 'a.test', 'acme/a');
-    expect(await new SiteOverview(db).of(1, NOW, 'acme/a')).toEqual(
-      [],
-    );
+    expect(await new SiteOverview(db).of(1, NOW, 'acme/a')).toEqual([]);
   });
 
   it('answers a single repository from the repo index', async () => {

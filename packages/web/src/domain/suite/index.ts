@@ -10,8 +10,6 @@
 export { SuiteService } from './service';
 export type { SuiteJob } from './scanning/scanner';
 export type { ScanMessage } from './scanning/queue';
-export { isStoredFinding } from './findings/diff';
-export type { StoredFinding } from './findings/diff';
 export type { DeploymentStatus } from './runs/runner';
 export type { ScannerNamespace } from './scanning/scanner';
 export { buildSchema, SCHEMA_PATH, SCHEMA_URL } from './config/json-schema';
@@ -25,6 +23,5 @@ export type {
   IssueState,
   StoredIssue,
   SuiteRepository,
-  SuiteRunKind,
 } from './repositories/state';
 export type { IssueRef } from './repositories/issue-history';

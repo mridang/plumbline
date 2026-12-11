@@ -21,7 +21,11 @@ import type { CheckSection } from './check-form';
 import type { Domain } from '@/domain/modules/domains';
 import type { IssueRef } from '@/domain/suite';
 import type { SiteStatus } from '@/domain/workflows';
-import type { Report, RunSummary, ReportsService } from '@/domain/modules/reports';
+import type {
+  Report,
+  RunSummary,
+  ReportsService,
+} from '@/domain/modules/reports';
 import type { ReactElement } from 'react';
 
 /** Every check, grouped by report section in the report's own order. */

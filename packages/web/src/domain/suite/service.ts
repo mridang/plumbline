@@ -32,7 +32,6 @@ import { SuitePublisher } from './issues/publisher';
 import { SuiteRunBuilder } from './runs/run-builder';
 import { IssueHistoryRepository } from './repositories/issue-history';
 import { PendingScanRepository } from './repositories/pending-scans';
-import { PreviewReportRepository } from './repositories/preview-reports';
 import { SuiteRepository } from './repositories/state';
 import type { ScanQueue } from './scanning/queue';
 import type { ScanJob } from './scanning/scanner';
@@ -65,8 +64,6 @@ export class SuiteService {
   public readonly state: SuiteRepository;
   /** What was said of each issue over time. */
   public readonly issueHistory: IssueHistoryRepository;
-  /** The reports of the previews of pull requests. */
-  public readonly previewReports: PreviewReportRepository;
   /** The scans waiting to be run. */
   public readonly pendingScans: PendingScanRepository;
   readonly #disabled: GithubService['disabled'];
@@ -92,12 +89,11 @@ export class SuiteService {
     const { db, domains, reports, github, background, queue } = deps;
     this.issueHistory = new IssueHistoryRepository(db);
     this.state = new SuiteRepository(db, this.issueHistory);
-    this.previewReports = new PreviewReportRepository(db);
     this.pendingScans = new PendingScanRepository(db);
     const repos = {
       suite: this.state,
       pendingScans: this.pendingScans,
-      previewReports: this.previewReports,
+      previewReports: reports.previews,
       domains: domains.repository,
       github: github.links,
       disabled: github.disabled,
@@ -117,7 +113,7 @@ export class SuiteService {
     const dispatcher = new RunDispatcher(reportWriter);
     const publisher = new SuitePublisher(repos.suite, reportWriter);
     this.#runner = new DeploymentRunner(
-      repos.suite,
+      reports.history,
       repos.domains,
       this.#runBuilder,
       this.#config,
@@ -140,7 +136,7 @@ export class SuiteService {
       background,
     );
     this.#handler = new DeploymentHandler({
-      suite: repos.suite,
+      runs: reports.history,
       domains: repos.domains,
       deployGaps: repos.deployGaps,
       disabled: repos.disabled,

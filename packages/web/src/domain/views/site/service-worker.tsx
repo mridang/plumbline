@@ -2,7 +2,11 @@
 
 import { useEffect } from 'react';
 
-import { BACKGROUND_COLOR, BRAND_NAME, THEME_COLOR } from '@/domain/shell/brand';
+import {
+  BACKGROUND_COLOR,
+  BRAND_NAME,
+  THEME_COLOR,
+} from '@/domain/shell/brand';
 
 /**
  * The address the worker is registered at. The one worker file serves every

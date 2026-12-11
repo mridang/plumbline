@@ -11,7 +11,6 @@
 import { z } from 'zod';
 import { Model } from '@/lib/core';
 
-
 /** The part of the container's Durable Object namespace the server side uses. */
 export interface ScannerNamespace {
   idFromName(name: string): DurableObjectId | string;

@@ -7,7 +7,12 @@
 
 import { z } from 'zod';
 import { McpTool, READS, toolArgs, toolResults } from '@/lib/mcp';
-import { CHECKS, checksInGroup, GROUPS, isGroup } from '@/domain/modules/checks';
+import {
+  CHECKS,
+  checksInGroup,
+  GROUPS,
+  isGroup,
+} from '@/domain/modules/checks';
 import { intl } from '@/utils/intl';
 import { CHECKS_PAGE_DEFAULT, CHECKS_PAGE_MAX, OFFSET } from '../schemas';
 import type { ToolAnnotations, ToolArgs, ToolResult } from '@/lib/mcp';

@@ -10,7 +10,7 @@
 import { and, desc, eq, lt, or } from 'drizzle-orm';
 
 import { reports } from '../schema';
-import type { Database } from '@/domain/db';
+import type { Database } from '@/lib/cloudflare';
 
 /** A report row as stored (`outcomes` is still JSON text). */
 type ReportRow = typeof reports.$inferSelect;

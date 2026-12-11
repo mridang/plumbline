@@ -1,4 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
+import { eq } from 'drizzle-orm';
+import { domains } from '@/domain/modules/domains/schema';
 import { services } from '@/domain/services';
 import { createDatabase } from '@/domain/db';
 
@@ -211,18 +213,26 @@ describe('checkDeployment', () => {
       'https://b.test/',
     ]);
     expect(outcomes.map((o) => o.host)).toEqual(['a.test', 'b.test']);
-    const [stored] = await services(db).suite.state.latestRuns(1, 'a.test');
+    const [stored] = await services(db).reports.history.latestRuns(1, 'a.test');
     expect(stored).toMatchObject({
       repo: 'acme/site',
       sha: 'abc123',
       status: 200,
     });
     expect(stored?.findings.map((f) => f.message)).toEqual(['slow']);
+    expect(
+      (
+        await db
+          .select({ at: domains.checked_at })
+          .from(domains)
+          .where(eq(domains.host, 'a.test'))
+      )[0]?.at,
+    ).not.toBe('');
   });
 
   it('says what the deployment broke and what it fixed', async () => {
     const db = await setup('a.test');
-    await services(db).suite.state.recordRun(
+    await services(db).reports.history.recordRun(
       {
         userId: 1,
         host: 'a.test',
@@ -304,7 +314,9 @@ describe('checkDeployment', () => {
       { host: 'a.test', skipped: 'unreachable' },
       expect.objectContaining({ host: 'b.test' }),
     ]);
-    expect(await services(db).suite.state.latestRuns(1, 'a.test')).toEqual([]);
+    expect(await services(db).reports.history.latestRuns(1, 'a.test')).toEqual(
+      [],
+    );
   });
 
   it('checks no more than the limit in one delivery', async () => {
@@ -489,7 +501,11 @@ describe('checkSite', () => {
     });
     expect(outcome).toMatchObject({ unchanged: true });
     expect(outcome.changes).toEqual({ added: [], fixed: [] });
-    const [latest] = await services(db).suite.state.latestRuns(1, 'a.test', 1);
+    const [latest] = await services(db).reports.history.latestRuns(
+      1,
+      'a.test',
+      1,
+    );
     expect(latest?.findings.map((f) => f.message)).toEqual(['slow']);
   });
 

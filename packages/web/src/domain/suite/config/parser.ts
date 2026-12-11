@@ -40,7 +40,12 @@ import { parse } from 'yaml';
 import { z } from 'zod';
 import { Model } from '@/lib/core';
 
-import { checksInGroup, findCheck, isCheckId, isGroup } from '@/domain/modules/checks';
+import {
+  checksInGroup,
+  findCheck,
+  isCheckId,
+  isGroup,
+} from '@/domain/modules/checks';
 import { DEFAULT_RULE_SET, RULE_SETS } from './rules';
 import type { Level } from './rules';
 import type { SiteAddressParser } from './addresses';

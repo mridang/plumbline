@@ -7,7 +7,10 @@ import {
   getSessionUid,
 } from '@/domain/shell/session/current-user';
 import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
-import { installCloudflareContext, sqliteD1 } from '../../../helpers/db/sqlite-d1';
+import {
+  installCloudflareContext,
+  sqliteD1,
+} from '../../../helpers/db/sqlite-d1';
 import { AUTH_ENV, signedInCookie } from '../../../helpers/session';
 
 let restore: () => void;

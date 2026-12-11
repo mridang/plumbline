@@ -34,13 +34,11 @@ export {
 } from '../modules/github/schema';
 export { liveEvents, userRepositories } from '../modules/live/schema';
 export { pushSubscriptions } from '../modules/push/schema';
-export { reports } from '../modules/reports/schema';
+export { previewReports, reports, suiteRuns } from '../modules/reports/schema';
 export {
   pendingScans,
-  previewReports,
   suiteCheckIssues,
   suiteIssueHistory,
   suiteIssues,
-  suiteRuns,
   webhookDeliveries,
 } from '../suite/schema';

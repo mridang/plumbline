@@ -18,7 +18,10 @@ import type {
   DomainsService,
 } from '@/domain/modules/domains';
 import type { User } from '@/domain/auth';
-import type { ReportRepository, ReportsService } from '@/domain/modules/reports';
+import type {
+  ReportRepository,
+  ReportsService,
+} from '@/domain/modules/reports';
 
 /** A domain argument read as a host, or the answer to give when it is not one. */
 export type HostOrRefusal =

@@ -4,7 +4,8 @@ import { APP_MIGRATIONS } from '../../../../helpers/db/migrations';
 import { sqliteD1 } from '../../../../helpers/db/sqlite-d1';
 import { double } from '../../../../helpers/double';
 
-const { UserHub, MAX_REPLAY } = await import('@/domain/modules/live/hub/user-hub');
+const { UserHub, MAX_REPLAY } =
+  await import('@/domain/modules/live/hub/user-hub');
 
 class TestHub extends UserHub {
   get open(): number {

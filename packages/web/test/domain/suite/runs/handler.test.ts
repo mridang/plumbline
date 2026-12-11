@@ -150,10 +150,11 @@ const handlerOf = (
   const graph = new Services(db, {});
   const repos = {
     suite: graph.suite.state,
+    runs: graph.reports.history,
     domains: graph.domains.repository,
     deployGaps: graph.github.deployGaps,
     disabled: graph.github.disabled,
-    previewReports: graph.suite.previewReports,
+    previewReports: graph.reports.previews,
   };
   const api = new GithubApiClient(cfg, fetcher);
   const reconciler = new SiteReconciler(repos.domains);
@@ -165,7 +166,7 @@ const handlerOf = (
   const suiteConfig = new SuiteConfig(addresses);
   const writer = new RunReportWriter(baseline);
   return new DeploymentHandler({
-    suite: repos.suite,
+    runs: repos.runs,
     domains: repos.domains,
     deployGaps: repos.deployGaps,
     disabled: repos.disabled,
@@ -178,7 +179,7 @@ const handlerOf = (
     configLoader: new RepoConfigLoader(suiteConfig),
     suiteConfig,
     runner: new DeploymentRunner(
-      repos.suite,
+      repos.runs,
       repos.domains,
       new SuiteRunBuilder(graph.reports, new CheckResults()),
       suiteConfig,
@@ -252,7 +253,7 @@ describe('handleDeployment of the live site', () => {
       number: 21,
       state: 'open',
     });
-    const runs = await services(db).suite.state.latestRuns(7, 'site.test');
+    const runs = await services(db).reports.history.latestRuns(7, 'site.test');
     expect(runs[0]?.findings).toHaveLength(1);
   });
 
@@ -310,7 +311,7 @@ describe('handleDeployment of the live site', () => {
     const { fetcher, calls } = github({ 'plumbline.yaml': 'issues: off\n' });
     await deploy(db, config, 5, 7, live, { fetcher, run: failing() });
     expect(calls.some((c) => c.path.endsWith('/issues'))).toBe(false);
-    const runs = await services(db).suite.state.latestRuns(7, 'site.test');
+    const runs = await services(db).reports.history.latestRuns(7, 'site.test');
     expect(runs[0]?.findings).toHaveLength(1);
   });
 
@@ -343,7 +344,7 @@ describe('handleDeployment of the live site', () => {
     expect(paths(calls)).toEqual(['POST /app/installations/5/access_tokens']);
     expect(logs.args('error')).not.toEqual([]);
     expect(
-      await services(db).suite.state.latestRuns(7, 'site.test'),
+      await services(db).reports.history.latestRuns(7, 'site.test'),
     ).toHaveLength(1);
   });
 });
@@ -487,9 +488,9 @@ describe('handleDeployment of a repository whose checks are off', () => {
     await deploy(db, config, 5, 7, live, { fetcher, run: failing() });
     await deploy(db, config, 5, 7, preview, { fetcher, run: failing() });
     expect(calls).toEqual([]);
-    expect(await services(db).suite.state.latestRuns(7, 'site.test')).toEqual(
-      [],
-    );
+    expect(
+      await services(db).reports.history.latestRuns(7, 'site.test'),
+    ).toEqual([]);
     expect(
       await services(db).suite.state.issueOf(
         'acme/site',
@@ -572,9 +573,9 @@ describe('handleDeployment of a repository whose plumbline.yaml turns checks off
     await deploy(db, config, 5, 7, live, { fetcher, run: failing() });
     await deploy(db, config, 5, 7, preview, { fetcher, run: failing() });
     expect(calls).toEqual([]);
-    expect(await services(db).suite.state.latestRuns(7, 'site.test')).toEqual(
-      [],
-    );
+    expect(
+      await services(db).reports.history.latestRuns(7, 'site.test'),
+    ).toEqual([]);
   });
 
   it('does not check a preview of a branch whose file turns checks off, and remembers nothing', async () => {
@@ -607,7 +608,7 @@ describe('handleDeployment of a repository whose plumbline.yaml turns checks off
       await services(db).github.disabled.isRepoFileDisabled('acme/site'),
     ).toBe(false);
     expect(
-      await services(db).suite.state.latestRuns(7, 'site.test'),
+      await services(db).reports.history.latestRuns(7, 'site.test'),
     ).toHaveLength(1);
   });
 
@@ -623,7 +624,7 @@ describe('handleDeployment of a repository whose plumbline.yaml turns checks off
       await services(db).github.disabled.isRepoFileDisabled('acme/site'),
     ).toBe(false);
     expect(
-      await services(db).suite.state.latestRuns(7, 'site.test'),
+      await services(db).reports.history.latestRuns(7, 'site.test'),
     ).toHaveLength(1);
   });
 
@@ -640,9 +641,9 @@ describe('handleDeployment of a repository whose plumbline.yaml turns checks off
       await services(db).github.disabled.isRepoFileDisabled('acme/site'),
     ).toBe(true);
     expect(calls.filter((c) => c.method !== 'GET')).toHaveLength(1);
-    expect(await services(db).suite.state.latestRuns(7, 'site.test')).toEqual(
-      [],
-    );
+    expect(
+      await services(db).reports.history.latestRuns(7, 'site.test'),
+    ).toEqual([]);
   });
 
   it('stays off when the file cannot be read, so a GitHub failure does not resume checks', async () => {
@@ -657,9 +658,9 @@ describe('handleDeployment of a repository whose plumbline.yaml turns checks off
     expect(
       await services(db).github.disabled.isRepoFileDisabled('acme/site'),
     ).toBe(true);
-    expect(await services(db).suite.state.latestRuns(7, 'site.test')).toEqual(
-      [],
-    );
+    expect(
+      await services(db).reports.history.latestRuns(7, 'site.test'),
+    ).toEqual([]);
   });
 
   it('is not turned off by a file whose enabled is not a boolean', async () => {
@@ -672,7 +673,7 @@ describe('handleDeployment of a repository whose plumbline.yaml turns checks off
       await services(db).github.disabled.isRepoFileDisabled('acme/site'),
     ).toBe(false);
     expect(
-      await services(db).suite.state.latestRuns(7, 'site.test'),
+      await services(db).reports.history.latestRuns(7, 'site.test'),
     ).toHaveLength(1);
   });
 
@@ -966,7 +967,7 @@ describe('handleDeployment of a preview', () => {
     const id = link.split('/').pop()!;
     expect(check?.body['external_id']).toBe(id);
     expect(
-      await graphOf(db).suite.previewReports.getPreviewReport(id),
+      await graphOf(db).reports.previews.getPreviewReport(id),
     ).toMatchObject({
       repo: 'acme/site',
       sha: 'abc1234',
@@ -1014,11 +1015,11 @@ describe('handleDeployment of a preview', () => {
       fetcher: github().fetcher,
       run: failing(),
     });
-    expect(await services(db).suite.state.latestRuns(7, 'site.test')).toEqual(
-      [],
-    );
     expect(
-      await services(db).suite.state.latestRuns(7, 'pr-3.site.test'),
+      await services(db).reports.history.latestRuns(7, 'site.test'),
+    ).toEqual([]);
+    expect(
+      await services(db).reports.history.latestRuns(7, 'pr-3.site.test'),
     ).toEqual([]);
   });
 

@@ -4,18 +4,17 @@
  * The history of a site: every run of its checks, whoever started it. A person
  * starts a run from the page (kept in `reports`, see `records.ts`); the server
  * starts one when a deployment finishes, once a day, and when the rules in
- * `plumbline.yaml` change (kept in `suite_runs`, see `suite/repositories/state.ts`). The two are
+ * `plumbline.yaml` change (kept in `suite_runs`, see `history.ts`). The two are
  * listed together, newest first, one page at a time. Every read is scoped by
  * the owner.
  */
 
 import { and, desc, eq, lt, or, sql } from 'drizzle-orm';
 
-import { suiteRuns } from '@/domain/db/schema';
-import { reports } from '../schema';
-import type { Database } from '@/domain/db';
+import { reports, suiteRuns } from '../schema';
+import type { Database } from '@/lib/cloudflare';
+import type { SuiteRunKind } from './history';
 import type { Report } from './records';
-import type { SuiteRunKind } from '@/domain/suite';
 
 /** The listed id of a server run: `s` and a number with no leading zero. */
 const SUITE_RUN_ID = /^s[1-9]\d{0,15}$/u;

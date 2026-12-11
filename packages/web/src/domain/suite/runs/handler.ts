@@ -19,9 +19,14 @@ import type {
   DisabledRepository,
   GithubService,
 } from '@/domain/modules/github';
-import type { DomainRepository, DomainsService } from '@/domain/modules/domains';
-import type { PreviewReportRepository } from '../repositories/preview-reports';
-import type { SuiteRepository } from '../repositories/state';
+import type {
+  DomainRepository,
+  DomainsService,
+} from '@/domain/modules/domains';
+import type {
+  PreviewReportRepository,
+  RunHistoryRepository,
+} from '@/domain/modules/reports';
 import type { Deployment, DeploymentRunner, Deps } from './runner';
 import type { StoredFinding } from '../findings/diff';
 import type { FindingDiffer } from '../findings/differ';
@@ -44,7 +49,7 @@ export interface RunDeps extends Deps {
 
 /** What the handler is made of. */
 export interface DeploymentHandlerDeps {
-  readonly suite: SuiteRepository;
+  readonly runs: RunHistoryRepository;
   readonly domains: DomainRepository;
   readonly deployGaps: DeployGapRepository;
   readonly disabled: DisabledRepository;
@@ -173,7 +178,7 @@ export class DeploymentHandler {
     if (host === null) {
       return null;
     }
-    const [run] = await this.#d.suite.latestRuns(userId, host, 1);
+    const [run] = await this.#d.runs.latestRuns(userId, host, 1);
     return run ? { host, findings: run.findings } : null;
   }
 

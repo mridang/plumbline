@@ -1,6 +1,10 @@
 import { pageMetadata } from '@/app/_metadata';
 import { Container } from '@/lib/ui';
-import { CONTACT_EMAIL, SOURCE_URL, TERMS_LAST_UPDATED } from '@/domain/shell/site';
+import {
+  CONTACT_EMAIL,
+  SOURCE_URL,
+  TERMS_LAST_UPDATED,
+} from '@/domain/shell/site';
 
 import {
   LegalItem,

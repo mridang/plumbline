@@ -12,7 +12,7 @@ import { createDatabase } from '@/domain/db';
 import { APP_MIGRATIONS } from '../../../../helpers/db/migrations';
 import { sqliteD1 } from '../../../../helpers/db/sqlite-d1';
 import { graphOf } from '../../../../helpers/graph';
-import type { SuiteRepository } from '@/domain/suite';
+import type { RunToStore } from '@/domain/modules/reports';
 
 /** Matches a suite id. */
 const SUITE_ID = /^s\d+$/u;
@@ -33,10 +33,7 @@ const outcomes = JSON.stringify([
   { id: 'hsts', status: 'passed', findings: [] },
 ]);
 
-const server = (
-  at: string,
-  extra: Partial<Parameters<SuiteRepository['recordRun']>[0]> = {},
-) => ({
+const server = (at: string, extra: Partial<RunToStore> = {}) => ({
   userId: 1,
   host: 'site.example.com',
   repo: 'acme/site',
@@ -54,10 +51,10 @@ const server = (
 const record = async (
   db: ReturnType<typeof createDatabase>,
   at: string,
-  extra?: Partial<Parameters<SuiteRepository['recordRun']>[0]>,
+  extra?: Partial<RunToStore>,
 ) => {
   const { at: when, ...run } = server(at, extra);
-  await services(db).suite.state.recordRun(run, when);
+  await services(db).reports.history.recordRun(run, when);
 };
 
 /** Save a manual report and move its time to `at`. */

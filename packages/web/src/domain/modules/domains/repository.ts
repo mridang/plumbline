@@ -326,6 +326,19 @@ export class DomainRepository {
     return missing;
   }
 
+  /**
+   * Notes the time a site was last checked or tried, so the scheduled re-check
+   * can find the sites that are due without reading every stored run, and
+   * waits its turn for a site that did not answer instead of trying it again
+   * every ten minutes.
+   */
+  async markCheckedAt(userId: number, host: string, at: string): Promise<void> {
+    await this.db
+      .update(domains)
+      .set({ checked_at: at })
+      .where(and(eq(domains.user_id, userId), eq(domains.host, host)));
+  }
+
   /** Say that a check of the site began. */
   async markChecking(userId: number, host: string, at: string): Promise<void> {
     await this.db

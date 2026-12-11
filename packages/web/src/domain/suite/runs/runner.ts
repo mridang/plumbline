@@ -26,7 +26,11 @@ import type { StoredFinding } from '../findings/diff';
 import type { RunReportWriter } from './report-writer';
 import type { SiteAddressParser } from '../config/addresses';
 import type { DomainRepository } from '@/domain/modules/domains';
-import type { SuiteRepository, SuiteRunKind } from '../repositories/state';
+import type {
+  RunHistoryRepository,
+  StoredRun,
+  SuiteRunKind,
+} from '@/domain/modules/reports';
 import type { Live } from '@/domain/modules/live';
 
 /** Sites checked for one deployment on the Free plan. */
@@ -73,9 +77,6 @@ export interface SiteOutcome {
   readonly url?: string;
 }
 
-/** A run as stored, as {@link latestRuns} returns it. */
-type StoredRun = Awaited<ReturnType<SuiteRepository['latestRuns']>>[number];
-
 /** What the runs can be given in place of the real thing, for tests. */
 export interface Deps {
   /** Scans a site and says what it found; throws when it cannot be scanned. */
@@ -100,7 +101,7 @@ const noScanner = async (): Promise<SuiteRun> => {
 
 /** Checks the sites of a deployment and stores what each run found. */
 export class DeploymentRunner {
-  readonly #suite: SuiteRepository;
+  readonly #runs: RunHistoryRepository;
   readonly #domains: DomainRepository;
   readonly #runBuilder: SuiteRunBuilder;
   readonly #rules: RuleEngine;
@@ -113,7 +114,7 @@ export class DeploymentRunner {
   /**
    * Make the runner.
    *
-   * @param suite - the stored runs
+   * @param runs - the stored runs
    * @param domains - the person's sites
    * @param runBuilder - counts and trims what a scan found
    * @param config - resolves the rules of a site
@@ -124,7 +125,7 @@ export class DeploymentRunner {
    * @param addresses - tells which addresses can be a site
    */
   public constructor(
-    suite: SuiteRepository,
+    runs: RunHistoryRepository,
     domains: DomainRepository,
     runBuilder: SuiteRunBuilder,
     config: SuiteConfig,
@@ -134,7 +135,7 @@ export class DeploymentRunner {
     limits: PlanLimits,
     addresses: SiteAddressParser,
   ) {
-    this.#suite = suite;
+    this.#runs = runs;
     this.#domains = domains;
     this.#runBuilder = runBuilder;
     this.#rules = rules;
@@ -218,7 +219,7 @@ export class DeploymentRunner {
     const rules = await this.#rules.fingerprintOf(levels);
     const [latest] =
       last === undefined
-        ? await this.#suite.latestRuns(userId, site.host, 1)
+        ? await this.#runs.latestRuns(userId, site.host, 1)
         : [];
     const previous = last === undefined ? latest : (last ?? undefined);
     const url = `https://${site.host}/`;
@@ -230,7 +231,11 @@ export class DeploymentRunner {
       async (error: unknown) => {
         sink.error('suite run failed', site.host, error);
         if (error instanceof SiteUnreachableError) {
-          await this.#suite.markTried(userId, site.host, now().toISOString());
+          await this.#domains.markCheckedAt(
+            userId,
+            site.host,
+            now().toISOString(),
+          );
         }
         await deps.live?.finished(userId, where, {
           before,
@@ -259,7 +264,7 @@ export class DeploymentRunner {
     ];
     const unchanged = same && previous.hash === result.hash;
     const kept = this.#runBuilder.restrictRun(result, new Set(levels.keys()));
-    await this.#suite.recordRun(
+    await this.#runs.recordRun(
       {
         userId,
         host: site.host,
@@ -275,6 +280,9 @@ export class DeploymentRunner {
       },
       now().toISOString(),
     );
+    // So the scheduled re-check can find the sites that are due without
+    // reading every stored run.
+    await this.#domains.markCheckedAt(userId, site.host, now().toISOString());
     await deps.live?.finished(userId, where, {
       before,
       after: this.#report.countsOf(findings),
@@ -313,7 +321,7 @@ export class DeploymentRunner {
       sites,
       limits.concurrency,
       async (site): Promise<SiteOutcome> => {
-        const [previous] = await this.#suite.latestRuns(userId, site.host, 1);
+        const [previous] = await this.#runs.latestRuns(userId, site.host, 1);
         if (
           !deps.force &&
           deployed.sha !== null &&

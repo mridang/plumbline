@@ -464,7 +464,7 @@ describe('ProbeScanner, the job of the queue', () => {
     const response = await make(container).fetch(post(RECHECK));
     expect(response.status).toBe(500);
     expect(
-      await services(db).suite.state.latestRuns(7, 'site.test', 1),
+      await services(db).reports.history.latestRuns(7, 'site.test', 1),
     ).toEqual([]);
   });
 });

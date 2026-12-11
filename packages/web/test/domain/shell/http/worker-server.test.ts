@@ -6,7 +6,10 @@ const tracing = installFakeTracing();
 const { WorkerServer } = await import('@/domain/shell/http/worker-server');
 const { serverTiming } = await import('@/lib/web/shell');
 const nonceOf = ContentSecurityPolicy.nonceOf;
-import { CACHED_QUERY_PARAMS, EDGE_CACHED_PAGES } from '@/domain/shell/http/site';
+import {
+  CACHED_QUERY_PARAMS,
+  EDGE_CACHED_PAGES,
+} from '@/domain/shell/http/site';
 import { EdgeLimiter, GenericRequestClasses } from '@/lib/cloudflare';
 import { installFakeTracing } from '../../../helpers/tracing';
 import { GENERIC_PATHS } from '../../../helpers/edge-limits';

@@ -2,12 +2,12 @@ import { describe, expect, it } from '@jest/globals';
 import {
   PreviewReportRepository,
   KEEP_DAYS,
-} from '@/domain/suite/repositories/preview-reports';
+} from '@/domain/modules/reports/repositories/previews';
 
 import { createDatabase } from '@/domain/db';
 
-import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
-import { sqliteD1 } from '../../../helpers/db/sqlite-d1';
+import { APP_MIGRATIONS } from '../../../../helpers/db/migrations';
+import { sqliteD1 } from '../../../../helpers/db/sqlite-d1';
 
 /** Matches uuid format. */
 const UUID_FORMAT = /^[0-9a-f-]{36}$/u;

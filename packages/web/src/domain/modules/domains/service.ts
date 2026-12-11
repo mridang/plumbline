@@ -154,7 +154,9 @@ export class DomainsService {
         errors: [`${field}: at most ${MAX_NAMES} entries.`],
       };
     }
-    const { ids, unknown } = this.#checks.expandSelection(raw.map((v: string) => v.trim()));
+    const { ids, unknown } = this.#checks.expandSelection(
+      raw.map((v: string) => v.trim()),
+    );
     return unknown.length > 0
       ? {
           ok: false,

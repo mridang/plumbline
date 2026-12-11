@@ -1,6 +1,9 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { SCAN_LIFETIME_SECONDS, ScanTokenService } from '@/domain/modules/scans/token';
+import {
+  SCAN_LIFETIME_SECONDS,
+  ScanTokenService,
+} from '@/domain/modules/scans/token';
 import { FixedClock } from '@/utils/clock';
 
 /** Matches two url-safe segments joined by a dot. */

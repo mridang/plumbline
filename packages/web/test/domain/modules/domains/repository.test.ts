@@ -3,8 +3,13 @@ import path from 'node:path';
 
 import { afterEach, describe, expect, it, jest } from '@jest/globals';
 
+import { eq } from 'drizzle-orm';
 import { packageDirectorySync } from 'package-directory';
-import { DomainRepository, domainOf } from '@/domain/modules/domains/repository';
+import { domains } from '@/domain/modules/domains/schema';
+import {
+  DomainRepository,
+  domainOf,
+} from '@/domain/modules/domains/repository';
 import { intl } from '@/utils/intl';
 import { createDatabase } from '@/domain/db';
 import { graphOf } from '../../../helpers/graph';
@@ -597,9 +602,8 @@ describe('markChecking, markChecked and markCheckFailed', () => {
   ) => (await repository.standingsOfRepo('acme/site', NOW))[0];
 
   it('follows a check from unchecked, to running, to what it found', async () => {
-    const repository = graphOf(
-      createDatabase(sqliteD1(...APP_MIGRATIONS).d1),
-    ).domains.repository;
+    const repository = graphOf(createDatabase(sqliteD1(...APP_MIGRATIONS).d1))
+      .domains.repository;
     await repository.addDomain(1, 'a.test', 'acme/site');
     expect((await stateOfSite(repository))?.state).toBe('unchecked');
     await repository.markChecking(1, 'a.test', new Date(NOW).toISOString());
@@ -616,9 +620,8 @@ describe('markChecking, markChecked and markCheckFailed', () => {
   });
 
   it('records a site that did not answer without losing the last counts', async () => {
-    const repository = graphOf(
-      createDatabase(sqliteD1(...APP_MIGRATIONS).d1),
-    ).domains.repository;
+    const repository = graphOf(createDatabase(sqliteD1(...APP_MIGRATIONS).d1))
+      .domains.repository;
     await repository.addDomain(1, 'a.test', 'acme/site');
     await repository.markChecked(1, 'a.test', {
       counts: { errors: 3, warnings: 0, hints: 0 },
@@ -633,9 +636,8 @@ describe('markChecking, markChecked and markCheckFailed', () => {
   });
 
   it('stops a check that broke from running and keeps what was known', async () => {
-    const repository = graphOf(
-      createDatabase(sqliteD1(...APP_MIGRATIONS).d1),
-    ).domains.repository;
+    const repository = graphOf(createDatabase(sqliteD1(...APP_MIGRATIONS).d1))
+      .domains.repository;
     await repository.addDomain(1, 'a.test', 'acme/site');
     await repository.markChecked(1, 'a.test', {
       counts: { errors: 0, warnings: 1, hints: 0 },
@@ -648,5 +650,40 @@ describe('markChecking, markChecked and markCheckFailed', () => {
       errors: 0,
       warnings: 1,
     });
+  });
+});
+
+describe('markCheckedAt', () => {
+  const checkedAtOf = async (
+    db: ReturnType<typeof createDatabase>,
+    host: string,
+  ) =>
+    (
+      await db
+        .select({ at: domains.checked_at })
+        .from(domains)
+        .where(eq(domains.host, host))
+    )[0]?.at;
+
+  it("notes when a person's site was last checked, and no other site", async () => {
+    const db = createDatabase(sqliteD1(...APP_MIGRATIONS).d1);
+    const repository = graphOf(db).domains.repository;
+    await repository.addDomain(1, 'a.test', 'acme/site');
+    await repository.addDomain(2, 'a.test', 'beta/site');
+    await repository.addDomain(1, 'b.test', 'acme/site');
+    await repository.markCheckedAt(1, 'a.test', '2026-01-01T00:00:00.000Z');
+    const rows = await db
+      .select({
+        user: domains.user_id,
+        host: domains.host,
+        at: domains.checked_at,
+      })
+      .from(domains);
+    expect(
+      rows
+        .map((r) => `${r.user}:${r.host}:${r.at}`)
+        .toSorted((a, b) => Number(a > b) - Number(a < b)),
+    ).toEqual(['1:a.test:2026-01-01T00:00:00.000Z', '1:b.test:', '2:a.test:']);
+    expect(await checkedAtOf(db, 'b.test')).toBe('');
   });
 });

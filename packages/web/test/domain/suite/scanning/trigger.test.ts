@@ -87,7 +87,11 @@ describe('enqueueDueSites', () => {
   it('leaves a site alone while it was checked less than six hours ago', async () => {
     const db = createDatabase(sqliteD1(...APP_MIGRATIONS).d1);
     await graphOf(db).domains.repository.addDomain(1, 'a.test', 'acme/a');
-    await triggerOf(db).suite.markTried(1, 'a.test', start.toISOString());
+    await graphOf(db).domains.repository.markCheckedAt(
+      1,
+      'a.test',
+      start.toISOString(),
+    );
     const q = queue();
     const soon = new Date(start.getTime() + RECHECK_AFTER_MS - 1);
     expect(
@@ -166,7 +170,9 @@ describe('scheduled', () => {
     const q = queue();
     await triggerOf(db, {}, q).scheduledTrigger.scheduled({});
     expect(q.sent).toEqual([{ key: 'site:1:a.test', seq: 1 }]);
-    expect(await triggerOf(db).suite.latestRuns(1, 'a.test', 1)).toEqual([]);
+    expect(
+      await graphOf(db).reports.history.latestRuns(1, 'a.test', 1),
+    ).toEqual([]);
   });
 
   it('sends a job again that has waited for hours', async () => {

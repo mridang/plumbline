@@ -1,6 +1,10 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { BadgeScorer, ERROR_COST, WARNING_COST } from '@/domain/modules/badges/scorer';
+import {
+  BadgeScorer,
+  ERROR_COST,
+  WARNING_COST,
+} from '@/domain/modules/badges/scorer';
 
 const scorer = new BadgeScorer();
 

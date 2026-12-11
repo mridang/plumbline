@@ -10,10 +10,10 @@
 
 import { and, eq, lt } from 'drizzle-orm';
 
-import { isStoredFinding } from '../findings/diff';
+import { isRunFinding } from './findings';
 import { previewReports } from '../schema';
-import type { StoredFinding } from '../findings/diff';
-import type { Database } from '@/domain/db';
+import type { RunFinding } from './findings';
+import type { Database } from '@/lib/cloudflare';
 
 /** How long a report is kept, in days. */
 export const KEEP_DAYS = 30;
@@ -27,7 +27,7 @@ export interface PreviewReportRow {
   readonly errors: number;
   readonly warnings: number;
   readonly hints: number;
-  readonly findings: readonly StoredFinding[];
+  readonly findings: readonly RunFinding[];
   readonly created_at: string;
 }
 
@@ -41,12 +41,12 @@ export class PreviewReportRepository {
       repo: string;
       sha: string;
       url: string;
-      findings: readonly StoredFinding[];
+      findings: readonly RunFinding[];
     }>,
     now = new Date(),
   ): Promise<string> {
     const id = crypto.randomUUID();
-    const count = (severity: StoredFinding['severity']): number =>
+    const count = (severity: RunFinding['severity']): number =>
       report.findings.filter((found) => found.severity === severity).length;
     const errors = count('error');
     const warnings = count('warning');
@@ -108,7 +108,7 @@ export class PreviewReportRepository {
       const value: unknown = JSON.parse(row.findings);
       return {
         ...row,
-        findings: Array.isArray(value) ? value.filter(isStoredFinding) : [],
+        findings: Array.isArray(value) ? value.filter(isRunFinding) : [],
       };
     } catch {
       return { ...row, findings: [] };
