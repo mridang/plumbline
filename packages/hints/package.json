@@ -1,6 +1,6 @@
 {
   "name": "@mridang/webhint-hint-plumbline",
-  "version": "0.15.4",
+  "version": "0.16.0",
   "type": "module",
   "scripts": {
     "build": "tsc --build",
