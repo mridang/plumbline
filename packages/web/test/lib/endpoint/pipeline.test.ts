@@ -36,6 +36,24 @@ describe('Pipeline.run', () => {
     ]);
   });
 
+  it('gives authenticate and read the route params the route resolves to', async () => {
+    const seen: string[] = [];
+    const pipeline = new Pipeline<string, string, string>({
+      authenticate: (_request, params) => {
+        seen.push(`authenticate ${params['id']}`);
+        return 'ada';
+      },
+      read: (_request, params) => {
+        seen.push(`read ${params['id']}`);
+        return 'input';
+      },
+      handle: ({ input }) => input,
+      write: (output) => new Response(output),
+    });
+    await pipeline.run(request, { params: Promise.resolve({ id: '42' }) });
+    expect(seen).toEqual(['authenticate 42', 'read 42']);
+  });
+
   it('answers an ApiError thrown at any step with its problem document', async () => {
     const pipeline = new Pipeline<string, string, string>({
       authenticate: () => {
