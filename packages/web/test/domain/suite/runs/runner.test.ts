@@ -712,7 +712,7 @@ describe('checkSite, telling the live dashboard', () => {
 describe('checkSite, when the scheduled re-check comes round', () => {
   const site = { host: 'a.test', repo: 'acme/site', sha: 'abc' };
   const dueAt = async (db: Awaited<ReturnType<typeof setup>>) => {
-    const rows = await services(db).suite.state.dueSites(
+    const rows = await services(db).findDueSites.of(
       '9999-01-01T00:00:00.000Z',
       10,
     );
@@ -720,7 +720,7 @@ describe('checkSite, when the scheduled re-check comes round', () => {
   };
   const dueBefore = async (db: Awaited<ReturnType<typeof setup>>) =>
     services(db)
-      .suite.state.dueSites('2026-11-06T00:00:00.000Z', 10)
+      .findDueSites.of('2026-11-06T00:00:00.000Z', 10)
       .then((rows) => rows.map((due) => due.host));
 
   it('does not try a site that does not answer again until it is due', async () => {

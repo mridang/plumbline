@@ -19,7 +19,7 @@ import {
   suiteRuns,
   userRepositories,
 } from '@/domain/db/schema';
-import { cutoffOf } from '@/domain/modules/live';
+import { cutoffOf } from '@/domain/modules/repositories';
 import { stateOf } from '@/domain/modules/domains';
 import type { SiteState } from '@/domain/modules/domains';
 import type { Database } from '@/lib/cloudflare';

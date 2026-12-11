@@ -37,12 +37,12 @@ export default async function DashboardPage({
   const { view, status, paused } = await searchParams;
   const filter = filterOf({ status, paused });
   const db = getDatabase();
-  const [repos, pausedRepos, manageable, fileOff] = await Promise.all([
-    services(db).siteOverview.of(user.id),
-    services(db).github.disabled.disabledRepos(user.id),
-    services(db).github.disabled.manageableRepos(user.id),
-    services(db).github.disabled.fileDisabledRepos(user.id),
-  ]);
+  const [repos, { disabled: pausedRepos, byFile: fileOff }, manageable] =
+    await Promise.all([
+      services(db).siteOverview.of(user.id),
+      services(db).findDisabledRepos.of(user.id),
+      services(db).github.links.manageableRepos(user.id),
+    ]);
   const pausedList = [...pausedRepos].toSorted(
     (a, b) => Number(a > b) - Number(a < b),
   );

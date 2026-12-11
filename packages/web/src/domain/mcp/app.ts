@@ -12,12 +12,17 @@
  */
 
 import { BackendFailureError } from '@/lib/mcp';
+import {
+  SCOPE_READ,
+  SCOPE_WRITE,
+  mcpResource,
+} from '@/domain/modules/identity';
 import { SITE_URL } from '@/domain/shell/site';
 
-/** May see domains, their checks and their reports. */
-export const SCOPE_READ = 'checks:read';
-/** May remove sites and choose their checks (implies read). */
-export const SCOPE_WRITE = 'checks:write';
+export { SCOPE_READ, SCOPE_WRITE };
+
+/** Where the MCP endpoint is: the resource an access token is issued for. */
+export const MCP_RESOURCE = mcpResource(SITE_URL);
 
 /** What each scope lets the app do, in plain words, for the approval screen. */
 export const SCOPE_TEXT = {

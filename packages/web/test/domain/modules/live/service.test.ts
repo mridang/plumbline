@@ -122,6 +122,7 @@ async function setup(withPush = true, push = pushService()) {
       db,
       graphOf(db).domains.repository,
       store,
+      graphOf(db).repositories.access,
       namespace
         ? new Broadcaster(
             new DurableObjectChannel(
@@ -148,8 +149,8 @@ const found = (errors: number, warnings = 0) => ({
 describe('LiveService, for everyone who can see the repository', () => {
   it('tells the person it belongs to and each person who can see its repository, and no one else', async () => {
     const { db, raw, live } = await setup();
-    await graphOf(db).live.access.replaceAccess(2, ['acme/site']);
-    await graphOf(db).live.access.replaceAccess(3, ['acme/other']);
+    await graphOf(db).repositories.access.replaceAccess(2, ['acme/site']);
+    await graphOf(db).repositories.access.replaceAccess(3, ['acme/other']);
     const hub = hubs();
     await live(hub.namespace).started(1, site, 'now');
     expect(hub.told.toSorted((a, b) => Number(a > b) - Number(a < b))).toEqual([
@@ -166,7 +167,7 @@ describe('LiveService, for everyone who can see the repository', () => {
   it('sends the push to their subscriptions too', async () => {
     const push = pushService();
     const { db, store, live } = await setup(true, push);
-    await graphOf(db).live.access.replaceAccess(2, ['acme/site']);
+    await graphOf(db).repositories.access.replaceAccess(2, ['acme/site']);
     const device = await keys();
     await store.upsert(
       {

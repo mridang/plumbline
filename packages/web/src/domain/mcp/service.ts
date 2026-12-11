@@ -14,8 +14,7 @@ import { user } from '@/domain/db/schema';
 import { errorContext } from '@/utils/tracing';
 import { errorMessage, logError } from '@/utils/log';
 import { systemClock } from '@/utils/clock';
-import { MCP_RESOURCE } from '@/domain/auth';
-import { SCOPE_READ } from './app';
+import { MCP_RESOURCE, SCOPE_READ } from './app';
 import { MAX_BODY_BYTES, checkRateLimits } from './request-limits';
 import { McpServerFactory } from './server';
 import { callToolOrExplain } from './tool-calls';
@@ -24,7 +23,7 @@ import { ToolAnswers } from './tool-answers';
 import { ToolDomainFinder } from './tools/domain-finder';
 import type { RateLimitDeps } from './request-limits';
 import type { Token } from '@/lib/mcp';
-import type { AuthService, User } from '@/domain/auth';
+import type { IdentityService, User } from '@/domain/modules/identity';
 import type { Database } from '@/domain/db';
 import type { DomainsService } from '@/domain/modules/domains';
 import type { ReportsService } from '@/domain/modules/reports';
@@ -45,7 +44,7 @@ export interface McpDependencies {
   /** The database the sign-in users and the rate limits are kept in. */
   readonly db: Database;
   /** Checks the access tokens. */
-  readonly auth: AuthService;
+  readonly auth: IdentityService;
   /** Reads host and id arguments. */
   readonly domains: DomainsService;
   /** Reads report ids. */

@@ -145,7 +145,7 @@ describe('DashboardPage', () => {
   });
 
   it('hides a repository whose checks are off until ?paused=1 asks for it', async () => {
-    await services(db).github.disabled.disableRepo(1, 'acme/lib');
+    await services(db).repositories.disabled.disableRepo(1, 'acme/lib');
     expect(await page()).not.toContain('lib.example.com');
     const out = await page(undefined, { paused: '1' });
     expect(out).toContain('lib.example.com');

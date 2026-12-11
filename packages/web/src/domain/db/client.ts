@@ -9,7 +9,7 @@
  */
 
 import { databases, runtime } from '@/lib/cloudflare';
-import { authTables } from '../auth/schema';
+import { authTables } from '../modules/identity/schema';
 import {
   users,
   domains,

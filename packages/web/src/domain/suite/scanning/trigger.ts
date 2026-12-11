@@ -20,7 +20,6 @@ import { sink } from '@/utils/log';
 import { FREE_LIMITS } from './limits';
 import type { PlanLimits } from './limits';
 import type { GithubRepository, GithubService } from '@/domain/modules/github';
-import type { SuiteRepository } from '../repositories/state';
 import type { ScanQueue, ScanQueueService } from './queue';
 
 /** Sites checked by one trigger on the Free plan. */
@@ -29,6 +28,25 @@ export const SCHEDULED_BATCH = FREE_LIMITS.scheduledBatch;
 /** A site is due again after this long without a check, in milliseconds (the trigger looks every ten minutes). */
 export const RECHECK_AFTER_MS = 6 * 60 * 60 * 1000;
 
+/** A site found through GitHub, with the person it belongs to. */
+export interface DueSite {
+  readonly user_id: number;
+  readonly host: string;
+  readonly repo: string | null;
+}
+
+/** Finds the sites that are due for a check. */
+export interface DueSites {
+  /**
+   * The sites last checked before `cutoff` or never, the longest-waiting first.
+   *
+   * @param cutoff - sites last checked before this time are due
+   * @param limit - the most sites to return
+   * @returns the due sites
+   */
+  of(cutoff: string, limit: number): Promise<DueSite[]>;
+}
+
 /** The settings of the Worker the trigger reads. */
 export interface TriggerEnv {
   readonly WORKERS_PLAN?: string;
@@ -36,7 +54,7 @@ export interface TriggerEnv {
 
 /** Does what the cron trigger is for: re-checks due sites and re-reads stale installations. */
 export class ScheduledTrigger {
-  readonly #suite: SuiteRepository;
+  readonly #suite: DueSites;
   readonly #github: GithubRepository;
   readonly #githubReader: Pick<GithubService, 'syncAsApp'>;
   readonly #queue: ScanQueueService;
@@ -47,7 +65,7 @@ export class ScheduledTrigger {
   /**
    * Make the trigger.
    *
-   * @param suite - the sites and their runs
+   * @param suite - finds the sites that are due
    * @param github - the installations
    * @param githubReader - reads an installation
    * @param queue - the scan queue
@@ -56,7 +74,7 @@ export class ScheduledTrigger {
    * @param sender - the queue's producer, or undefined where the Worker has no queue
    */
   public constructor(
-    suite: SuiteRepository,
+    suite: DueSites,
     github: GithubRepository,
     githubReader: Pick<GithubService, 'syncAsApp'>,
     queue: ScanQueueService,
@@ -87,7 +105,7 @@ export class ScheduledTrigger {
     options: Readonly<{ batch?: number; now?: () => Date }> = {},
   ): Promise<number> {
     const now = options.now ?? (() => new Date());
-    const due = await this.#suite.dueSites(
+    const due = await this.#suite.of(
       new Date(now().getTime() - RECHECK_AFTER_MS).toISOString(),
       options.batch ?? SCHEDULED_BATCH,
     );

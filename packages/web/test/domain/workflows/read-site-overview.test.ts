@@ -3,7 +3,7 @@ import { services } from '@/domain/services';
 import {
   AccessRepository,
   ACCESS_TTL_MS,
-} from '@/domain/modules/live/repositories/access';
+} from '@/domain/modules/repositories/access';
 import { SiteOverview } from '@/domain/workflows/read-site-overview';
 
 import { createDatabase } from '@/domain/db';

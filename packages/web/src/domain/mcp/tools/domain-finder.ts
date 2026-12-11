@@ -17,7 +17,7 @@ import type {
   DomainRepository,
   DomainsService,
 } from '@/domain/modules/domains';
-import type { User } from '@/domain/auth';
+import type { User } from '@/domain/modules/identity';
 import type {
   ReportRepository,
   ReportsService,

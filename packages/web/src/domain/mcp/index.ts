@@ -5,4 +5,10 @@
  */
 
 export { McpService } from './service';
-export { SCOPE_WRITE, SCOPE_READ, READ_ONLY_TEXT, SCOPE_TEXT } from './app';
+export {
+  MCP_RESOURCE,
+  SCOPE_WRITE,
+  SCOPE_READ,
+  READ_ONLY_TEXT,
+  SCOPE_TEXT,
+} from './app';

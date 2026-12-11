@@ -22,17 +22,20 @@ export {
   user,
   users,
   verification,
-} from '../auth/schema';
+} from '../modules/identity/schema';
 export { domains } from '../modules/domains/schema';
 export {
-  configDisabledRepos,
-  deployUrlGaps,
-  disabledRepos,
   githubInstallations,
   githubLinks,
   githubRepos,
 } from '../modules/github/schema';
-export { liveEvents, userRepositories } from '../modules/live/schema';
+export { liveEvents } from '../modules/live/schema';
+export {
+  configDisabledRepos,
+  deployUrlGaps,
+  disabledRepos,
+  userRepositories,
+} from '../modules/repositories/schema';
 export { pushSubscriptions } from '../modules/push/schema';
 export { previewReports, reports, suiteRuns } from '../modules/reports/schema';
 export {

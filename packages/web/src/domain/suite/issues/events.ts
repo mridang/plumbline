@@ -10,7 +10,8 @@
  * did itself comes back as an event from its own account and is ignored.
  */
 
-import type { DisabledRepository, Delivery } from '@/domain/modules/github';
+import type { Delivery } from '@/domain/modules/github';
+import type { DisabledRepository } from '@/domain/modules/repositories';
 import type { SuiteRepository } from '../repositories/state';
 import type { SuitePublisher } from './publisher';
 import type { GitHubClient } from '@/lib/github';

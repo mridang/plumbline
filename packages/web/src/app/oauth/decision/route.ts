@@ -12,7 +12,7 @@ import { NextResponse } from 'next/server';
 import { services } from '@/domain/services';
 
 import { appOrigins } from '@/lib/cloudflare';
-import { SameOriginPolicy } from '@/domain/auth';
+import { SameOriginPolicy } from '@/domain/modules/identity';
 import { SCOPE_WRITE } from '@/domain/mcp';
 
 export async function POST(request: Request): Promise<Response> {
@@ -30,7 +30,7 @@ export async function POST(request: Request): Promise<Response> {
     .filter((each) => !(readOnly && each === SCOPE_WRITE))
     .join(' ');
   try {
-    const answer = await services().auth.instance.api.oauth2Consent({
+    const answer = await services().identity.instance.api.oauth2Consent({
       body: {
         accept: field('decision') === 'approve',
         scope,

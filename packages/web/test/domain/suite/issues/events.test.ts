@@ -17,7 +17,7 @@ const botHandler = () => {
   const db = createDatabase(sqliteD1(...APP_MIGRATIONS).d1);
   const graph = services(db);
   return new IssueEventHandler(
-    graph.github.disabled,
+    graph.repositories.disabled,
     graph.suite.state,
     publisherOf(db),
   );
@@ -57,7 +57,7 @@ describe('botLogin', () => {
 describe('handleIssueEvent in a repository whose checks are off', () => {
   it('ignores a closed issue: nothing is reopened and no comment is made', async () => {
     const db = await setup();
-    await services(db).github.disabled.disableRepo(1, 'acme/site');
+    await services(db).repositories.disabled.disableRepo(1, 'acme/site');
     const { api, requests } = github();
     await services(db).suite.handleIssueEvent(
       SLUG,

@@ -34,11 +34,13 @@ import { IssueHistoryRepository } from './repositories/issue-history';
 import { PendingScanRepository } from './repositories/pending-scans';
 import { SuiteRepository } from './repositories/state';
 import type { ScanQueue } from './scanning/queue';
+import type { DueSites } from './scanning/trigger';
 import type { ScanJob } from './scanning/scanner';
 import type { SuiteRun } from './runs/run-builder';
 import type { Live } from '@/domain/modules/live';
 import type { DomainsService } from '@/domain/modules/domains';
 import type { GithubService } from '@/domain/modules/github';
+import type { RepositoriesService } from '@/domain/modules/repositories';
 import type { ReportsService } from '@/domain/modules/reports';
 import type { Database } from '@/domain/db';
 
@@ -52,6 +54,10 @@ export interface SuiteDependencies {
   readonly reports: ReportsService;
   /** Talks to GitHub as the app. */
   readonly github: GithubService;
+  /** Which repositories are off and which deployments named no address. */
+  readonly repositories: RepositoriesService;
+  /** Finds the sites due for a check. */
+  readonly dueSites: DueSites;
   /** Runs work after the response has been sent. */
   readonly background: (work: Promise<unknown>) => void;
   /** The queue scan messages are sent to, or undefined where the Worker has none. */
@@ -66,7 +72,7 @@ export class SuiteService {
   public readonly issueHistory: IssueHistoryRepository;
   /** The scans waiting to be run. */
   public readonly pendingScans: PendingScanRepository;
-  readonly #disabled: GithubService['disabled'];
+  readonly #disabled: RepositoriesService['disabled'];
   readonly #github: GithubService;
   readonly #limits = new PlanLimits();
   readonly #scanner = new ScannerService();
@@ -86,7 +92,8 @@ export class SuiteService {
    * @param deps - what the suite is built from
    */
   public constructor(deps: SuiteDependencies) {
-    const { db, domains, reports, github, background, queue } = deps;
+    const { db, domains, reports, github, background, queue, repositories } =
+      deps;
     this.issueHistory = new IssueHistoryRepository(db);
     this.state = new SuiteRepository(db, this.issueHistory);
     this.pendingScans = new PendingScanRepository(db);
@@ -96,8 +103,8 @@ export class SuiteService {
       previewReports: reports.previews,
       domains: domains.repository,
       github: github.links,
-      disabled: github.disabled,
-      deployGaps: github.deployGaps,
+      disabled: repositories.disabled,
+      deployGaps: repositories.deployGaps,
     };
     this.#disabled = repos.disabled;
     this.#github = github;
@@ -156,7 +163,7 @@ export class SuiteService {
     });
     this.#queue = new ScanQueueService(repos.pendingScans, this.#scanner);
     this.#trigger = new ScheduledTrigger(
-      repos.suite,
+      deps.dueSites,
       repos.github,
       github,
       this.#queue,

@@ -13,7 +13,9 @@ export const dynamic = 'force-dynamic';
 /** The API of `/api/users/self/github`: the GitHub account linked to the signed-in person. */
 const link = new Api<number>({
   origin: (request) => appOrigins.of(request),
-  auth: { authenticate: async (request) => services().auth.liveUid(request) },
+  auth: {
+    authenticate: async (request) => services().identity.liveUid(request),
+  },
 }).on('DELETE', {
   handle: async ({ caller: uid }) => {
     const { github: githubService } = services();

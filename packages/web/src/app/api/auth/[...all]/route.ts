@@ -16,7 +16,7 @@ export const dynamic = 'force-dynamic';
  * @returns the answer
  */
 const handle = async (request: Request): Promise<Response> =>
-  services().auth.handle(request);
+  services().identity.handle(request);
 
 export const GET = handle;
 export const POST = handle;

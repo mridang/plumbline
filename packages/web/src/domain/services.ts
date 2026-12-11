@@ -30,8 +30,7 @@ import {
 } from '@/lib/push';
 import { rateStore } from '@/domain/shell/limits';
 import { settingsOf } from '@/domain/shell/settings';
-import { AccountService } from '@/domain/account';
-import { AuthService } from '@/domain/auth';
+import { IdentityService } from '@/domain/modules/identity';
 import { BadgeService } from '@/domain/modules/badges';
 import {
   enabledChecks,
@@ -42,6 +41,7 @@ import {
 import { DomainsService } from '@/domain/modules/domains';
 import { GithubService, readGitHubConfig } from '@/domain/modules/github';
 import { Broadcaster, LiveService } from '@/domain/modules/live';
+import { RepositoriesService } from '@/domain/modules/repositories';
 import { McpService } from '@/domain/mcp';
 import { PushService } from '@/domain/modules/push';
 import { ReportsService } from '@/domain/modules/reports';
@@ -51,12 +51,19 @@ import {
   waitMessage,
 } from '@/domain/modules/scans';
 import { SuiteService } from '@/domain/suite';
-import { SiteOverview } from '@/domain/workflows';
+import {
+  EraseAccountData,
+  FindDisabledRepos,
+  FindDueSites,
+  FindVisibleRepo,
+  SiteOverview,
+} from '@/domain/workflows';
+import { SITE_NAME, SITE_URL } from '@/domain/shell/site';
 import { getDatabase } from '@/domain/db';
 import type { AppSettings } from '@/domain/shell/settings';
 import type { PushSubscriptionStore } from '@/lib/push';
 import type { HubNamespace, HubNotifier } from '@/domain/modules/live';
-import type { AuthDependencies } from '@/domain/auth';
+import type { IdentityDependencies } from '@/domain/modules/identity';
 import type { Database } from '@/domain/db';
 
 /** What the services reach outside the Worker through, which a test replaces with a real function of its own. */
@@ -76,9 +83,10 @@ export type ServiceEnv = Readonly<Partial<CloudflareEnv>> & ServiceSeams;
  * @param env - the Worker's settings
  * @returns what Better Auth is configured with
  */
-function authSettings(settings: AppSettings): AuthDependencies['config'] {
+function authSettings(settings: AppSettings): IdentityDependencies['config'] {
   return {
     secret: settings.SESSION_SECRET ?? '',
+    site: { name: SITE_NAME, url: SITE_URL },
     google: {
       clientId: settings.GOOGLE_OAUTH_CLIENT_ID ?? '',
       clientSecret: settings.GOOGLE_OAUTH_CLIENT_SECRET ?? '',
@@ -135,12 +143,16 @@ export class Services {
   readonly domains: DomainsService;
   readonly reports: ReportsService;
   readonly github: GithubService;
+  readonly repositories: RepositoriesService;
   readonly suite: SuiteService;
-  readonly auth: AuthService;
+  readonly identity: IdentityService;
   readonly badges: BadgeService;
   readonly live: LiveService;
   readonly push: PushService;
-  readonly account: AccountService;
+  readonly eraseAccountData: EraseAccountData;
+  readonly findDueSites: FindDueSites;
+  readonly findVisibleRepo: FindVisibleRepo;
+  readonly findDisabledRepos: FindDisabledRepos;
   readonly mcp: McpService;
   readonly siteOverview: SiteOverview;
 
@@ -219,9 +231,14 @@ export class Services {
       },
       db,
     );
-    this.auth = new AuthService({
+    this.findDueSites = new FindDueSites(db);
+    this.identity = new IdentityService({
+      githubLinks: {
+        hasLink: async (userId) =>
+          (await this.github.links.getLink(userId)) !== undefined,
+      },
       onGitHubSignIn: async (appUserId, accessToken) =>
-        this.live.access.replaceAccess(
+        this.repositories.access.replaceAccess(
           appUserId,
           await this.github.reachableRepositories(accessToken),
         ),
@@ -230,8 +247,22 @@ export class Services {
       origins: appOrigins,
       fetcher: outbound,
     });
+    this.repositories = new RepositoriesService(
+      db,
+      {
+        installationOfRepo: async (repo) =>
+          this.github.links.installationOfRepo(repo),
+        ownerOfInstallation: async (id) =>
+          this.github.links.ownerOfInstallation(id),
+      },
+      {
+        stopChecking: async (repo) =>
+          this.domains.repository.stopChecking(repo),
+      },
+    );
     this.github = new GithubService({
       db,
+      disabled: this.repositories.disabled,
       suiteRuns: () => this.suite.state,
       domains: this.domains,
       config: readGitHubConfig(settings),
@@ -247,6 +278,8 @@ export class Services {
       domains: this.domains,
       reports: this.reports,
       github: this.github,
+      repositories: this.repositories,
+      dueSites: this.findDueSites,
       background,
     });
     this.push = new PushService(
@@ -261,6 +294,7 @@ export class Services {
       db,
       this.domains.repository,
       this.push.repository,
+      this.repositories.access,
       hubNotifierOf(env),
       settings.VAPID_SUBJECT
         ? webPush(settings.VAPID_SUBJECT, this.push.repository)
@@ -274,10 +308,12 @@ export class Services {
       settings.SESSION_SECRET ?? '',
     );
     this.siteOverview = new SiteOverview(db);
-    this.account = new AccountService(db, this.github);
+    this.eraseAccountData = new EraseAccountData(db);
+    this.findVisibleRepo = new FindVisibleRepo(db);
+    this.findDisabledRepos = new FindDisabledRepos(db);
     this.mcp = new McpService({
       db,
-      auth: this.auth,
+      auth: this.identity,
       domains: this.domains,
       reports: this.reports,
       graph: () => this,

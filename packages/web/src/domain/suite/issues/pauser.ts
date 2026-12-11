@@ -9,11 +9,8 @@
 
 import { sink } from '@/utils/log';
 
-import type {
-  GithubService,
-  DisabledRepository,
-  GithubRepository,
-} from '@/domain/modules/github';
+import type { GithubService, GithubRepository } from '@/domain/modules/github';
+import type { DisabledRepository } from '@/domain/modules/repositories';
 import type { SuitePublisher } from './publisher';
 
 /** What turning checks off can be given in place of the real thing, for tests. */

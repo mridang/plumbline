@@ -10,7 +10,7 @@
 import { headers } from 'next/headers';
 
 import { ambientSeams, services } from '@/domain/services';
-import type { User } from '@/domain/auth';
+import type { User } from '@/domain/modules/identity';
 
 /**
  * The request headers of a page render: the ones the Worker's caller supplied
@@ -33,7 +33,7 @@ export async function getCurrentUser(
   requestHeaders?: Headers,
 ): Promise<User | null> {
   const source = requestHeaders ?? (await getRequestHeaders());
-  return services().auth.currentUser(source);
+  return services().identity.currentUser(source);
 }
 
 /**
@@ -46,7 +46,7 @@ export async function getSessionUid(
   requestHeaders?: Headers,
 ): Promise<number | null> {
   const source = requestHeaders ?? (await getRequestHeaders());
-  return services().auth.sessionUid(source);
+  return services().identity.sessionUid(source);
 }
 
 /**
@@ -59,5 +59,5 @@ export async function getLiveSessionUid(
   requestHeaders?: Headers,
 ): Promise<number | null> {
   const source = requestHeaders ?? (await getRequestHeaders());
-  return services().auth.liveSessionUid(source);
+  return services().identity.liveSessionUid(source);
 }

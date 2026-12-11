@@ -371,6 +371,14 @@ export class DomainRepository {
       .where(and(eq(domains.user_id, userId), eq(domains.host, host)));
   }
 
+  /** Stop the repository's sites showing as checking: a check that was running will be discarded. */
+  async stopChecking(repo: string): Promise<void> {
+    await this.db
+      .update(domains)
+      .set({ checking_since: null })
+      .where(eq(domains.repo, repo));
+  }
+
   /**
    * How each site of a repository stands, from the columns the last checks left
    * on `domains`, through `idx_domains_repo`, so only those sites are read.

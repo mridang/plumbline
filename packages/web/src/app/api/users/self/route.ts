@@ -15,7 +15,7 @@ import { NextResponse } from 'next/server';
 import { appOrigins } from '@/lib/cloudflare';
 import { Api } from '@/lib/api';
 import { services } from '@/domain/services';
-import type { User } from '@/domain/auth';
+import type { User } from '@/domain/modules/identity';
 
 export const dynamic = 'force-dynamic';
 
@@ -24,13 +24,13 @@ const userSelf = new Api<{ readonly user: User }>({
   origin: (request) => appOrigins.of(request),
   auth: {
     authenticate: async (request) => ({
-      user: await services().auth.user(request),
+      user: await services().identity.user(request),
     }),
   },
 }).on('GET', {
   headers: { 'Cache-Control': 'private, no-cache' },
   handle: ({ caller }) => caller.user,
-  view: (user: User) => services().account.userResource(user),
+  view: (user: User) => services().identity.account.userResource(user),
 });
 
 /**
@@ -43,20 +43,20 @@ const deleteAccount = new Api<null>({
   auth: { authenticate: () => null },
 }).on('DELETE', {
   handle: async ({ request }) => {
-    const auth = await services().auth.requireUser(request);
+    const auth = await services().identity.requireUser(request);
     if (!auth.ok) {
       return auth.response;
     }
     const user = auth.value;
-    const ended = await services().auth.instance.api.signOut({
+    const ended = await services().identity.instance.api.signOut({
       headers: request.headers,
       asResponse: true,
     });
-    await services().account.data.deleteAccountData(user.id);
-    services().account.afterDeleted(user);
+    await services().eraseAccountData.erase(user.id);
+    services().identity.account.afterDeleted(user);
     return new NextResponse(null, {
       status: 204,
-      headers: services().auth.cookiesOf(ended),
+      headers: services().identity.cookiesOf(ended),
     });
   },
 });

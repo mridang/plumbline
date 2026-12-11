@@ -11,7 +11,7 @@ import { sqliteDatabase } from '../../../../helpers/db/sqlite-db';
 import { vector } from '../../../../helpers/data.js';
 import { double } from '../../../../helpers/double';
 import { testServices, graphOf } from '../../../../helpers/graph';
-import type { User } from '@/domain/auth';
+import type { User } from '@/domain/modules/identity';
 import type { ToolResult } from '@/lib/mcp';
 import type { ToolContent } from '@/domain/mcp/tool-context';
 

@@ -451,7 +451,7 @@ describe('ProbeScanner, the job of the queue', () => {
 
   it('does not re-check a repository whose checks were turned off meanwhile', async () => {
     const { db, make } = await setup();
-    await services(db).github.disabled.disableRepo(7, 'acme/site');
+    await services(db).repositories.disabled.disableRepo(7, 'acme/site');
     const { container, asked } = probe();
     const response = await make(container).fetch(post(RECHECK));
     expect(response.status).toBe(200);

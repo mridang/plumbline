@@ -11,9 +11,8 @@
 
 import { errorMessage, logWarn } from '@/utils/log';
 import { ChangeNarrator } from './change-narrator';
-import { AccessRepository } from './repositories/access';
 import { LiveRepository } from './repositories/events';
-import type { Counts, SiteMarks, Subscriptions } from './ports';
+import type { Counts, RepoAudience, SiteMarks, Subscriptions } from './ports';
 import type { Database } from '@/lib/cloudflare';
 import type { WebPush } from '@/lib/push';
 
@@ -63,10 +62,8 @@ async function quietly(
 export class LiveService implements Live {
   /** The dashboard's facts. */
   public readonly repository: LiveRepository;
-  /** Who can see which repository. */
-  public readonly access: AccessRepository;
   readonly #live: LiveRepository;
-  readonly #access: AccessRepository;
+  readonly #access: RepoAudience;
   readonly #marks: SiteMarks;
   readonly #subscriptions: Subscriptions;
   readonly #narrator = new ChangeNarrator();
@@ -79,6 +76,7 @@ export class LiveService implements Live {
    * @param db - the database the facts and the access are kept in
    * @param marks - where a site's check state is written
    * @param subscriptions - the people's push subscriptions
+   * @param access - who can see which repository
    * @param hub - wakes a person's hub, when the Worker has the hub namespace
    * @param notifier - sends the pushes, when the VAPID keys are set
    */
@@ -86,13 +84,13 @@ export class LiveService implements Live {
     db: Database,
     marks: SiteMarks,
     subscriptions: Subscriptions,
+    access: RepoAudience,
     hub: HubNotifier | null,
     notifier: Pick<WebPush, 'deliver'> | null,
   ) {
     this.repository = new LiveRepository(db);
-    this.access = new AccessRepository(db);
     this.#live = this.repository;
-    this.#access = this.access;
+    this.#access = access;
     this.#marks = marks;
     this.#subscriptions = subscriptions;
     this.#hub = hub;
@@ -101,7 +99,7 @@ export class LiveService implements Live {
 
   /**
    * Everyone who sees the site: the person it belongs to, and whoever GitHub
-   * lets see its repository (see `repositories/access.ts`).
+   * lets see its repository (through the `access` port).
    */
   async #audience(userId: number, site: LiveSite): Promise<number[]> {
     return [

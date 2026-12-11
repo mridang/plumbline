@@ -18,4 +18,4 @@ export const dynamic = 'force-dynamic';
  * @returns Better Auth's answer, usually a redirect
  */
 export const GET = async (request: Request): Promise<Response> =>
-  services().auth.forward(request, '/oauth2/authorize');
+  services().identity.forward(request, '/oauth2/authorize');

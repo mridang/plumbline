@@ -63,7 +63,7 @@ const pauserOf = (
 ) => {
   const graph = services(db);
   return new RepoPauser(
-    graph.github.disabled,
+    graph.repositories.disabled,
     graph.github.links,
     new GithubApiClient(appConfig, fetcher),
     publisherOf(db),
@@ -88,9 +88,9 @@ describe('pauseRepo', () => {
       'acme/site',
       { now, ...NO_PAUSE },
     );
-    expect(await services(db).github.disabled.isRepoDisabled('acme/site')).toBe(
-      true,
-    );
+    expect(
+      await services(db).repositories.disabled.isRepoDisabled('acme/site'),
+    ).toBe(true);
     expect(calls).toEqual([]);
     expect(jobs).toHaveLength(1);
     await Promise.all(jobs);

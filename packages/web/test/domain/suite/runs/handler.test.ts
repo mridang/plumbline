@@ -152,8 +152,8 @@ const handlerOf = (
     suite: graph.suite.state,
     runs: graph.reports.history,
     domains: graph.domains.repository,
-    deployGaps: graph.github.deployGaps,
-    disabled: graph.github.disabled,
+    deployGaps: graph.repositories.deployGaps,
+    disabled: graph.repositories.disabled,
     previewReports: graph.reports.previews,
   };
   const api = new GithubApiClient(cfg, fetcher);
@@ -225,7 +225,7 @@ const domainRows = (db: Parameters<typeof graphOf>[0]) =>
 
 /** The deployments of `acme/site` that named no address. */
 const gapsOf = async (db: Parameters<typeof graphOf>[0]) =>
-  graphOf(db).github.deployGaps.listGaps('acme/site');
+  graphOf(db).repositories.deployGaps.listGaps('acme/site');
 
 describe('handleDeployment of the live site', () => {
   it('checks the site under the recommended rules and opens an issue for its errors', async () => {
@@ -483,7 +483,7 @@ describe('handleDeployment of the live site, later deployments', () => {
 describe('handleDeployment of a repository whose checks are off', () => {
   it('checks nothing, stores nothing and calls GitHub for nothing', async () => {
     const db = await setup();
-    await services(db).github.disabled.disableRepo(7, 'acme/site');
+    await services(db).repositories.disabled.disableRepo(7, 'acme/site');
     const { fetcher, calls } = github();
     await deploy(db, config, 5, 7, live, { fetcher, run: failing() });
     await deploy(db, config, 5, 7, preview, { fetcher, run: failing() });
@@ -528,7 +528,7 @@ describe('handleDeployment of a repository whose plumbline.yaml turns checks off
     );
     expect(runs).toBe(0);
     expect(
-      await services(db).github.disabled.isRepoFileDisabled('acme/site'),
+      await services(db).repositories.disabled.isRepoFileDisabled('acme/site'),
     ).toBe(true);
     expect(next.calls.find((c) => c.method === 'PATCH')).toMatchObject({
       path: '/repos/acme/site/issues/21',
@@ -568,7 +568,7 @@ describe('handleDeployment of a repository whose plumbline.yaml turns checks off
 
   it('does not check a later deployment, and does not even read the file', async () => {
     const db = await setup();
-    await services(db).github.disabled.disableRepoByFile('acme/site');
+    await services(db).repositories.disabled.disableRepoByFile('acme/site');
     const { fetcher, calls } = github();
     await deploy(db, config, 5, 7, live, { fetcher, run: failing() });
     await deploy(db, config, 5, 7, preview, { fetcher, run: failing() });
@@ -591,13 +591,13 @@ describe('handleDeployment of a repository whose plumbline.yaml turns checks off
     });
     expect(runs).toBe(0);
     expect(
-      await services(db).github.disabled.isRepoFileDisabled('acme/site'),
+      await services(db).repositories.disabled.isRepoFileDisabled('acme/site'),
     ).toBe(false);
   });
 
   it('resumes with the push that sets enabled: true, and checks the site then', async () => {
     const db = await setup();
-    await services(db).github.disabled.disableRepoByFile('acme/site');
+    await services(db).repositories.disabled.disableRepoByFile('acme/site');
     const { fetcher } = github({ 'plumbline.yaml': 'enabled: true\n' });
     await deploy(db, config, 5, 7, live, {
       fetcher,
@@ -605,7 +605,7 @@ describe('handleDeployment of a repository whose plumbline.yaml turns checks off
       force: true,
     });
     expect(
-      await services(db).github.disabled.isRepoFileDisabled('acme/site'),
+      await services(db).repositories.disabled.isRepoFileDisabled('acme/site'),
     ).toBe(false);
     expect(
       await services(db).reports.history.latestRuns(7, 'site.test'),
@@ -614,14 +614,14 @@ describe('handleDeployment of a repository whose plumbline.yaml turns checks off
 
   it('resumes when the key is removed from the file, or the file is gone', async () => {
     const db = await setup();
-    await services(db).github.disabled.disableRepoByFile('acme/site');
+    await services(db).repositories.disabled.disableRepoByFile('acme/site');
     await deploy(db, config, 5, 7, live, {
       fetcher: github().fetcher,
       run: failing(),
       force: true,
     });
     expect(
-      await services(db).github.disabled.isRepoFileDisabled('acme/site'),
+      await services(db).repositories.disabled.isRepoFileDisabled('acme/site'),
     ).toBe(false);
     expect(
       await services(db).reports.history.latestRuns(7, 'site.test'),
@@ -630,7 +630,7 @@ describe('handleDeployment of a repository whose plumbline.yaml turns checks off
 
   it('stays off, and writes nothing, when a push of the file still says false', async () => {
     const db = await setup();
-    await services(db).github.disabled.disableRepoByFile('acme/site');
+    await services(db).repositories.disabled.disableRepoByFile('acme/site');
     const { fetcher, calls } = github(off);
     await deploy(db, config, 5, 7, live, {
       fetcher,
@@ -638,7 +638,7 @@ describe('handleDeployment of a repository whose plumbline.yaml turns checks off
       force: true,
     });
     expect(
-      await services(db).github.disabled.isRepoFileDisabled('acme/site'),
+      await services(db).repositories.disabled.isRepoFileDisabled('acme/site'),
     ).toBe(true);
     expect(calls.filter((c) => c.method !== 'GET')).toHaveLength(1);
     expect(
@@ -648,7 +648,7 @@ describe('handleDeployment of a repository whose plumbline.yaml turns checks off
 
   it('stays off when the file cannot be read, so a GitHub failure does not resume checks', async () => {
     const db = await setup();
-    await services(db).github.disabled.disableRepoByFile('acme/site');
+    await services(db).repositories.disabled.disableRepoByFile('acme/site');
     const { fetcher } = github({ 'plumbline.yaml': 500 });
     await deploy(db, config, 5, 7, live, {
       fetcher,
@@ -656,7 +656,7 @@ describe('handleDeployment of a repository whose plumbline.yaml turns checks off
       force: true,
     });
     expect(
-      await services(db).github.disabled.isRepoFileDisabled('acme/site'),
+      await services(db).repositories.disabled.isRepoFileDisabled('acme/site'),
     ).toBe(true);
     expect(
       await services(db).reports.history.latestRuns(7, 'site.test'),
@@ -670,7 +670,7 @@ describe('handleDeployment of a repository whose plumbline.yaml turns checks off
       run: failing(),
     });
     expect(
-      await services(db).github.disabled.isRepoFileDisabled('acme/site'),
+      await services(db).repositories.disabled.isRepoFileDisabled('acme/site'),
     ).toBe(false);
     expect(
       await services(db).reports.history.latestRuns(7, 'site.test'),
@@ -679,7 +679,7 @@ describe('handleDeployment of a repository whose plumbline.yaml turns checks off
 
   it('stays off when the switch is also off, whatever the file says', async () => {
     const db = await setup();
-    await services(db).github.disabled.disableRepo(7, 'acme/site');
+    await services(db).repositories.disabled.disableRepo(7, 'acme/site');
     const { fetcher, calls } = github({ 'plumbline.yaml': 'enabled: true\n' });
     await deploy(db, config, 5, 7, live, {
       fetcher,

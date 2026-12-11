@@ -6,8 +6,7 @@
  * at the site root or with the resource's path (`/mcp`) added.
  */
 
-import { MCP_RESOURCE } from '@/domain/auth';
-import { SCOPE_READ, SCOPE_WRITE } from '@/domain/mcp';
+import { MCP_RESOURCE, SCOPE_READ, SCOPE_WRITE } from '@/domain/mcp';
 import { SITE_NAME, SITE_URL } from '@/domain/shell/site';
 
 /** Metadata is public and safe for any page to read. */

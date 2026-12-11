@@ -4,7 +4,7 @@ import { z } from 'zod';
 
 import { McpServerFactory } from '@/domain/mcp/server';
 import type { ToolRunner } from '@/domain/mcp/server';
-import type { User } from '@/domain/auth';
+import type { User } from '@/domain/modules/identity';
 
 const user: User = {
   id: 1,

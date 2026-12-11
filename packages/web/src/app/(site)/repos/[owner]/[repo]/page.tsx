@@ -63,10 +63,10 @@ export default async function RepoPage({
   // viewer's permission are asked for in the same round trip.
   const [overview, paused, fileOff, canManage, gaps] = await Promise.all([
     services(db).siteOverview.of(user.id, systemClock.nowMs(), repo),
-    services(db).github.disabled.isRepoDisabled(repo),
-    services(db).github.disabled.isRepoFileDisabled(repo),
-    services(db).github.disabled.canManageRepo(user.id, repo),
-    services(db).github.deployGaps.listGaps(repo),
+    services(db).repositories.disabled.isRepoDisabled(repo),
+    services(db).repositories.disabled.isRepoFileDisabled(repo),
+    services(db).repositories.disabled.canManageRepo(user.id, repo),
+    services(db).repositories.deployGaps.listGaps(repo),
   ]);
   const entry = overview.find((r) => r.repo === repo);
   if (!entry) {

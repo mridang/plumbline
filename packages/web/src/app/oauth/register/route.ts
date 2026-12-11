@@ -6,7 +6,7 @@
  * client; this route only hands the request over.
  */
 
-import { legacyPreflight } from '@/domain/auth';
+import { legacyPreflight } from '@/domain/modules/identity';
 import { services } from '@/domain/services';
 
 /**
@@ -16,7 +16,7 @@ import { services } from '@/domain/services';
  * @returns Better Auth's answer
  */
 export const POST = async (request: Request): Promise<Response> =>
-  services().auth.forward(request, '/oauth2/register');
+  services().identity.forward(request, '/oauth2/register');
 
 /** The CORS preflight of the registration. */
 export const OPTIONS = (): Response => legacyPreflight();

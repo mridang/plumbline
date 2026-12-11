@@ -39,9 +39,9 @@ const triggerOf = (
   const graph = new Services(db, env);
   return {
     suite: graph.suite.state,
-    disabled: graph.github.disabled,
+    disabled: graph.repositories.disabled,
     scheduledTrigger: new ScheduledTrigger(
-      graph.suite.state,
+      graph.findDueSites,
       graph.github.links,
       graph.github,
       new ScanQueueService(graph.suite.pendingScans, new ScannerService()),

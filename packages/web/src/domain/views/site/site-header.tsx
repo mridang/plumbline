@@ -13,7 +13,7 @@ import {
   SIGNED_OUT_LINKS,
 } from './nav-links';
 import type { AccountState } from './account-links';
-import type { User } from '@/domain/auth';
+import type { User } from '@/domain/modules/identity';
 import type { ReactElement } from 'react';
 
 /**

@@ -7,7 +7,7 @@ import { APP_MIGRATIONS } from '../../../../helpers/db/migrations';
 import { sqliteDatabase } from '../../../../helpers/db/sqlite-db';
 import { double } from '../../../../helpers/double';
 import { graphOf } from '../../../../helpers/graph';
-import type { User } from '@/domain/auth';
+import type { User } from '@/domain/modules/identity';
 import type { ToolResult } from '@/lib/mcp';
 import type { ToolContent } from '@/domain/mcp/tool-context';
 
@@ -57,7 +57,9 @@ describe('list_repositories', () => {
       'hidden.example',
       'acme/hidden',
     );
-    await graphOf(db).live.access.replaceAccess(USER.id, ['acme/shared']);
+    await graphOf(db).repositories.access.replaceAccess(USER.id, [
+      'acme/shared',
+    ]);
     expect(textOf(await call('list_repositories'))).toBe(
       [
         'acme/own:',

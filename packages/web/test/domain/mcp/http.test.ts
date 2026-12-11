@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 import { services } from '@/domain/services';
 
-import { MCP_RESOURCE } from '@/domain/auth';
+import { MCP_RESOURCE } from '@/domain/mcp';
 
 import { AUTH_ENV, signedInCookie } from '../../helpers/session';
 import { installCloudflareContext, sqliteD1 } from '../../helpers/db/sqlite-d1';
@@ -29,7 +29,7 @@ beforeEach(async () => {
     .run();
   await signedInCookie({ id: 1, email: 'a@b.com' });
   const row = made.raw.prepare('SELECT id FROM user').get();
-  const signed = await services().auth.instance.api.signJWT({
+  const signed = await services().identity.instance.api.signJWT({
     body: {
       payload: {
         sub: String(row?.['id']),

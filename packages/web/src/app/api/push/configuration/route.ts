@@ -13,7 +13,9 @@ export const dynamic = 'force-dynamic';
 /** The API of `/api/push/configuration`: the public key a browser subscribes with. */
 const configuration = new Api<number>({
   origin: (request) => appOrigins.of(request),
-  auth: { authenticate: async (request) => services().auth.liveUid(request) },
+  auth: {
+    authenticate: async (request) => services().identity.liveUid(request),
+  },
 }).on('GET', {
   headers: { 'Cache-Control': 'private, max-age=3600' },
   handle: () => ({ vapid_public_key: services().push.vapidPublicKey }),

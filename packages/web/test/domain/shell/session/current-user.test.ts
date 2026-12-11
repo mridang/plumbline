@@ -44,7 +44,7 @@ describe('getCurrentUser', () => {
   });
 
   it('is null once the session has been ended everywhere', async () => {
-    await services().auth.instance.api.revokeSessions({ headers });
+    await services().identity.instance.api.revokeSessions({ headers });
     expect(await getCurrentUser(headers)).toBeNull();
   });
 });
@@ -61,7 +61,7 @@ describe('getSessionUid and getLiveSessionUid', () => {
   });
 
   it('refuse a session that was ended, when asked to confirm it', async () => {
-    await services().auth.instance.api.revokeSessions({ headers });
+    await services().identity.instance.api.revokeSessions({ headers });
     expect(await getLiveSessionUid(headers)).toBeNull();
   });
 });

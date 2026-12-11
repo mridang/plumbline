@@ -72,7 +72,7 @@ describe('PUT /api/users/self/repositories/disabled/{owner}/{repo}', () => {
     expect(first.status).toBe(204);
     const second = await call('PUT', 'acme', 'site');
     expect(second.status).toBe(204);
-    expect(await services(db).github.disabled.isRepoDisabled('acme/site')).toBe(
+    expect(await services(db).repositories.disabled.isRepoDisabled('acme/site')).toBe(
       true,
     );
     await settleBackground();
@@ -85,7 +85,7 @@ describe('PUT /api/users/self/repositories/disabled/{owner}/{repo}', () => {
       'application/problem+json',
     );
     expect(
-      await services(db).github.disabled.isRepoDisabled('acme/other'),
+      await services(db).repositories.disabled.isRepoDisabled('acme/other'),
     ).toBe(false);
   });
 
@@ -101,7 +101,7 @@ describe('PUT /api/users/self/repositories/disabled/{owner}/{repo}', () => {
         'Only the person who installed the app for this repository can switch its checks off.',
     });
     expect(
-      await services(db).github.disabled.isRepoDisabled('acme/theirs'),
+      await services(db).repositories.disabled.isRepoDisabled('acme/theirs'),
     ).toBe(false);
   });
 
@@ -117,7 +117,7 @@ describe('PUT /api/users/self/repositories/disabled/{owner}/{repo}', () => {
       origin: 'https://evil.test',
     });
     expect(crossSite.status).toBe(403);
-    expect(await services(db).github.disabled.isRepoDisabled('acme/site')).toBe(
+    expect(await services(db).repositories.disabled.isRepoDisabled('acme/site')).toBe(
       false,
     );
   });
@@ -125,10 +125,10 @@ describe('PUT /api/users/self/repositories/disabled/{owner}/{repo}', () => {
 
 describe('DELETE /api/users/self/repositories/disabled/{owner}/{repo}', () => {
   it('turns the checks on with 204', async () => {
-    await services(db).github.disabled.disableRepo(7, 'acme/site');
+    await services(db).repositories.disabled.disableRepo(7, 'acme/site');
     const res = await call('DELETE', 'acme', 'site');
     expect(res.status).toBe(204);
-    expect(await services(db).github.disabled.isRepoDisabled('acme/site')).toBe(
+    expect(await services(db).repositories.disabled.isRepoDisabled('acme/site')).toBe(
       false,
     );
   });
@@ -139,23 +139,23 @@ describe('DELETE /api/users/self/repositories/disabled/{owner}/{repo}', () => {
   });
 
   it('answers 404 for a repository the person cannot see, and leaves it off', async () => {
-    await services(db).github.disabled.disableRepo(9, 'acme/other');
+    await services(db).repositories.disabled.disableRepo(9, 'acme/other');
     const res = await call('DELETE', 'acme', 'other');
     expect(res.status).toBe(404);
     expect(
-      await services(db).github.disabled.isRepoDisabled('acme/other'),
+      await services(db).repositories.disabled.isRepoDisabled('acme/other'),
     ).toBe(true);
   });
 
   it('answers 403, and leaves the checks off, for a repository the person sees but did not install the app for', async () => {
-    await services(db).github.disabled.disableRepo(9, 'acme/theirs');
+    await services(db).repositories.disabled.disableRepo(9, 'acme/theirs');
     const response = await call('DELETE', 'acme', 'theirs');
     expect(response.status).toBe(403);
     expect(response.headers.get('content-type')).toBe(
       'application/problem+json',
     );
     expect(
-      await services(db).github.disabled.isRepoDisabled('acme/theirs'),
+      await services(db).repositories.disabled.isRepoDisabled('acme/theirs'),
     ).toBe(true);
   });
 

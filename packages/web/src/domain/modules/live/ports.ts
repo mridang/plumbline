@@ -27,6 +27,17 @@ export interface SiteMarks {
   markCheckFailed(userId: number, host: string): Promise<void>;
 }
 
+/** Who can see which repository, for telling the people who watch a site. */
+export interface RepoAudience {
+  /**
+   * The people who can see `repo`.
+   *
+   * @param repo - the repository's full name
+   * @returns their ids
+   */
+  peopleWithAccess(repo: string): Promise<number[]>;
+}
+
 /** A push subscription, as the notifier delivers to it. */
 export interface Subscription {
   readonly endpoint: string;

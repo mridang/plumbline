@@ -14,11 +14,11 @@
 import { sink } from '@/utils/log';
 
 import type { GitHubClient } from '@/lib/github';
+import type { GithubService } from '@/domain/modules/github';
 import type {
   DeployGapRepository,
   DisabledRepository,
-  GithubService,
-} from '@/domain/modules/github';
+} from '@/domain/modules/repositories';
 import type {
   DomainRepository,
   DomainsService,

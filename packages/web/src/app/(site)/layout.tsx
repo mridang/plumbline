@@ -12,7 +12,7 @@ export default async function SiteLayout({
 }: Readonly<{ children: ReactNode }>): Promise<ReactElement> {
   const user = await getCurrentUser();
   const state = user
-    ? await services().account.state.connectionState(user.id)
+    ? await services().identity.account.state.connectionState(user.id)
     : undefined;
   return (
     <SiteShell user={user} {...(state ? { state } : {})}>

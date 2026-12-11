@@ -6,7 +6,7 @@
  * request over.
  */
 
-import { legacyPreflight } from '@/domain/auth';
+import { legacyPreflight } from '@/domain/modules/identity';
 import { services } from '@/domain/services';
 
 /**
@@ -17,7 +17,7 @@ import { services } from '@/domain/services';
  * @returns Better Auth's answer
  */
 export const POST = async (request: Request): Promise<Response> =>
-  services().auth.forward(request, '/oauth2/token');
+  services().identity.forward(request, '/oauth2/token');
 
 /** The CORS preflight of the token endpoint. */
 export const OPTIONS = (): Response => legacyPreflight();

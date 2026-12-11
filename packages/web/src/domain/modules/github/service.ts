@@ -14,14 +14,13 @@ import { DeploymentDetector } from './sync/detector';
 import { GithubApiClient } from './api-client';
 import { GithubDeliveryService } from './delivery';
 import { GithubSignInRepository } from './repositories/sign-in';
-import { DeployGapRepository } from './repositories/deploy-gaps';
-import { DisabledRepository } from './repositories/disabled';
 import { GithubRepository } from './repositories/links';
 import { GithubSyncService } from './sync/sync';
 import { RepoName } from './repo-name';
 import { SiteReconciler } from './sync/reconciler';
 import type { SyncAllResult, SyncResult } from './sync/sync';
 import type { GithubSuite } from './delivery';
+import type { RepoSwitches } from './ports';
 import type { GitHubIdentity } from './api-client';
 import type { Database } from '@/domain/db';
 import type { SuiteRepository } from '@/domain/suite';
@@ -35,6 +34,8 @@ export interface GithubDependencies {
   readonly db: Database;
   /** The suite's stored runs and deliveries, once the suite has been built. */
   readonly suiteRuns: () => SuiteRepository;
+  /** Whether a repository's checks are off. */
+  readonly disabled: RepoSwitches;
   /** Reads host names. */
   readonly domains: DomainsService;
   /** The app's settings, or null when GitHub is not set up here. */
@@ -55,10 +56,6 @@ export interface GithubDependencies {
 export class GithubService {
   /** What is known of the person's GitHub link. */
   public readonly links: GithubRepository;
-  /** Which repositories are switched off. */
-  public readonly disabled: DisabledRepository;
-  /** The deployments that named no address. */
-  public readonly deployGaps: DeployGapRepository;
   readonly #api: GithubApiClient;
   readonly #signIn: GithubSignInRepository;
   readonly #reconciler: SiteReconciler;
@@ -76,8 +73,6 @@ export class GithubService {
     this.#api = new GithubApiClient(deps.config, deps.fetcher);
     this.#signIn = new GithubSignInRepository(deps.db);
     this.links = new GithubRepository(deps.db);
-    this.disabled = new DisabledRepository(deps.db, this.links);
-    this.deployGaps = new DeployGapRepository(deps.db);
     this.#reconciler = new SiteReconciler(deps.domains.repository);
     this.#detector = new DeploymentDetector(deps.domains);
     this.#sync = new GithubSyncService(
@@ -94,7 +89,7 @@ export class GithubService {
       suite: deps.suite,
       queue: deps.queue,
       github: this.links,
-      disabled: this.disabled,
+      disabled: deps.disabled,
       suiteRuns: deps.suiteRuns,
       deployments: this.#detector,
       githubReader: this.#sync,

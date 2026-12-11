@@ -16,24 +16,12 @@ import {
   notInArray,
 } from 'drizzle-orm';
 
-import {
-  configDisabledRepos,
-  disabledRepos,
-  domains,
-} from '@/domain/db/schema';
 import { suiteCheckIssues, suiteIssues, webhookDeliveries } from '../schema';
 import type { IssueHistoryRepository } from './issue-history';
 import type { Database } from '@/domain/db';
 
 /** How long a delivery id is remembered, in milliseconds. */
 const DELIVERY_MEMORY_MS = 7 * 24 * 60 * 60 * 1000;
-
-/** A site found through GitHub, with the person it belongs to. */
-export interface DueSite {
-  readonly user_id: number;
-  readonly host: string;
-  readonly repo: string | null;
-}
 
 /**
  * What became of the issue of a check: open, closed by the app (the problem is
@@ -103,41 +91,6 @@ export class SuiteRepository {
       .onConflictDoNothing()
       .returning({ id: webhookDeliveries.delivery_id });
     return claimed.length > 0;
-  }
-
-  /**
-   * The sites found through GitHub (those with a repository) that were last
-   * checked before `cutoff` or never, the longest-waiting first. It reads the
-   * few rows it returns: each domain keeps the time of its last check, in an
-   * index of just these sites.
-   */
-  async dueSites(cutoff: string, limit: number): Promise<DueSite[]> {
-    return this.db
-      .select({
-        user_id: domains.user_id,
-        host: domains.host,
-        repo: domains.repo,
-      })
-      .from(domains)
-      .where(
-        and(
-          isNotNull(domains.repo),
-          lt(domains.checked_at, cutoff),
-          // A repository whose checks are off is never re-checked.
-          notInArray(
-            domains.repo,
-            this.db.select({ repo: disabledRepos.repo }).from(disabledRepos),
-          ),
-          notInArray(
-            domains.repo,
-            this.db
-              .select({ repo: configDisabledRepos.repo })
-              .from(configDisabledRepos),
-          ),
-        ),
-      )
-      .orderBy(asc(domains.checked_at), asc(domains.host), asc(domains.user_id))
-      .limit(limit);
   }
 
   /** The issue that tracks one check of one host of a repository, if any. */

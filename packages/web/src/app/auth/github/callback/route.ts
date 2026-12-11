@@ -12,4 +12,4 @@ import { services } from '@/domain/services';
 export const dynamic = 'force-dynamic';
 
 export const GET = async (request: Request): Promise<Response> =>
-  services().auth.callback(request, 'github');
+  services().identity.callback(request, 'github');

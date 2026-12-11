@@ -10,7 +10,7 @@ import { ReadWriteScopes } from '@/lib/mcp';
 import { SCOPE_READ, SCOPE_WRITE, explainFailure } from './app';
 import type { FailureExplainer } from '@/lib/mcp';
 import type { DomainListData, ReportData } from './ui-types';
-import type { User } from '@/domain/auth';
+import type { User } from '@/domain/modules/identity';
 import type { ToolServices } from './tool-services';
 import type { Services } from '@/domain/services';
 

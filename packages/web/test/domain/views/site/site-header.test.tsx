@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import { SiteHeader } from '@/domain/views/site/site-header';
 import { htmlAt } from '../../../helpers/render';
-import type { User } from '@/domain/auth';
+import type { User } from '@/domain/modules/identity';
 
 /** Matches a home link around the brand name. */
 const BRAND_HOME_LINK = /<a[^>]*href="\/"[^>]*>[^]*?Plumbline<\/a>/u;

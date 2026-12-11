@@ -11,7 +11,7 @@ import { and, asc, eq, inArray, lt } from 'drizzle-orm';
 import { users } from '@/domain/db/schema';
 import { githubInstallations, githubLinks, githubRepos } from '../schema';
 import type { Database } from '@/domain/db';
-import type { User } from '@/domain/auth';
+import type { User } from '@/domain/modules/identity';
 
 /** The GitHub account a person connected. */
 export type GitHubLink = typeof githubLinks.$inferSelect;
@@ -249,6 +249,19 @@ export class GithubRepository {
       .where(eq(githubRepos.user_id, userId))
       .orderBy(asc(githubRepos.full_name));
     return rows.map((row) => ({ ...row, hosts: hostsOf(row.hosts) }));
+  }
+
+  /** The repositories among the person's own installations: those whose switch they may flip. */
+  async manageableRepos(userId: number): Promise<Set<string>> {
+    const rows = await this.db
+      .select({ repo: githubRepos.full_name })
+      .from(githubRepos)
+      .innerJoin(
+        githubInstallations,
+        eq(githubInstallations.installation_id, githubRepos.installation_id),
+      )
+      .where(eq(githubInstallations.user_id, userId));
+    return new Set(rows.map((row) => row.repo));
   }
 
   /** The installation that holds the repository, or undefined when the app has not seen it. */

@@ -10,4 +10,4 @@ import { services } from '@/domain/services';
 export const dynamic = 'force-dynamic';
 
 export const GET = async (request: Request) =>
-  services().auth.startSignIn(request, 'google');
+  services().identity.startSignIn(request, 'google');

@@ -22,7 +22,7 @@
 import { sink } from '@/utils/log';
 import type { Delivery, DeploymentDetector } from './sync/detector';
 import type { SuiteService, SuiteJob, SuiteRepository } from '@/domain/suite';
-import type { DisabledRepository } from './repositories/disabled';
+import type { RepoSwitches } from './ports';
 import type { GithubRepository } from './repositories/links';
 import type { GithubApiClient } from './api-client';
 import type { GithubSyncService } from './sync/sync';
@@ -60,7 +60,7 @@ export interface GithubDeliveryDependencies {
   readonly suite: () => GithubSuite;
   readonly queue: () => Parameters<GithubSuite['enqueueScan']>[0];
   readonly github: GithubRepository;
-  readonly disabled: DisabledRepository;
+  readonly disabled: RepoSwitches;
   readonly suiteRuns: () => SuiteRepository;
   readonly deployments: DeploymentDetector;
   readonly githubReader: GithubSyncService;

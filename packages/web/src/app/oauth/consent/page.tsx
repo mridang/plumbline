@@ -50,7 +50,7 @@ export default async function ConsentPage({
   const clientId = query.get('client_id');
   const client = clientId
     ? await services()
-        .auth.instance.api.getOAuthClientPublic({
+        .identity.instance.api.getOAuthClientPublic({
           query: { client_id: clientId },
           headers: await headers(),
         })

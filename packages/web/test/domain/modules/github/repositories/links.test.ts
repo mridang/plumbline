@@ -197,3 +197,31 @@ describe('unlinkAccount', () => {
     expect(await new GithubRepository(db).getLink(2)).toBeDefined();
   });
 });
+
+/** A repository as the analysis of an installation stores it. */
+const analysed = (fullName: string) => ({
+  full_name: fullName,
+  default_branch: 'main',
+  hosts: [],
+});
+
+describe('manageableRepos', () => {
+  it('lists the repositories of the installations the person owns', async () => {
+    const db = empty();
+    await new GithubRepository(db).saveInstallation(1, 10, 'acme');
+    await new GithubRepository(db).saveInstallation(2, 20, 'other');
+    await new GithubRepository(db).saveRepos(1, 10, [
+      analysed('acme/a'),
+      analysed('acme/b'),
+    ]);
+    await new GithubRepository(db).saveRepos(2, 20, [analysed('other/c')]);
+    expect(
+      [...(await new GithubRepository(db).manageableRepos(1))].toSorted(
+        (a, b) => Number(a > b) - Number(a < b),
+      ),
+    ).toEqual(['acme/a', 'acme/b']);
+    expect([...(await new GithubRepository(db).manageableRepos(3))]).toEqual(
+      [],
+    );
+  });
+});
