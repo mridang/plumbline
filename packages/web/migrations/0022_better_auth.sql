@@ -1,26 +1,26 @@
 -- Better Auth owns sign-in, sessions and the OAuth server for the MCP endpoint.
--- The old hand-written OAuth tables go; everyone signs in and reconnects once.
+-- The old hand-written OAuth tables go; assistants reconnect once.
 -- `users` stays the app's own record; a sign-in user points at it by `app_user_id`.
+--
+-- Order matters: the Better Auth `user` and `account` rows are copied out of
+-- `users` (and `github_links`) before `google_sub` is dropped by the rebuild.
+--
+-- Every person keeps their `users.id`. Each one gets a `user` row whose
+-- `app_user_id` is that id, and an `account` row per provider they signed in
+-- with, so the next sign-in finds them by account, not by email:
+--   Google users:    provider 'google', account_id = google_sub
+--   GitHub-only:     provider 'github', account_id = the GitHub id ('github:<id>' sub)
+--   linked GitHub:   provider 'github', account_id = github_links.github_id
+-- Two old people can share an email (master keyed Google and GitHub people
+-- apart). `user.email` is unique, so the lowest `users.id` of each email keeps
+-- it and the others get a placeholder address that is never a real one. Their
+-- own account row still resolves them to their own `users.id`.
 
 DROP TABLE IF EXISTS oauth_tokens;
 DROP TABLE IF EXISTS oauth_codes;
 DROP TABLE IF EXISTS oauth_grants;
 DROP TABLE IF EXISTS oauth_assertions;
 DROP TABLE IF EXISTS oauth_clients;
-
-CREATE TABLE users_new (
-  id INTEGER PRIMARY KEY AUTOINCREMENT,
-  email TEXT NOT NULL,
-  name TEXT,
-  picture TEXT,
-  created_at TEXT NOT NULL,
-  updated_at TEXT NOT NULL
-);
-INSERT INTO users_new (id, email, name, picture, created_at, updated_at)
-  SELECT id, email, name, picture, created_at, updated_at FROM users;
-DROP TABLE users;
-ALTER TABLE users_new RENAME TO users;
-CREATE INDEX idx_users_email ON users (lower(email));
 
 CREATE TABLE user (
   id TEXT PRIMARY KEY,
@@ -61,6 +61,80 @@ CREATE TABLE account (
   updated_at INTEGER NOT NULL
 );
 CREATE INDEX idx_account_user_id ON account (user_id);
+CREATE INDEX idx_account_provider ON account (provider_id, account_id);
+
+-- One `user` row per old `users` row. Times are the old ISO text in epoch
+-- milliseconds (Better Auth's timestamp_ms); an unreadable time becomes now.
+INSERT INTO user (id, name, email, email_verified, image, created_at, updated_at, app_user_id)
+  SELECT
+    'legacy-' || u.id,
+    coalesce(u.name, lower(u.email)),
+    CASE
+      WHEN u.id = (SELECT min(d.id) FROM users d WHERE lower(d.email) = lower(u.email))
+        THEN lower(u.email)
+      ELSE 'legacy-' || u.id || '@duplicate.invalid'
+    END,
+    CASE WHEN substr(u.google_sub, 1, 7) = 'github:' THEN 0 ELSE 1 END,
+    u.picture,
+    coalesce(CAST(round((julianday(u.created_at) - 2440587.5) * 86400000) AS INTEGER), CAST(round((julianday('now') - 2440587.5) * 86400000) AS INTEGER)),
+    coalesce(CAST(round((julianday(u.updated_at) - 2440587.5) * 86400000) AS INTEGER), CAST(round((julianday('now') - 2440587.5) * 86400000) AS INTEGER)),
+    u.id
+  FROM users u;
+
+-- Google people: the Google account id they signed in with.
+INSERT INTO account (id, account_id, provider_id, user_id, created_at, updated_at)
+  SELECT
+    'legacy-google-' || u.id,
+    u.google_sub,
+    'google',
+    'legacy-' || u.id,
+    coalesce(CAST(round((julianday(u.created_at) - 2440587.5) * 86400000) AS INTEGER), CAST(round((julianday('now') - 2440587.5) * 86400000) AS INTEGER)),
+    coalesce(CAST(round((julianday(u.updated_at) - 2440587.5) * 86400000) AS INTEGER), CAST(round((julianday('now') - 2440587.5) * 86400000) AS INTEGER))
+  FROM users u
+  WHERE substr(u.google_sub, 1, 7) <> 'github:';
+
+-- GitHub-only people: their stable key is 'github:<id>', so the id is what follows.
+INSERT INTO account (id, account_id, provider_id, user_id, created_at, updated_at)
+  SELECT
+    'legacy-github-' || u.id,
+    substr(u.google_sub, 8),
+    'github',
+    'legacy-' || u.id,
+    coalesce(CAST(round((julianday(u.created_at) - 2440587.5) * 86400000) AS INTEGER), CAST(round((julianday('now') - 2440587.5) * 86400000) AS INTEGER)),
+    coalesce(CAST(round((julianday(u.updated_at) - 2440587.5) * 86400000) AS INTEGER), CAST(round((julianday('now') - 2440587.5) * 86400000) AS INTEGER))
+  FROM users u
+  WHERE substr(u.google_sub, 1, 7) = 'github:';
+
+-- Connected GitHub accounts. Skipped when a row above already holds the same
+-- GitHub id (a GitHub-only person is always linked to their own id).
+INSERT INTO account (id, account_id, provider_id, user_id, created_at, updated_at)
+  SELECT
+    'legacy-link-' || g.user_id,
+    CAST(g.github_id AS TEXT),
+    'github',
+    'legacy-' || g.user_id,
+    coalesce(CAST(round((julianday(g.created_at) - 2440587.5) * 86400000) AS INTEGER), CAST(round((julianday('now') - 2440587.5) * 86400000) AS INTEGER)),
+    coalesce(CAST(round((julianday(g.updated_at) - 2440587.5) * 86400000) AS INTEGER), CAST(round((julianday('now') - 2440587.5) * 86400000) AS INTEGER))
+  FROM github_links g
+  JOIN users u ON u.id = g.user_id
+  WHERE NOT EXISTS (
+    SELECT 1 FROM account a
+    WHERE a.provider_id = 'github' AND a.account_id = CAST(g.github_id AS TEXT)
+  );
+
+CREATE TABLE users_new (
+  id INTEGER PRIMARY KEY AUTOINCREMENT,
+  email TEXT NOT NULL,
+  name TEXT,
+  picture TEXT,
+  created_at TEXT NOT NULL,
+  updated_at TEXT NOT NULL
+);
+INSERT INTO users_new (id, email, name, picture, created_at, updated_at)
+  SELECT id, email, name, picture, created_at, updated_at FROM users;
+DROP TABLE users;
+ALTER TABLE users_new RENAME TO users;
+CREATE INDEX idx_users_email ON users (lower(email));
 
 CREATE TABLE verification (
   id TEXT PRIMARY KEY,

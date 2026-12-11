@@ -28,7 +28,7 @@ describe('GET /auth/login', () => {
     );
     expect(target.searchParams.get('client_id')).toBe('client-id');
     expect(target.searchParams.get('redirect_uri')).toBe(
-      'https://plumbline.apps.mrida.ng/api/auth/callback/google',
+      'https://plumbline.apps.mrida.ng/auth/callback',
     );
     expect(target.searchParams.get('scope')).toContain('email');
   });

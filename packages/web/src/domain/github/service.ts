@@ -156,6 +156,17 @@ export class GithubService {
   }
 
   /**
+   * The repositories a person can reach through the app, read from their token.
+   *
+   * @param token - the person's token
+   * @returns the full names of the repositories
+   */
+  public async reachableRepositories(token: string): Promise<string[]> {
+    const identity = await this.identify(token);
+    return this.accessibleRepositories(token, identity.installations);
+  }
+
+  /**
    * Whether the person signed in with GitHub, and so has no Google account.
    *
    * @param uid - the person's id

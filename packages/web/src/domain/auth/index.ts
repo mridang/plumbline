@@ -8,6 +8,7 @@
 
 export { AuthService } from './service';
 export { MCP_RESOURCE } from './better-auth';
+export { legacyPreflight } from './legacy-paths';
 export type { AuthDependencies } from './service';
 export { SameOriginPolicy } from './guards/same-origin';
 export type { User, UserRepository } from './repository';

@@ -25,6 +25,12 @@ const USER_FIELDS = {
   appUserId: { type: 'number', required: false, input: false },
 } as const;
 
+/** Where Google sends people back after consent: the path registered with Google. */
+export const GOOGLE_CALLBACK = '/auth/callback';
+
+/** Where GitHub sends people back after a sign-in: the path registered with GitHub. */
+export const GITHUB_CALLBACK = '/auth/github/callback';
+
 /** The auth instance of this app. */
 export type Auth = OAuthInstance<typeof USER_FIELDS>;
 
@@ -53,6 +59,16 @@ function build(
   users: UserRepository,
   metadata: ClientMetadataClient,
 ): Auth {
+  // The callback paths registered with Google and GitHub today. Sign-in must
+  // keep sending these, because the provider consoles cannot be changed before
+  // this release; the routes under them hand the request to Better Auth.
+  const google = {
+    ...config.google,
+    redirectURI: `${SITE_URL}${GOOGLE_CALLBACK}`,
+  };
+  const github = config.github
+    ? { ...config.github, redirectURI: `${SITE_URL}${GITHUB_CALLBACK}` }
+    : undefined;
   return new OAuth({
     name: SITE_NAME,
     baseUrl: SITE_URL,
@@ -60,12 +76,15 @@ function build(
     database: db,
     schema: authTables,
     providers: {
-      google: config.google,
-      ...(config.github ? { github: config.github } : {}),
+      google,
+      ...(github ? { github } : {}),
     },
     trustedProviders: ['google', 'github'],
     scopes: ['openid', SCOPE_READ, SCOPE_WRITE],
     resource: MCP_RESOURCE,
+    // MCP assistants register their own client without a session, as they did
+    // before sign-in moved to Better Auth; off, /oauth2/register answers 403.
+    dynamicClientRegistration: true,
     pages: { login: '/login', consent: '/oauth/consent' },
     clientMetadata: {
       fetchResource: metadata.fetchResource,

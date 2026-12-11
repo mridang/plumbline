@@ -83,7 +83,10 @@ export const account = sqliteTable(
     createdAt: integer('created_at', { mode: 'timestamp_ms' }).notNull(),
     updatedAt: integer('updated_at', { mode: 'timestamp_ms' }).notNull(),
   },
-  (table) => [index('idx_account_user_id').on(table.userId)],
+  (table) => [
+    index('idx_account_user_id').on(table.userId),
+    index('idx_account_provider').on(table.providerId, table.accountId),
+  ],
 );
 
 export const verification = sqliteTable(

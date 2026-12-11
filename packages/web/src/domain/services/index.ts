@@ -190,6 +190,11 @@ export class Services {
     this.domains = new DomainsService(this.scans, db);
     this.reports = new ReportsService(this.domains, db, () => this.suite.state);
     this.auth = new AuthService({
+      onGitHubSignIn: async (appUserId, accessToken) =>
+        this.live.access.replaceAccess(
+          appUserId,
+          await this.github.reachableRepositories(accessToken),
+        ),
       db,
       config: authSettings(settings),
       origins: appOrigins,

@@ -35,6 +35,8 @@ export interface OAuthProvider {
   readonly clientId: string;
   /** The provider's client secret. */
   readonly clientSecret: string;
+  /** The callback URL sent to the provider, when it is not the library's own path. */
+  readonly redirectURI?: string;
 }
 
 /** The pages Better Auth sends people to, by their path. */
