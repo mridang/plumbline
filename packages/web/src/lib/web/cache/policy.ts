@@ -76,7 +76,21 @@ export class EdgeCachePolicy {
       return false;
     }
     const url = new URL(request.url);
-    if (!this.options.pages.has(url.pathname) || this.isLocal(request, url)) {
+    // Whether the request was made on a developer's own machine: to a local
+    // address, or from a loopback address. `wrangler dev` rewrites both the
+    // request's URL and its `Host` header to the address in the app's route, but
+    // it still reports the caller as `::1` or `127.0.0.1` in `cf-connecting-ip`,
+    // which Cloudflare sets itself and a visitor cannot choose.
+    const host = (request.headers.get('host') ?? '')
+      .toLowerCase()
+      .replace(HOST_PORT_SUFFIX, '');
+    const caller = request.headers.get('cf-connecting-ip') ?? '';
+    const local =
+      LOCAL_HOSTS.has(url.hostname) ||
+      LOCAL_HOSTS.has(host) ||
+      caller === '::1' ||
+      LOOPBACK_IPV4_CALLER.test(caller);
+    if (!this.options.pages.has(url.pathname) || local) {
       return false;
     }
     if (this.allowedQuery(url) === null) {
@@ -137,30 +151,6 @@ export class EdgeCachePolicy {
   }
 
   /**
-   * Whether the request was made on a developer's own machine: to a local
-   * address, or from a loopback address. `wrangler dev` rewrites both the
-   * request's URL and its `Host` header to the address in the app's route, but
-   * it still reports the caller as `::1` or `127.0.0.1` in `cf-connecting-ip`,
-   * which Cloudflare sets itself and a visitor cannot choose.
-   *
-   * @param request - the incoming request
-   * @param url - the address of the request
-   * @returns `true` when the request was made on a developer's own machine: to a local
-   */
-  private isLocal(request: Request, url: URL): boolean {
-    const host = (request.headers.get('host') ?? '')
-      .toLowerCase()
-      .replace(HOST_PORT_SUFFIX, '');
-    const caller = request.headers.get('cf-connecting-ip') ?? '';
-    return (
-      LOCAL_HOSTS.has(url.hostname) ||
-      LOCAL_HOSTS.has(host) ||
-      caller === '::1' ||
-      LOOPBACK_IPV4_CALLER.test(caller)
-    );
-  }
-
-  /**
    * The query of a request reduced to what a kept page may carry, sorted by
    * name, or null if it carries anything else: a name that is not allowed, a
    * name given twice, a value over {@link MAX_VALUE_LENGTH} characters, or more
@@ -170,7 +160,7 @@ export class EdgeCachePolicy {
    * @param url - the address of the request
    * @returns the allowed parameters, sorted, or `null` when the query carries anything else
    */
-  private allowedQuery(url: URL): URLSearchParams | null {
+  public allowedQuery(url: URL): URLSearchParams | null {
     const entries = [...url.searchParams];
     if (entries.length > MAX_PARAMS) {
       return null;

@@ -289,3 +289,33 @@ describe('EdgeCachePolicy.storableCopy', () => {
     expect(copyOf(response)).toBeNull();
   });
 });
+
+describe('the query a kept page may carry', () => {
+  const edge = policy(pages, undefined, allowed);
+  const query = (search: string) =>
+    edge.allowedQuery(new URL(`https://app.test/?${search}`));
+
+  it('keeps the allowed names, sorted by name', () => {
+    expect(query('beta=2&alpha=1')?.toString()).toBe('alpha=1&beta=2');
+  });
+
+  it('refuses a name that is not allowed', () => {
+    expect(query('gamma=1')).toBeNull();
+  });
+
+  it('refuses a name given twice', () => {
+    expect(query('alpha=1&alpha=2')).toBeNull();
+  });
+
+  it('refuses a value over the length limit', () => {
+    expect(query(`alpha=${'x'.repeat(1000)}`)).toBeNull();
+  });
+
+  it('refuses more parameters than the limit allows', () => {
+    expect(
+      query(
+        'alpha=1&beta=2&alpha=3&beta=4&alpha=5&beta=6&alpha=7&beta=8&alpha=9&beta=10&alpha=11&beta=12&alpha=13&beta=14&alpha=15&beta=16&alpha=17&beta=18&alpha=19&beta=20&alpha=21&beta=22&alpha=23&beta=24&alpha=25&beta=26&alpha=27&beta=28&alpha=29&beta=30&alpha=31&beta=32&alpha=33&beta=34&alpha=35&beta=36&alpha=37&beta=38&alpha=39&beta=40&alpha=41&beta=42&alpha=43&beta=44',
+      ),
+    ).toBeNull();
+  });
+});

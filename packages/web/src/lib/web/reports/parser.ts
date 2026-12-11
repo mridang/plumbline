@@ -12,8 +12,13 @@
  *
  * Reports come from anyone's browser, or from anyone pretending to be one, so
  * nothing in them is trusted: every field is cut to a short length and made
- * printable before it is logged.
+ * printable before it is logged. The helpers that do the cutting are in
+ * `text.ts` and `fields.ts`.
  */
+
+import { ReportFields } from './fields';
+import { ReportText } from './text';
+import type { ReportBody } from './fields';
 
 /**
  * One report, reduced to what is worth a log line.
@@ -37,9 +42,6 @@ export interface ReportSummary {
   readonly source: string;
 }
 
-/** The body of one report. */
-type ReportBody = Readonly<Record<string, unknown>>;
-
 /** The keywords a browser reports for a block, instead of an address. */
 const BLOCKED_KEYWORD = /^(?:inline|eval|self|trusted-types-sink|wasm-eval)$/u;
 
@@ -60,6 +62,12 @@ export const MAX_REPORTS_PER_REQUEST = 20;
  * @public
  */
 export class CspReportParser {
+  /** Cuts and cleans the text of a report. */
+  private readonly text = new ReportText();
+
+  /** Reads the named fields of a report. */
+  private readonly fields = new ReportFields();
+
   /**
    * Make a parser.
    *
@@ -78,155 +86,102 @@ export class CspReportParser {
    * @returns a summary of each report
    */
   public parse(body: unknown): readonly ReportSummary[] {
-    return this.entries(body)
-      .slice(0, this.limit)
-      .flatMap(([type, report]) =>
-        this.fromExtension(report) ? [] : [this.summarise(type, report)],
-      );
+    const { text, fields, limit } = this;
+    const pairs = reportPairs(body, text, fields);
+    return pairs.slice(0, limit).flatMap(([type, report]) => {
+      // A report caused by a browser extension says nothing about the site.
+      const addresses = [
+        fields.field(report, 'blockedURL', 'blocked-uri'),
+        fields.field(report, 'sourceFile', 'source-file'),
+      ];
+      if (addresses.some((address) => EXTENSION_SCHEME.test(address))) {
+        return [];
+      }
+      const blocked = fields.field(report, 'blockedURL', 'blocked-uri');
+      // What a blocked address says about the block without the address itself:
+      // the keywords browsers use (`inline`, `eval`, `self`), or just the origin.
+      const blockedText = describeBlocked(blocked, text);
+      return [
+        {
+          type: text.short(type, 40) || 'unknown',
+          page: text.pathOf(
+            fields.field(report, 'documentURL', 'document-uri'),
+          ),
+          blocked: blockedText,
+          directive: text.short(
+            fields.field(
+              report,
+              'effectiveDirective',
+              'effective-directive',
+              'violated-directive',
+            ),
+            60,
+          ),
+          disposition: text.short(fields.field(report, 'disposition'), 10),
+          sample: text.short(
+            fields.field(report, 'sample', 'script-sample'),
+            80,
+          ),
+          source: [
+            text.pathOf(fields.field(report, 'sourceFile', 'source-file')),
+            fields.field(report, 'lineNumber', 'line-number') ||
+              (typeof report['lineNumber'] === 'number'
+                ? String(report['lineNumber'])
+                : ''),
+          ]
+            .filter(Boolean)
+            .join(':'),
+        },
+      ];
+    });
   }
+}
 
-  /**
-   * The `[type, body]` pairs a request body carries, in either format.
-   *
-   * @param body - the request body, parsed as JSON
-   * @returns the type and body of each report
-   */
-  private entries(body: unknown): readonly (readonly [string, ReportBody])[] {
-    if (Array.isArray(body)) {
-      return body.flatMap((entry): [string, ReportBody][] =>
-        this.isRecord(entry) && this.isRecord(entry['body'])
-          ? [[this.short(entry['type'], 40), entry['body']]]
-          : [],
-      );
-    }
-    return this.isRecord(body) && this.isRecord(body['csp-report'])
-      ? [['csp-violation', body['csp-report']]]
-      : [];
+/**
+ * What a blocked address says about the block without the address itself: the
+ * keyword a browser uses (`inline`, `eval`, `self`), or the origin of the address,
+ * or its scheme for an opaque one. An address that is not one is cut to forty characters.
+ *
+ * @param blocked - the blocked address, or keyword, from a report
+ * @param text - the text cutter
+ * @returns the keyword, the origin, the scheme, or the cut text
+ */
+function describeBlocked(blocked: string, text: ReportText): string {
+  if (blocked === '' || BLOCKED_KEYWORD.test(blocked)) {
+    return blocked;
   }
-
-  /**
-   * A JSON object.
-   *
-   * @param value - what the browser sent
-   * @returns `true` when the value is a JSON object
-   */
-  private isRecord(value: unknown): value is ReportBody {
-    return typeof value === 'object' && value !== null && !Array.isArray(value);
+  if (!URL.canParse(blocked)) {
+    return text.short(blocked, 40);
   }
-
-  /**
-   * `value` as text cut to `limit` characters, printable only, or '' if it is not text.
-   *
-   * @param value - what the browser sent
-   * @param limit - the longest result
-   * @returns printable text of at most `limit` characters
-   */
-  private short(value: unknown, limit: number): string {
-    if (typeof value !== 'string') {
-      return '';
-    }
-    // Control characters (a line break in a log line could pass for another line) become spaces.
-    const head = value.slice(0, limit * 2);
-    const printable = Array.from(head, (char) => {
-      const code = char.codePointAt(0) ?? 0;
-      return code < 32 || code === 127 ? ' ' : char;
-    }).join('');
-    return printable.replaceAll(/\s+/gu, ' ').trim().slice(0, limit);
+  const { origin, protocol } = new URL(blocked);
+  if (origin === 'null') {
+    return protocol;
   }
+  return origin;
+}
 
-  /**
-   * The first of `keys` in `body` that holds text.
-   *
-   * @param body - a report body
-   * @param keys - the names to look for
-   * @returns the first text field found, or an empty string
-   */
-  private field(body: ReportBody, ...keys: readonly string[]): string {
-    return (
-      keys
-        .map((key) => body[key])
-        .find((v): v is string => typeof v === 'string') ?? ''
+/**
+ * The `[type, body]` pairs a request body carries, in either format.
+ *
+ * @param body - the request body, parsed as JSON
+ * @param text - the text cutter
+ * @param fields - the field reader
+ * @returns the type and body of each report
+ */
+function reportPairs(
+  body: unknown,
+  text: ReportText,
+  fields: ReportFields,
+): readonly (readonly [string, ReportBody])[] {
+  if (Array.isArray(body)) {
+    return body.flatMap((entry): [string, ReportBody][] =>
+      fields.isRecord(entry) && fields.isRecord(entry['body'])
+        ? [[text.short(entry['type'], 40), entry['body']]]
+        : [],
     );
   }
-
-  /**
-   * The path of an address, without its origin, query or fragment; '' when it is not one.
-   *
-   * @param address - an address from a report
-   * @returns the path, or an empty string
-   */
-  private pathOf(address: string): string {
-    try {
-      return new URL(address).pathname.slice(0, 200);
-    } catch {
-      return '';
-    }
+  if (fields.isRecord(body) && fields.isRecord(body['csp-report'])) {
+    return [['csp-violation', body['csp-report']]];
   }
-
-  /**
-   * What a blocked address says about the block without the address itself: the
-   * keywords browsers use (`inline`, `eval`, `self`), or just the origin.
-   *
-   * @param address - the blocked address
-   * @returns a keyword or an origin
-   */
-  private blockedOf(address: string): string {
-    if (address === '' || BLOCKED_KEYWORD.test(address)) {
-      return address;
-    }
-    try {
-      const { origin, protocol } = new URL(address);
-      return origin === 'null' ? protocol : origin;
-    } catch {
-      return this.short(address, 40);
-    }
-  }
-
-  /**
-   * Whether a report was caused by a browser extension (and so says nothing about the site).
-   *
-   * @param body - one report body
-   * @returns `true` when a report was caused by a browser extension (and so says nothing about the site)
-   */
-  private fromExtension(body: ReportBody): boolean {
-    return [
-      this.field(body, 'blockedURL', 'blocked-uri'),
-      this.field(body, 'sourceFile', 'source-file'),
-    ].some((address) => EXTENSION_SCHEME.test(address));
-  }
-
-  /**
-   * Boil one report body down to a summary.
-   *
-   * @param type - the kind of report
-   * @param body - the report body
-   * @returns the summary of the report
-   */
-  private summarise(type: string, body: ReportBody): ReportSummary {
-    return {
-      type: this.short(type, 40) || 'unknown',
-      page: this.pathOf(this.field(body, 'documentURL', 'document-uri')),
-      blocked: this.blockedOf(this.field(body, 'blockedURL', 'blocked-uri')),
-      directive: this.short(
-        this.field(
-          body,
-          'effectiveDirective',
-          'effective-directive',
-          'violated-directive',
-        ),
-        60,
-      ),
-      disposition: this.short(this.field(body, 'disposition'), 10),
-      sample: this.short(this.field(body, 'sample', 'script-sample'), 80),
-      source: [
-        this.pathOf(this.field(body, 'sourceFile', 'source-file')),
-        this.field(body, 'lineNumber', 'line-number') ||
-          (typeof body['lineNumber'] === 'number'
-            ? String(body['lineNumber'])
-            : ''),
-      ]
-        .filter(Boolean)
-        .join(':'),
-    };
-  }
+  return [];
 }
