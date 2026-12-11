@@ -12,12 +12,16 @@
  * ```ts
  * import { z } from 'zod';
  * import { Mcp } from '@/lib/mcp';
+ * import { Model } from '@/lib/core';
+ *
+ * class Search extends Model({ text: z.string() }) {}
+ * class Found extends Model({ domains: z.array(z.string()) }) {}
  *
  * const server = new Mcp({ auth: { authenticate: (request) => whoIs(request) } })
  *   .on('search_domains', {
  *     description: 'Find the domains that match a text.',
- *     input: z.object({ text: z.string() }),
- *     output: z.object({ domains: z.array(z.string()) }),
+ *     input: Search.schema,
+ *     output: Found.schema,
  *     handle: async ({ input, caller }) => ({
  *       domains: await findDomains(caller.uid, input.text),
  *     }),

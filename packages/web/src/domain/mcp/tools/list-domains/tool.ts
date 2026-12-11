@@ -5,11 +5,10 @@
  * it, the arguments it accepts, and what it does when called.
  */
 
-import { z } from 'zod';
 import { McpTool, READS } from '@/lib/mcp';
 import { CHECKS, enabledChecks } from '@/domain/checks';
 
-import { DOMAIN_LIST_OUTPUT_SCHEMA, viewMeta } from '../schemas';
+import { DOMAIN_LIST_OUTPUT_SCHEMA, viewMeta, NoArguments } from '../schemas';
 import { DOMAIN_LIST_RESOURCE_URI } from '../../ui-resources';
 import type {
   JsonSchema,
@@ -31,7 +30,7 @@ export class ListDomainsTool extends McpTool<
   readonly description =
     "Lists the user's domains, with how many checks run for each and how its newest scan went.";
 
-  readonly input = z.object({}).strict();
+  readonly input = NoArguments.schema;
 
   override readonly outputSchema: JsonSchema = DOMAIN_LIST_OUTPUT_SCHEMA;
 

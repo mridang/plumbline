@@ -7,10 +7,11 @@
  */
 
 import { z } from 'zod';
+import { Model } from '@/lib/core';
 
 import {
   JOBS_PATH,
-  OutcomeSchema,
+  OutcomeModel,
   ScanFailedError,
   SiteUnreachableError,
 } from './scanner';
@@ -24,16 +25,34 @@ import type {
 /** A plain JSON object. */
 const JsonObject = z.record(z.string(), z.unknown());
 
+/** The stream line that says the page is ready, with where it ended up. */
+class ReadyLineModel extends Model({
+  type: z.literal('ready'),
+  finalUrl: z.string(),
+  status: z.number(),
+}) {}
+
+/** The stream line that carries one check's outcome. */
+class DoneLineModel extends Model({
+  type: z.literal('done'),
+  outcome: OutcomeModel.schema,
+}) {}
+
+/** The stream line that says the page could not be fetched. */
+class UnreachableLineModel extends Model({
+  type: z.literal('unreachable'),
+  detail: z.string(),
+}) {}
+
+/** The stream line that ends the scan. */
+class EndLineModel extends Model({ type: z.literal('end') }) {}
+
 /** The lines of the scanner's stream the suite reads; others are ignored. */
 const LineSchema = z.discriminatedUnion('type', [
-  z.object({
-    type: z.literal('ready'),
-    finalUrl: z.string(),
-    status: z.number(),
-  }),
-  z.object({ type: z.literal('done'), outcome: OutcomeSchema }),
-  z.object({ type: z.literal('unreachable'), detail: z.string() }),
-  z.object({ type: z.literal('end') }),
+  ReadyLineModel.schema,
+  DoneLineModel.schema,
+  UnreachableLineModel.schema,
+  EndLineModel.schema,
 ]);
 
 /** What has been read of a scan's stream so far. */

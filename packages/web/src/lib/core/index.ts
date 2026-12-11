@@ -59,6 +59,7 @@
 export { Model } from './models/model';
 export type {
   ModelClass,
+  ModelOptions,
   ModelDefinition,
   ModelFields,
   ModelInstance,

@@ -6,6 +6,7 @@
  */
 
 import { z } from 'zod';
+import { Model } from '@/lib/core';
 
 import { appOrigins } from '@/lib/cloudflare';
 import { Api } from '@/lib/api';
@@ -15,12 +16,12 @@ import { CHECKS, GROUPS, isGroup, checksInGroup } from '@/domain/checks';
 const CACHEABLE = { 'Cache-Control': 'public, max-age=300' } as const;
 
 /** The filter a request may carry. */
-const QuerySchema = z.object({
+class QueryModel extends Model({
   group: z
     .string()
     .refine(isGroup, { message: `must be one of ${GROUPS.join(', ')}.` })
     .optional(),
-});
+}) {}
 
 /** The API of `/api/checks`: the catalogue is public, so nobody is signed in to it. */
 const checks = new Api<null>({
@@ -29,7 +30,7 @@ const checks = new Api<null>({
 }).on('GET', {
   list: true,
   headers: CACHEABLE,
-  input: QuerySchema,
+  input: QueryModel.schema,
   handle: ({ input, page }) =>
     page.slice(
       input.group === undefined ? CHECKS : checksInGroup(input.group),

@@ -10,7 +10,7 @@
  */
 
 import { JsonClient } from '@/lib/github';
-import { GitHubUserResponseSchema, TokenResponseSchema } from './models';
+import { GitHubUserResponseModel, TokenResponseModel } from './models';
 import type {
   ExchangeCodeRequest,
   GitHubUserResponse,
@@ -123,7 +123,7 @@ export class GitHubOAuthClient {
           }),
         },
       },
-      TokenResponseSchema,
+      TokenResponseModel.schema,
     );
   }
 
@@ -146,7 +146,7 @@ export class GitHubOAuthClient {
           },
         },
       },
-      GitHubUserResponseSchema,
+      GitHubUserResponseModel.schema,
     );
   }
 }

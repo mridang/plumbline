@@ -5,8 +5,8 @@
  * it, the arguments it accepts, and what it does when called.
  */
 
-import { z } from 'zod';
 import { McpTool, READS, toolResults } from '@/lib/mcp';
+import { NoArguments } from '../schemas';
 import type { ToolAnnotations, ToolArgs, ToolResult } from '@/lib/mcp';
 
 import type { ToolContent, ToolContext } from '../../tool-context';
@@ -23,7 +23,7 @@ export class ListRepositoriesTool extends McpTool<
   readonly description =
     'Lists the repositories whose sites the user can see on their Plumbline dashboard: the ones they added themselves and every site of the GitHub repositories they have access to, with how each site stands now (checking, failing, with warnings, all clear, not answering or not checked yet).';
 
-  readonly input = z.object({}).strict();
+  readonly input = NoArguments.schema;
 
   readonly annotations: ToolAnnotations = READS;
 

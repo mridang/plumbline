@@ -19,11 +19,14 @@
  * ```ts
  * import { z } from 'zod';
  * import { Api, ApiError } from '@/lib/api';
+ * import { Model } from '@/lib/core';
+ *
+ * class Size extends Model({ size: z.coerce.number() }) {}
  *
  * const widgets = new Api({
  *   auth: { authenticate: (request, params) => whoIs(request, params) },
  * }).on('GET', {
- *   input: z.object({ size: z.coerce.number() }),
+ *   input: Size.schema,
  *   handle: async ({ input, caller }) => {
  *     const widget = await findWidget(caller.uid, input.size);
  *     if (!widget) {

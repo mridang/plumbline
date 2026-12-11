@@ -9,6 +9,7 @@
  */
 
 import { z } from 'zod';
+import { Model } from '@/lib/core';
 
 import type { Deployment } from '../runs/runner';
 
@@ -36,20 +37,21 @@ export class SiteUnreachableError extends ScanFailedError {
   }
 }
 
+/** One finding of a check: its level and its message. */
+export class FindingModel extends Model({
+  level: z.enum(['error', 'warning', 'hint', 'information']),
+  message: z.string(),
+}) {}
+
 /** One check's outcome, as much of it as the suite reads. */
-export const OutcomeSchema = z.object({
+export class OutcomeModel extends Model({
   id: z.string(),
   status: z.enum(['passed', 'warned', 'failed', 'skipped']),
-  findings: z.array(
-    z.object({
-      level: z.enum(['error', 'warning', 'hint', 'information']),
-      message: z.string(),
-    }),
-  ),
-});
+  findings: z.array(FindingModel.schema),
+}) {}
 
 /** One check's outcome. */
-export type ScanOutcome = z.infer<typeof OutcomeSchema>;
+export type ScanOutcome = z.infer<typeof OutcomeModel.schema>;
 
 /** What a scan came to. */
 export interface ScanResult {

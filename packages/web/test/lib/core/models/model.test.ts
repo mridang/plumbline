@@ -147,3 +147,15 @@ describe('Model', () => {
     }).toThrow('Make a Domain with parse(), not new');
   });
 });
+
+describe('a strict model', () => {
+  class Empty extends Model({}, { strict: true }) {}
+
+  it('refuses a field it does not declare', () => {
+    expect(() => Empty.parse({ extra: 1 })).toThrow(ModelError);
+  });
+
+  it('accepts the empty object', () => {
+    expect(Empty.parse({}).toJSON()).toEqual({});
+  });
+});

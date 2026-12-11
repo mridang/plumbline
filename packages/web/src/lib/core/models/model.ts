@@ -76,6 +76,16 @@ export type ModelInstance<S extends ModelDefinition> = Readonly<
 const PARSED: unique symbol = Symbol('parsed');
 
 /**
+ * How a model checks its data.
+ *
+ * @public
+ */
+export interface ModelOptions {
+  /** Refuse a field the definition does not declare, rather than dropping it. Off by default. */
+  readonly strict?: boolean;
+}
+
+/**
  * Make a model base from its definition.
  *
  * @example
@@ -86,12 +96,17 @@ const PARSED: unique symbol = Symbol('parsed');
  * ```
  *
  * @param definition - each field name with the Zod schema that checks it
+ * @param options - how the data is checked (strict or not)
  * @returns a class to extend
  */
 const model = <const S extends ModelDefinition>(
   definition: S,
+  options: ModelOptions = {},
 ): ModelClass<S> => {
-  const schema = z.object(definition);
+  // A strict model refuses a field it does not declare, where the default drops it.
+  const schema = options.strict
+    ? z.strictObject(definition)
+    : z.object(definition);
   const checked = new WeakMap<object, ModelFields<S>>();
 
   /** The base every model extends: the wire schema and the parse contract. */

@@ -22,9 +22,9 @@ import { CHECKS, RULE_SET_DEFS } from '@/domain/checks';
 import { SITE_URL } from '@/domain/site';
 import {
   CONFIG_FILES,
-  ConfigSchema,
+  ConfigModel,
   ENVIRONMENTS,
-  OverlaySchema,
+  OverlayModel,
 } from './parser';
 import { DEFAULT_RULE_SET } from './rules';
 
@@ -114,8 +114,8 @@ const ENVIRONMENT_DOCS = new Map(
 /** The keys of the file that have no help written for them yet; the tests keep this empty. */
 export function undocumentedKeys(): string[] {
   return [
-    ...Object.keys(ConfigSchema.shape),
-    ...Object.keys(OverlaySchema.shape),
+    ...Object.keys(ConfigModel.schema.shape),
+    ...Object.keys(OverlayModel.schema.shape),
   ].filter((key) => !KEY_DOCS.has(key));
 }
 
@@ -302,7 +302,7 @@ const OWN = new Map(
  */
 export function buildSchema() {
   const properties = Object.fromEntries(
-    Object.entries(ConfigSchema.shape).map(([key, type]) => {
+    Object.entries(ConfigModel.schema.shape).map(([key, type]) => {
       const own = OWN.get(key);
       return [
         key,

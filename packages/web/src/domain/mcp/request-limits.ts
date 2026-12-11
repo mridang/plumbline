@@ -9,6 +9,7 @@
  */
 
 import { z } from 'zod';
+import { Model } from '@/lib/core';
 
 import { runtime } from '@/lib/cloudflare';
 import { rateStore } from '@/domain/limits';
@@ -63,10 +64,10 @@ export function liveRateLimitDeps(): RateLimitDeps {
 }
 
 /** A JSON-RPC message, as far as limiting it needs to read one. */
-const MessageSchema = z.object({
+class MessageModel extends Model({
   method: z.string().optional(),
   id: z.union([z.string(), z.number()]).optional(),
-});
+}) {}
 
 /**
  * The limits a body counts against: one per message that expects a reply, tool
@@ -78,7 +79,7 @@ const MessageSchema = z.object({
  */
 function limitsFor(body: unknown): RateLimit[] {
   return (Array.isArray(body) ? body : [body]).flatMap((item) => {
-    const message = MessageSchema.safeParse(item);
+    const message = MessageModel.schema.safeParse(item);
     if (!message.success || message.data.id === undefined) {
       return [];
     }

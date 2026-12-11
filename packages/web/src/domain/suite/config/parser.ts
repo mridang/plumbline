@@ -38,6 +38,7 @@
 
 import { parse } from 'yaml';
 import { z } from 'zod';
+import { Model } from '@/lib/core';
 
 import { checksInGroup, findCheck, isCheckId, isGroup } from '@/domain/checks';
 import { DEFAULT_RULE_SET, RULE_SETS } from './rules';
@@ -76,23 +77,27 @@ const OVERLAY_KEYS = ['extends', 'rules'];
 const DEPLOYMENT_KEYS = ['environments'];
 
 /** The settings an environment can change, as the reader takes them (leniently: its mistakes are reported, not refused). */
-export const OverlaySchema = z.object({
+export class OverlayModel extends Model({
   extends: z.union([z.string(), z.array(z.string())]).optional(),
   rules: z.record(z.string(), z.unknown()).optional(),
-});
+}) {}
+
+/** The deployment settings of a configuration file. */
+export class DeploymentsModel extends Model({
+  environments: z.array(z.string()).optional(),
+}) {}
 
 /** A whole configuration file, as the reader takes it. `json-schema.ts` builds the editor's JSON Schema from it. */
-export const ConfigSchema = OverlaySchema.extend({
+export class ConfigModel extends Model({
+  ...OverlayModel.schema.shape,
   issues: z.enum(['error', 'warning', 'off']).optional(),
   dispatch: z.boolean().optional(),
   enabled: z.boolean().optional(),
-  environments: z.record(z.string(), OverlaySchema).optional(),
+  environments: z.record(z.string(), OverlayModel.schema).optional(),
   sites: z.array(z.string()).optional(),
-  deployments: z
-    .object({ environments: z.array(z.string()).optional() })
-    .optional(),
+  deployments: DeploymentsModel.schema.optional(),
   previews: z.record(z.string(), z.string()).optional(),
-});
+}) {}
 
 /** Rule sets and rules to add on top of what came before. */
 export interface Overlay {
@@ -251,7 +256,7 @@ export class SuiteConfig {
     }
     const record = mapping.data;
     const topProblems = strayKeys(record, TOP_KEYS, ` in ${path}`);
-    const parsed = ConfigSchema.safeParse(record);
+    const parsed = ConfigModel.schema.safeParse(record);
     if (!parsed.success) {
       return empty(path, [
         ...topProblems,

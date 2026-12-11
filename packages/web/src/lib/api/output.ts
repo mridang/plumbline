@@ -8,19 +8,23 @@
  */
 
 import { z } from 'zod';
+import { Model } from '@/lib/core';
 
 import { entityTag } from './etag';
 import { ApiError } from './error';
 import { paging } from './paging';
 import type { Erased } from './definition';
 
+/** Where the next page starts: the key and id of the last item of this one. */
+class CursorModel extends Model({ key: z.string(), id: z.string() }) {}
+
 /** A page of already-made items. */
-const SliceSchema = z.object({
+class SliceModel extends Model({
   items: z.array(
     z.custom<object>((item) => typeof item === 'object' && item !== null),
   ),
-  next: z.object({ key: z.string(), id: z.string() }).optional(),
-});
+  next: CursorModel.schema.optional(),
+}) {}
 
 /**
  * The response for a page of a list.
@@ -39,7 +43,7 @@ function pageResponse<Caller>(
   url: URL,
   base: string,
 ): Response {
-  const slice = SliceSchema.parse(output);
+  const slice = SliceModel.schema.parse(output);
   const query = new URLSearchParams(url.search);
   if (slice.next) {
     query.set('cursor', paging.encodeCursor(slice.next));
