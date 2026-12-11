@@ -11,7 +11,7 @@
 import { eq } from 'drizzle-orm';
 
 import { pushSubscriptions } from './schema';
-import type { Database } from '@/domain/db';
+import type { Database } from '@/lib/cloudflare';
 import type { PushSubscriptionRecord, PushSubscriptionStore } from '@/lib/push';
 
 /** A subscription and the person it belongs to. */
