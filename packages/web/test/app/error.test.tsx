@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { ERROR_REASSURANCE } from '@/domain/brand';
+import { ERROR_REASSURANCE } from '@/domain/shell/brand';
 import ErrorPage from '@/app/error';
 import { html } from '../helpers/render';
 

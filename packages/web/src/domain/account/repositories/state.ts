@@ -2,7 +2,7 @@ import { eq } from 'drizzle-orm';
 
 import { oauthConsent, user } from '@/domain/db/schema';
 import type { Database } from '@/domain/db';
-import type { GithubRepository } from '@/domain/github';
+import type { GithubRepository } from '@/domain/modules/github';
 
 /** Reads and writes account state rows through one database. */
 export class AccountStateRepository {

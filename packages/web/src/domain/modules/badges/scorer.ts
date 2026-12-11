@@ -8,7 +8,7 @@
  * A site that did not answer scores 0, and one never checked has no score.
  */
 
-import type { SiteState } from '@/domain/live';
+import type { SiteState } from '@/domain/modules/live';
 
 /** What the badge needs of a site. */
 export interface ScoredSite {

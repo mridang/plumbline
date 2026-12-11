@@ -19,7 +19,7 @@ import { sink } from '@/utils/log';
 
 import { FREE_LIMITS } from './limits';
 import type { PlanLimits } from './limits';
-import type { GithubRepository, GithubService } from '@/domain/github';
+import type { GithubRepository, GithubService } from '@/domain/modules/github';
 import type { SuiteRepository } from '../repositories/state';
 import type { ScanQueue, ScanQueueService } from './queue';
 

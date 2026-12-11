@@ -8,7 +8,7 @@
 
 import { eq } from 'drizzle-orm';
 
-import { stateOf } from '@/domain/live';
+import { stateOf } from '@/domain/modules/live';
 import { domains } from '@/domain/db/schema';
 import type { Database } from '@/domain/db';
 import type { ScoredSite } from './scorer';

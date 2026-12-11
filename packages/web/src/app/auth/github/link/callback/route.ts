@@ -14,8 +14,8 @@ import { appOrigins } from '@/lib/cloudflare';
 
 import { getDatabase } from '@/domain/db';
 
-import { GITHUB_PATH, GITHUB_STATE_COOKIE } from '@/domain/github';
-import { getCurrentUser } from '@/domain/session';
+import { GITHUB_PATH, GITHUB_STATE_COOKIE } from '@/domain/modules/github';
+import { getCurrentUser } from '@/domain/shell/session';
 import type { NextRequest } from 'next/server';
 
 /** Back to the GitHub page with the one-time cookie cleared. */

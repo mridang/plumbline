@@ -1,6 +1,6 @@
 import { services } from '@/domain/services';
-import { getCurrentUser } from '@/domain/session';
-import { SiteShell } from '@/domain/site/views';
+import { getCurrentUser } from '@/domain/shell/session';
+import { SiteShell } from '@/domain/views/site';
 import type { ReactElement, ReactNode } from 'react';
 
 /**

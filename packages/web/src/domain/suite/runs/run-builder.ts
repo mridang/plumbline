@@ -6,7 +6,7 @@
  */
 
 import type { CheckResult, CheckResults } from '../findings/check-results';
-import type { ReportsService, ReportCounts } from '@/domain/reports';
+import type { ReportsService, ReportCounts } from '@/domain/modules/reports';
 import type { ScanResult } from '../scanning/scanner';
 
 /** The largest outcomes JSON kept with a run; a bigger one is left out. */

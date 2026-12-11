@@ -14,7 +14,7 @@ import { ConnectionRepository } from './repositories/connections';
 import type { ConnectedApp as StoredConnectedApp } from './repositories/connections';
 import type { ConnectedApp } from './connected-apps';
 import type { Database } from '@/domain/db';
-import type { GithubService } from '@/domain/github';
+import type { GithubService } from '@/domain/modules/github';
 import type { User } from '@/domain/auth';
 
 /** A person as the API shows them. */

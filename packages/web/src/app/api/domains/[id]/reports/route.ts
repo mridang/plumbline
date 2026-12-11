@@ -11,9 +11,9 @@ import { z } from 'zod';
 
 import { appOrigins } from '@/lib/cloudflare';
 import { Api } from '@/lib/api';
-import { MAX_REPORT_BYTES } from '@/domain/reports';
+import { MAX_REPORT_BYTES } from '@/domain/modules/reports';
 import { services } from '@/domain/services';
-import type { Report } from '@/domain/reports';
+import type { Report } from '@/domain/modules/reports';
 
 export const dynamic = 'force-dynamic';
 

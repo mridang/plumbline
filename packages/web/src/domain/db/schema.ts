@@ -31,10 +31,10 @@ export {
   githubInstallations,
   githubLinks,
   githubRepos,
-} from '../github/schema';
-export { liveEvents, userRepositories } from '../live/schema';
+} from '../modules/github/schema';
+export { liveEvents, userRepositories } from '../modules/live/schema';
 export { pushSubscriptions } from '../modules/push/schema';
-export { reports } from '../reports/schema';
+export { reports } from '../modules/reports/schema';
 export {
   pendingScans,
   previewReports,

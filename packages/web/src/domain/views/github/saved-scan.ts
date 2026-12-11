@@ -8,8 +8,8 @@
  */
 
 import { findCheck } from '../../modules/checks/catalogue';
-import type { HintOutcome } from '@/domain/scans';
-import type { ReportResource } from '@/domain/reports';
+import type { HintOutcome } from '@/domain/modules/scans';
+import type { ReportResource } from '@/domain/modules/reports';
 
 /** What the results view needs from a saved report. */
 export interface SavedScan {

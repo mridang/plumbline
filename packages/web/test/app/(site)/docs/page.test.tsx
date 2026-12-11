@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import DocsPage, { metadata } from '@/app/(site)/docs/page';
-import { WAYS_IN } from '@/domain/site/views';
+import { WAYS_IN } from '@/domain/views/site';
 import { htmlAt } from '../../../helpers/render';
 
 describe('the docs page', () => {

@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import Home from '@/app/(site)/page';
-import { SKILL_INSTALL } from '@/domain/site/views';
+import { SKILL_INSTALL } from '@/domain/views/site';
 import { CHECKS, SECTIONS } from '@/domain/modules/checks';
 import { html } from '../../helpers/render';
 

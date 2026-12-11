@@ -15,9 +15,9 @@ import {
   GITHUB_PATH,
   GITHUB_STATE_COOKIE,
   GitHubOAuthClient,
-} from '@/domain/github';
+} from '@/domain/modules/github';
 import { GitHubAppClient } from '@/lib/github';
-import { getCurrentUser } from '@/domain/session';
+import { getCurrentUser } from '@/domain/shell/session';
 
 /** How long the one-time state cookie lives, in seconds. */
 const STATE_TTL_SECONDS = 600;

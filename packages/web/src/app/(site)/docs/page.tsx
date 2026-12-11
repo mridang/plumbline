@@ -10,9 +10,9 @@ import {
   PageHeader,
   Section,
 } from '@/lib/ui';
-import { MCP_ADDRESS, WAYS_IN } from '@/domain/site/views';
+import { MCP_ADDRESS, WAYS_IN } from '@/domain/views/site';
 import { RULE_SET_DEFS } from '@/domain/modules/checks';
-import { SITE_URL, SOURCE_URL } from '@/domain/site';
+import { SITE_URL, SOURCE_URL } from '@/domain/shell/site';
 import type { ReactElement } from 'react';
 import type { Metadata } from 'next';
 

@@ -1,6 +1,6 @@
 import Link from 'next/link';
 
-import { BRAND_NAME } from '@/domain/brand';
+import { BRAND_NAME } from '@/domain/shell/brand';
 import { Eyebrow, Heading } from '@/lib/ui';
 import { intl } from '@/utils/intl';
 import type { ReactElement, ReactNode } from 'react';

@@ -3,7 +3,7 @@ import {
   GithubApiClient,
   SiteReconciler,
   readGitHubConfig,
-} from '@/domain/github';
+} from '@/domain/modules/github';
 import { CheckResults } from '@/domain/suite/findings/check-results';
 import { DeploymentRunner } from '@/domain/suite/runs/runner';
 import { FindingDiffer } from '@/domain/suite/findings/differ';
@@ -30,13 +30,13 @@ import { DeploymentHandler } from '@/domain/suite/runs/handler';
 
 import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
 import { sqliteD1 } from '../../../helpers/db/sqlite-d1';
-import { GITHUB_ENV } from '../../github/github-test-kit';
+import { GITHUB_ENV } from '../../modules/github/github-test-kit';
 import { captureLogs } from '../../../helpers/logs';
 import { graphOf } from '../../../helpers/graph';
 import type { RunDeps } from '@/domain/suite/runs/handler';
 import type { SuiteRun } from '@/domain/suite/runs/run-builder';
 import type { Deployment } from '@/domain/suite/runs/runner';
-import type { GitHubConfig } from '@/domain/github';
+import type { GitHubConfig } from '@/domain/modules/github';
 
 const logs = captureLogs();
 

@@ -8,7 +8,7 @@ import {
   ENVIRONMENTS,
   SuiteConfig,
 } from '@/domain/suite/config/parser';
-import { DeploymentDetector } from '@/domain/github';
+import { DeploymentDetector } from '@/domain/modules/github';
 import { SiteAddressParser } from '@/domain/suite/config/addresses';
 import {
   EXAMPLES,

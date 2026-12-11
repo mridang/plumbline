@@ -1,14 +1,14 @@
 import { notFound, redirect } from 'next/navigation';
 import { services } from '@/domain/services';
 
-import { siteHref, SiteView } from '@/domain/github/views';
-import { RUNS_SHOWN } from '@/domain/reports/views';
+import { siteHref, SiteView } from '@/domain/modules/github/views';
+import { RUNS_SHOWN } from '@/domain/views/reports';
 import { Container, PageHeading } from '@/lib/ui';
 import { getDatabase } from '@/domain/db';
-import { runAsReport } from '@/domain/reports';
+import { runAsReport } from '@/domain/modules/reports';
 
 import { systemClock } from '@/utils/clock';
-import { getCurrentUser } from '@/domain/session';
+import { getCurrentUser } from '@/domain/shell/session';
 import type { ReactElement } from 'react';
 import type { Metadata } from 'next';
 

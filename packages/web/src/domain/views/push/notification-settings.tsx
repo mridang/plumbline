@@ -2,8 +2,8 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
-import { problemText } from '@/domain/http';
-import { InstallIosHint } from '@/domain/site/views';
+import { problemText } from '@/domain/modules/http';
+import { InstallIosHint } from '@/domain/views/site';
 import { Button, Callout } from '@/lib/ui';
 import {
   browserCapabilities,

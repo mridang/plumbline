@@ -27,7 +27,7 @@ import type { RunReportWriter } from './report-writer';
 import type { SiteAddressParser } from '../config/addresses';
 import type { DomainRepository } from '@/domain/modules/domains';
 import type { SuiteRepository, SuiteRunKind } from '../repositories/state';
-import type { Live } from '@/domain/live';
+import type { Live } from '@/domain/modules/live';
 
 /** Sites checked for one deployment on the Free plan. */
 export const MAX_SITES = FREE_LIMITS.maxSites;

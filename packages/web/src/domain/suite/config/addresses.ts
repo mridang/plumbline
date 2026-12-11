@@ -9,7 +9,7 @@
  */
 
 import type { DomainsService } from '@/domain/modules/domains';
-import type { GithubService } from '@/domain/github';
+import type { GithubService } from '@/domain/modules/github';
 
 /** The host of an address that can be a site, or why it cannot. */
 export type SiteAddress =

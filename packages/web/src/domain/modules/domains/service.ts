@@ -8,7 +8,7 @@
 import { enabledChecks, expandSelection } from '@/domain/modules/checks';
 import { ApiError } from '@/lib/api';
 import { DomainRepository } from './repository';
-import type { ScansService } from '@/domain/scans';
+import type { ScansService } from '@/domain/modules/scans';
 import type { Domain } from './repository';
 import type { Database } from '@/domain/db';
 

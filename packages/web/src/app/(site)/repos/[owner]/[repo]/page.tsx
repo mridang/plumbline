@@ -9,16 +9,16 @@ import {
   STATES,
   StatusBadge,
   worstState,
-} from '@/domain/github/views';
-import { RUNS_SHOWN } from '@/domain/reports/views';
+} from '@/domain/modules/github/views';
+import { RUNS_SHOWN } from '@/domain/views/reports';
 import { Callout, Container, Dot, Section, TabList, TabPanel } from '@/lib/ui';
 
 import { getDatabase } from '@/domain/db';
-import { runAsReport } from '@/domain/reports';
+import { runAsReport } from '@/domain/modules/reports';
 
 import { systemClock } from '@/utils/clock';
-import { getCurrentUser } from '@/domain/session';
-import { SITE_URL } from '@/domain/site';
+import { getCurrentUser } from '@/domain/shell/session';
+import { SITE_URL } from '@/domain/shell/site';
 import type { ReactElement } from 'react';
 import type { Metadata } from 'next';
 

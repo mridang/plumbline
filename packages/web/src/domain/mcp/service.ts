@@ -8,7 +8,7 @@
 
 import { requireMcpAuth } from '@better-auth/mcp';
 import { eq } from 'drizzle-orm';
-import { rateStore } from '@/domain/limits';
+import { rateStore } from '@/domain/shell/limits';
 import { OriginPolicy, McpEndpoint } from '@/lib/mcp';
 import { user } from '@/domain/db/schema';
 import { errorContext } from '@/utils/tracing';
@@ -27,7 +27,7 @@ import type { Token } from '@/lib/mcp';
 import type { AuthService, User } from '@/domain/auth';
 import type { Database } from '@/domain/db';
 import type { DomainsService } from '@/domain/modules/domains';
-import type { ReportsService } from '@/domain/reports';
+import type { ReportsService } from '@/domain/modules/reports';
 import type { Services } from '@/domain/services';
 
 /** The browser origins of the assistants that connect to us, besides our own. */

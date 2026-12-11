@@ -2,13 +2,13 @@ import { describe, expect, it } from '@jest/globals';
 import { services } from '@/domain/services';
 import { createDatabase } from '@/domain/db';
 
-import { GithubApiClient, readGitHubConfig } from '@/domain/github';
+import { GithubApiClient, readGitHubConfig } from '@/domain/modules/github';
 import { RepoPauser } from '@/domain/suite/issues/pauser';
 import { publisherOf } from '../../../helpers/suite-parts';
 
 import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
 import { sqliteD1 } from '../../../helpers/db/sqlite-d1';
-import { GITHUB_ENV } from '../../github/github-test-kit';
+import { GITHUB_ENV } from '../../modules/github/github-test-kit';
 import { captureLogs } from '../../../helpers/logs';
 import { graphOf } from '../../../helpers/graph';
 

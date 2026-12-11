@@ -18,7 +18,7 @@ import type {
   DeployGapRepository,
   DisabledRepository,
   GithubService,
-} from '@/domain/github';
+} from '@/domain/modules/github';
 import type { DomainRepository, DomainsService } from '@/domain/modules/domains';
 import type { PreviewReportRepository } from '../repositories/preview-reports';
 import type { SuiteRepository } from '../repositories/state';

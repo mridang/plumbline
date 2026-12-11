@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import { GET } from '@/app/schemas/plumbline.schema.json/route';
 import { SCHEMA_PATH, SCHEMA_URL } from '@/domain/suite';
-import { APP_CACHE_CONTROL, APP_SECURITY } from '@/domain/http';
+import { APP_CACHE_CONTROL, APP_SECURITY } from '@/domain/modules/http';
 
 /** Matches a quoted 32-character hex ETag. */
 const QUOTED_ETAG = /^"[0-9a-f]{32}"$/u;

@@ -15,7 +15,7 @@ import {
   COLOR_SCHEME,
   INDEX_BY_DEFAULT,
   THEME_COLOR,
-} from '@/domain/brand';
+} from '@/domain/shell/brand';
 import type { Metadata, Viewport } from 'next';
 
 /**

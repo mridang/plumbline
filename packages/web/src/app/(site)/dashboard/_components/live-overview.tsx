@@ -17,7 +17,7 @@ import {
   sortRows,
   StatusFilterBar,
   summaryOf,
-} from '@/domain/github/views';
+} from '@/domain/modules/github/views';
 import {
   ConnectionIndicator,
   EmptyState,
@@ -30,11 +30,11 @@ import {
   keepStreamWhileVisible,
   applyEvent,
   parseEvent,
-} from '@/domain/live';
-import type { Filter, Sort, View } from '@/domain/github/views';
+} from '@/domain/modules/live';
+import type { Filter, Sort, View } from '@/domain/modules/github/views';
 import type { Connection } from '@/lib/ui';
 import type { ReactElement } from 'react';
-import type { RepoStatus } from '@/domain/live';
+import type { RepoStatus } from '@/domain/modules/live';
 
 /** How long the page waits for a burst of events before it shows them, in milliseconds. */
 const READ_AGAIN_MS = 250;

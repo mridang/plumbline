@@ -31,7 +31,7 @@ import {
 import type { StoredFinding } from '../findings/diff';
 import type { IssueHistoryRepository } from './issue-history';
 import type { Database } from '@/domain/db';
-import type { ReportCounts } from '@/domain/reports';
+import type { ReportCounts } from '@/domain/modules/reports';
 
 /** How a server run started. */
 export type SuiteRunKind = 'deployment' | 'scheduled' | 'config';

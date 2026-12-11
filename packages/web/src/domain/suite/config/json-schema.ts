@@ -19,7 +19,7 @@
 import { z } from 'zod';
 
 import { CHECKS, RULE_SET_DEFS } from '@/domain/modules/checks';
-import { SITE_URL } from '@/domain/site';
+import { SITE_URL } from '@/domain/shell/site';
 import {
   CONFIG_FILES,
   ConfigModel,

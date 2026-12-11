@@ -10,7 +10,7 @@ import { z } from 'zod';
 
 import { GitHubProvider, Webhook } from '@/lib/webhooks';
 import { services } from '@/domain/services';
-import type { Delivery, GitHubWebhookCall } from '@/domain/github';
+import type { Delivery, GitHubWebhookCall } from '@/domain/modules/github';
 import type { WebhookCaller } from '@/lib/webhooks';
 
 /**

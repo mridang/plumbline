@@ -1,0 +1,71 @@
+import { Badge, GithubIcon, LinkButton, PageHeading } from '@/lib/ui';
+import { intl } from '@/utils/intl';
+import { BadgeMenu } from './badge-menu';
+import { TURNED_OFF_IN_FILE } from './checks-messages';
+import { ChecksSwitch } from './checks-switch';
+import { RepoLabel } from './repo-label';
+import { StatusBadge } from './site-state';
+import type { SiteState } from '@/domain/modules/live';
+import type { ChecksControl } from './checks-control';
+import type { ReactElement } from 'react';
+
+/**
+ * The top of a repository's page, as one compact band: the Octocat and the
+ * name (the owner quiet, the repository strong), how the worst site stands and
+ * how many sites there are, and on the right the two things you do with the
+ * repository itself: the README badge and its page on GitHub.
+ */
+export function RepoHeader({
+  repo,
+  state,
+  paused,
+  control,
+  siteCount,
+  badgeImage,
+  badgeMarkdown,
+}: Readonly<{
+  repo: string;
+  /** How the worst of its sites stands. */
+  state: SiteState;
+  /** Whether checks are turned off for the repository. */
+  paused: boolean;
+  /** What the viewer may do with the repository's checks switch. */
+  control: Readonly<ChecksControl>;
+  siteCount: number;
+  badgeImage: string;
+  badgeMarkdown: string;
+}>): ReactElement {
+  return (
+    <PageHeading
+      title={<RepoLabel repo={repo} href={false} size="lg" />}
+      description={
+        <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
+          {paused ? (
+            <>
+              <Badge>Paused</Badge>
+              {control.fileOff ? <span>{TURNED_OFF_IN_FILE}</span> : null}
+            </>
+          ) : (
+            <StatusBadge state={state} size="md" />
+          )}
+          <span>{intl.countOf(siteCount, 'site')}</span>
+        </span>
+      }
+      actions={
+        <>
+          <ChecksSwitch repo={repo} paused={paused} control={control} />
+          <BadgeMenu repo={repo} image={badgeImage} markdown={badgeMarkdown} />
+          <LinkButton
+            href={`https://github.com/${repo}`}
+            external
+            variant="outline"
+            size="sm"
+          >
+            <GithubIcon size="sm" />
+            View on GitHub
+          </LinkButton>
+        </>
+      }
+    />
+  );
+}

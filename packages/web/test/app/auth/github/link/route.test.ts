@@ -7,7 +7,7 @@ import {
   installCloudflareContext,
   sqliteD1,
 } from '../../../../helpers/db/sqlite-d1';
-import { GITHUB_ENV } from '../../../../domain/github/github-test-kit';
+import { GITHUB_ENV } from '../../../../domain/modules/github/github-test-kit';
 import { AUTH_ENV, signUp } from '../../../../helpers/session';
 
 /** Matches http only flag. */

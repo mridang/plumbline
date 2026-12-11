@@ -12,7 +12,7 @@ import { z } from 'zod';
 import { Model } from '@/lib/core';
 
 import { runtime } from '@/lib/cloudflare';
-import { rateStore } from '@/domain/limits';
+import { rateStore } from '@/domain/shell/limits';
 import { errorMessage, logError } from '@/utils/log';
 import { RateLimiter } from '@/utils/limit';
 import { systemClock } from '@/utils/clock';

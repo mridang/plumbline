@@ -16,7 +16,7 @@ import {
   hashedResourceUri,
   viewToolMeta,
 } from '@/domain/mcp/ui-resources';
-import { SITE_URL } from '@/domain/site';
+import { SITE_URL } from '@/domain/shell/site';
 
 const report = await import('../../../dist/views/get-report');
 const domainList = await import('../../../dist/views/list-domains');

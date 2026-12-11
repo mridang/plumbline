@@ -13,7 +13,7 @@ import type {
   GithubService,
   DisabledRepository,
   GithubRepository,
-} from '@/domain/github';
+} from '@/domain/modules/github';
 import type { SuitePublisher } from './publisher';
 
 /** What turning checks off can be given in place of the real thing, for tests. */

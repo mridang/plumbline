@@ -1,12 +1,12 @@
 import { redirect } from 'next/navigation';
 import { services } from '@/domain/services';
 
-import { filterOf, viewOf } from '@/domain/github/views';
+import { filterOf, viewOf } from '@/domain/modules/github/views';
 import { Container, PageHeading } from '@/lib/ui';
 import { getDatabase } from '@/domain/db';
 
 import { systemClock } from '@/utils/clock';
-import { getCurrentUser } from '@/domain/session';
+import { getCurrentUser } from '@/domain/shell/session';
 
 import { LiveOverview } from './_components/live-overview';
 import type { ReactElement } from 'react';

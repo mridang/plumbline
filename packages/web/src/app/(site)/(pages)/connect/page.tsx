@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation';
 import { services } from '@/domain/services';
 import { appOrigins } from '@/lib/cloudflare';
 
-import { getCurrentUser, getRequestHeaders } from '@/domain/session';
+import { getCurrentUser, getRequestHeaders } from '@/domain/shell/session';
 import {
   Card,
   Container,

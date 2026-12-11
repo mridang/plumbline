@@ -1,6 +1,6 @@
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
-import { SITE_URL } from '@/domain/site';
+import { SITE_URL } from '@/domain/shell/site';
 import { services } from '@/domain/services';
 import { APP_MIGRATIONS } from '../../helpers/db/migrations';
 import { installCloudflareContext, sqliteD1 } from '../../helpers/db/sqlite-d1';
@@ -9,7 +9,7 @@ import {
   DEPLOYED_APP,
   GITHUB_ENV,
   FakeGitHub,
-} from '../github/github-test-kit';
+} from '../modules/github/github-test-kit';
 
 let restore: () => void;
 

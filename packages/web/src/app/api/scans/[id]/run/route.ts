@@ -11,9 +11,9 @@
 
 import { Api, ApiError } from '@/lib/api';
 import { appOrigins } from '@/lib/cloudflare';
-import { ScannerError } from '@/domain/scans';
+import { ScannerError } from '@/domain/modules/scans';
 import { services } from '@/domain/services';
-import type { ScanClaim } from '@/domain/scans';
+import type { ScanClaim } from '@/domain/modules/scans';
 
 export const dynamic = 'force-dynamic';
 

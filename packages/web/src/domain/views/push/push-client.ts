@@ -8,8 +8,8 @@
  * stand in for it.
  */
 
-import { problemError } from '@/domain/http';
-import { isIosSafari, WORKER_URL } from '@/domain/site/views';
+import { problemError } from '@/domain/modules/http';
+import { isIosSafari, WORKER_URL } from '@/domain/views/site';
 import { base64 } from '@/utils/base64';
 import { SubscriptionIds } from '@/lib/push';
 

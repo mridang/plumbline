@@ -2,7 +2,7 @@ import { describe, expect, it, jest } from '@jest/globals';
 import { services } from '@/domain/services';
 import { createDatabase } from '@/domain/db';
 
-import { FakeGitHub, GITHUB_ENV } from '../../github/github-test-kit';
+import { FakeGitHub, GITHUB_ENV } from '../../modules/github/github-test-kit';
 import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
 import { sqliteD1 } from '../../../helpers/db/sqlite-d1';
 import { stub } from '../../../helpers/double';

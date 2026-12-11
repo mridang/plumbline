@@ -7,7 +7,7 @@
 import { appOrigins } from '@/lib/cloudflare';
 import { Api } from '@/lib/api';
 import { services } from '@/domain/services';
-import type { Report } from '@/domain/reports';
+import type { Report } from '@/domain/modules/reports';
 
 export const dynamic = 'force-dynamic';
 

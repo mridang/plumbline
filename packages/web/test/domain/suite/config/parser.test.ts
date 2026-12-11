@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { DeploymentDetector } from '@/domain/github';
+import { DeploymentDetector } from '@/domain/modules/github';
 import { SiteAddressParser } from '@/domain/suite/config/addresses';
 import { CONFIG_FILES, SuiteConfig } from '@/domain/suite/config/parser';
 import { findCheck } from '@/domain/modules/checks';

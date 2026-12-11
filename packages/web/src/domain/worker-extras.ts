@@ -14,7 +14,7 @@ import { services } from '@/domain/services';
 import type { ScanMessage, ScannerNamespace } from '@/domain/suite';
 
 /** The Durable Object that streams a person's live updates (see `lib/cloudflare/user-hub.ts`). */
-export { UserHub } from '@/domain/live/hub/user-hub';
+export { UserHub } from '@/domain/modules/live/hub/user-hub';
 
 /** The Durable Object that runs the checks and asks a small probe container for the network (see `domain/suite/scanning/probe.ts`). */
 export { ProbeScanner } from '@/domain/suite/scanning/probe';

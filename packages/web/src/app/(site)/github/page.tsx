@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { services } from '@/domain/services';
 
-import { RepoLabel, siteHref } from '@/domain/github/views';
+import { RepoLabel, siteHref } from '@/domain/modules/github/views';
 import {
   Badge,
   Callout,
@@ -15,7 +15,7 @@ import {
 } from '@/lib/ui';
 import { getDatabase } from '@/domain/db';
 
-import { getCurrentUser } from '@/domain/session';
+import { getCurrentUser } from '@/domain/shell/session';
 import { intl } from '@/utils/intl';
 
 import { DisconnectButton } from './_components/github-actions';
