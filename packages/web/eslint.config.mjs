@@ -290,6 +290,60 @@ export default [
       ],
     },
   },
+  {
+    // The library and utility tests are copied to the sibling apps with the
+    // code they test, so they import nothing of this app: no domain, page or
+    // component, and no helper that reaches the app's services, schema or
+    // migrations. They use neutral fixtures instead.
+    files: [
+      'test/lib/**/*.ts',
+      'test/lib/**/*.tsx',
+      'test/utils/**/*.ts',
+      'test/utils/**/*.tsx',
+    ],
+    rules: {
+      'import/no-restricted-paths': [
+        'error',
+        {
+          basePath: import.meta.dirname,
+          zones: [
+            {
+              target: 'test/lib',
+              from: [
+                'src/domain',
+                'src/app',
+                'src/components',
+                'test/helpers/suite-parts.ts',
+                'test/helpers/session.ts',
+                'test/helpers/graph.ts',
+                'test/helpers/db/sqlite-db.ts',
+                'test/helpers/db/sqlite-d1.ts',
+                'test/helpers/db/migrations.ts',
+              ],
+              message:
+                'Library tests must not import the app. Use a neutral fixture from test/helpers.',
+            },
+            {
+              target: 'test/utils',
+              from: [
+                'src/domain',
+                'src/app',
+                'src/components',
+                'test/helpers/suite-parts.ts',
+                'test/helpers/session.ts',
+                'test/helpers/graph.ts',
+                'test/helpers/db/sqlite-db.ts',
+                'test/helpers/db/sqlite-d1.ts',
+                'test/helpers/db/migrations.ts',
+              ],
+              message:
+                'Utility tests must not import the app. Use a neutral fixture from test/helpers.',
+            },
+          ],
+        },
+      ],
+    },
+  },
   ...PACKAGE_LAYERS.flatMap((layer) =>
     PACKAGES[layer].flatMap((name) => [
       {

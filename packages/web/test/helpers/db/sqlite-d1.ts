@@ -1,7 +1,11 @@
 import { d1Engine } from './d1-engine';
 import { migrationSql } from './migrations';
 
-export * from './d1-engine';
+export {
+  d1Engine,
+  installCloudflareContext,
+  settleBackground,
+} from './d1-engine';
 import type { SqliteD1 } from './d1-engine';
 
 export type { SqliteD1 } from './d1-engine';
@@ -13,5 +17,5 @@ export type { SqliteD1 } from './d1-engine';
  * (one transaction, rolled back if any statement fails, as D1 does).
  */
 export function sqliteD1(...migrations: readonly string[]): SqliteD1 {
-  return d1Engine(...migrations.map(migrationSql));
+  return d1Engine(...migrations.map((name) => migrationSql(name)));
 }

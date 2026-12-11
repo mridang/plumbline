@@ -105,3 +105,16 @@ Under review.
 
 - `lib/web` is middleware that you configure once. It wraps every request (headers, caching, rate limits, standard files).
 - It does not depend on Next.js.
+
+## What a sibling app needs to copy lib and utils
+
+The directories `packages/web/src/lib/` and `packages/web/src/utils/` (except the app's own `utils/site.ts`) and their mirrors under `packages/web/test/lib/` and `packages/web/test/utils/` are copied byte for byte. An app that receives them also needs everything below, and nothing else.
+
+- **Packages (dependencies):** `zod` (every model), `drizzle-orm` (`drizzle-orm/d1`, `drizzle-orm/sqlite-core` in lib/cloudflare/database), `better-auth` with `better-auth/adapters/drizzle` and `better-auth/plugins` (lib/oauth), and `jose` (lib/oauth and lib/push). Tests also use `@jest/globals`.
+- **Runtime:** Node 24 for `node:sqlite` and `node:crypto` in the test helpers, and the Cloudflare Workers runtime for `cloudflare:workers` in lib/cloudflare.
+- **Test helpers copied with the tests:** `test/helpers/data.ts`, `double.ts`, `logs.ts`, `recorder.ts`, `tracing.ts`, `crypto.ts`, `edge-limits.ts`, `github-signature.ts`, `db/counters-table.ts`, `db/d1-engine.ts` and `stubs/cloudflare-workers.ts`. None of them imports app code; the ESLint rule below keeps it that way for direct imports.
+- **Helpers that must not be copied into lib or utils tests:** `suite-parts`, `session`, `graph`, `db/sqlite-db`, `db/sqlite-d1` and `db/migrations`. They read the app's migrations or services.
+- **jest.config.mjs:** the `moduleNameMapper` entries `^cloudflare:workers$` (to `test/helpers/stubs/cloudflare-workers.ts`) and `^@/(.*)$` (to `src/$1`), the `testMatch` pattern and the `.gitignore`-driven `modulePathIgnorePatterns` that this file already has. The `.css` and `@/app/_fonts` mappers are app-only and are not needed for lib.
+- **tsconfig.json:** `compilerOptions.paths` maps `@/*` to `./src/*`, and the sibling extends `@tsconfig/node24`.
+- **eslint.config.mjs:** the `@mridang/eslint-defaults` preset, and the `import/no-restricted-paths` zones that stop `test/lib` and `test/utils` from importing `src/domain`, `src/app`, `src/components` or the app-only helpers above. The `import/no-restricted-paths` zones for `src/lib` (one per library folder) also come with the copy.
+- **Not copied, not needed:** `src/domain/**`, `src/app/**`, `src/components/**`, `test/domain/**`, `test/app/**`, and the app's `migrations/`. Libraries never import them.

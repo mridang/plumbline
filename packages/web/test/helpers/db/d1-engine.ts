@@ -80,7 +80,7 @@ export function d1Engine(...sql: readonly string[]): SqliteD1 {
     raw.exec(statement);
   }
   const d1 = {
-    prepare: (sql: string) => new Statement(raw, sql),
+    prepare: (query: string) => new Statement(raw, query),
     batch: async (statements: readonly Statement[]) => {
       raw.exec('BEGIN');
       try {
