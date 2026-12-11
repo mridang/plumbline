@@ -5,7 +5,7 @@ import {
 } from '@/app/(site)/github/_components/github-actions';
 import { recordingFetch } from '../../../../helpers/recorder';
 
-import { htmlAt } from '../../../../components/render';
+import { htmlAt } from '../../../../helpers/render';
 
 describe('callOn', () => {
   it.each(['POST', 'DELETE'] as const)(

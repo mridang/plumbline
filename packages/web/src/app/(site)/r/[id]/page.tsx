@@ -1,9 +1,7 @@
 import { notFound } from 'next/navigation';
 import { services } from '@/domain/services';
 
-import { Card } from '@/components/ui/card';
-import { Container } from '@/components/ui/layout';
-import { PageHeader } from '@/components/ui/page-header';
+import { Card, Container, PageHeader } from '@/lib/ui';
 import { findCheck } from '@/domain/checks';
 
 import type { ReactElement } from 'react';

@@ -9,7 +9,7 @@ import {
   LegalSection,
   longDate,
 } from '@/app/(site)/privacy/_components/legal-section';
-import { cssClassesOf, html } from '../../../../components/render';
+import { cssClassesOf, html } from '../../../../helpers/render';
 
 const HREF_PRIVACY_PRIVACY =
   /<a [^>]*href="\/privacy"[^>]*>privacy policy<\/a>/u;

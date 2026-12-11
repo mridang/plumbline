@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import { ERROR_REASSURANCE } from '@/domain/brand';
 import ErrorPage from '@/app/error';
-import { html } from '../components/render';
+import { html } from '../helpers/render';
 
 /** Matches the error heading. */
 const ERROR_HEADING = /<h1[^>]*>That didn&#x27;t work<\/h1>/u;

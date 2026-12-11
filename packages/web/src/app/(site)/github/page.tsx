@@ -2,16 +2,17 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { services } from '@/domain/services';
 
-import { RepoLabel } from '@/components/repos/repo-label';
-import { siteHref } from '@/components/repos/site-href';
-import { Badge } from '@/components/ui-app/badge';
-import { EmptyState } from '@/components/ui-app/empty-state';
-import { KeyValue } from '@/components/ui-app/key-value';
-import { LinkButton } from '@/components/ui-app/link-button';
-import { Section } from '@/components/ui-app/section';
-import { Callout } from '@/components/ui/callout';
-import { Container } from '@/components/ui/layout';
-import { PageHeading } from '@/components/ui-app/page-heading';
+import { RepoLabel, siteHref } from '@/domain/github/views';
+import {
+  Badge,
+  Callout,
+  Container,
+  EmptyState,
+  KeyValue,
+  LinkButton,
+  PageHeading,
+  Section,
+} from '@/lib/ui';
 import { getDatabase } from '@/domain/db';
 
 import { getCurrentUser } from '@/domain/session';

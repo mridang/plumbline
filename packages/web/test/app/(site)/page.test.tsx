@@ -1,9 +1,9 @@
 import { describe, expect, it } from '@jest/globals';
 
 import Home from '@/app/(site)/page';
-import { SKILL_INSTALL } from '@/components/landing/ways-in';
+import { SKILL_INSTALL } from '@/domain/site/views';
 import { CHECKS, SECTIONS } from '@/domain/checks';
-import { html } from '../../components/render';
+import { html } from '../../helpers/render';
 
 describe('Home', () => {
   const out = html(<Home />);

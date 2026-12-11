@@ -47,10 +47,10 @@ async function exists(file) {
   }
 }
 
-/** The app's name, as `src/domain/site.ts` gives it, for the page titles. */
+/** The app's name, as `src/domain/site/index.ts` gives it, for the page titles. */
 const SITE_NAME =
   /export const SITE_NAME = '([^']+)'/u.exec(
-    await readFile(path.resolve(root, 'src/domain/site.ts'), 'utf8'),
+    await readFile(path.resolve(root, 'src/domain/site/index.ts'), 'utf8'),
   )?.[1] ?? '';
 
 /**

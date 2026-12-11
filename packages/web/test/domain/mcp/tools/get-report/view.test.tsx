@@ -5,7 +5,7 @@ import {
   ReportCard,
   ReportScreen,
 } from '@/domain/mcp/tools/get-report/view';
-import { html } from '../../../../components/render';
+import { html } from '../../../../helpers/render';
 import type { ReportData } from '@/domain/mcp/ui-types';
 import type { ViewState } from '@/domain/mcp/apps/view-state';
 

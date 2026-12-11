@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import { NOT_FOUND_LINK, NOT_FOUND_NOTE } from '@/domain/brand';
 import NotFound, { metadata } from '@/app/not-found';
-import { html } from '../components/render';
+import { html } from '../helpers/render';
 
 /** Matches the link back to the home page. */
 const HOME_LINK_PATTERN = /<a [^>]*href="\/"[^>]*>Back to the home page<\/a>/u;

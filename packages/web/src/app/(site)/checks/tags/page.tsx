@@ -1,6 +1,5 @@
 import { pageMetadata } from '@/app/_metadata';
-import { TagsView } from '@/components/checks/reference-views';
-import { ChecksShell } from '@/components/checks/shell';
+import { ChecksShell, TagsView } from '@/domain/checks/views';
 import type { ReactElement } from 'react';
 import type { Metadata } from 'next';
 

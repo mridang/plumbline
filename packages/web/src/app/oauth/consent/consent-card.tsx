@@ -1,7 +1,4 @@
-import { CheckIcon } from '@/components/icons';
-import { Button } from '@/components/ui/button';
-import { Callout } from '@/components/ui/callout';
-import { Eyebrow, Heading } from '@/components/ui/layout';
+import { Button, Callout, CheckIcon, Eyebrow, Heading } from '@/lib/ui';
 import { BRAND_NAME } from '@/domain/brand';
 import { READ_ONLY_TEXT, SCOPE_TEXT, SCOPE_WRITE } from '@/domain/mcp';
 import type { ReactElement } from 'react';

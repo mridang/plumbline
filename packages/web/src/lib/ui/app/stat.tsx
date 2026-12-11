@@ -1,0 +1,74 @@
+import { cn } from '../base/cn';
+
+import { Count } from './count';
+import { Dot } from './status-dot';
+import { TONE_TEXT } from './tone';
+import type { Tone } from './tone';
+import type { ReactElement } from 'react';
+
+/**
+ * A figure with its label, for a row of totals: a tile with the tone's dot and
+ * label on one line and the figure under it. A zero is muted, so a row of
+ * totals shows at a glance which ones have anything in them.
+ */
+export function Stat({
+  label,
+  value,
+  tone = 'neutral',
+}: Readonly<{
+  label: string;
+  value: number;
+  tone?: Tone;
+}>): ReactElement {
+  return (
+    <div className="rounded-card border border-line bg-surface px-4 py-3 shadow-xs">
+      <dt className="flex items-center gap-2 text-sm font-medium text-muted">
+        <Dot tone={tone} size="sm" />
+        {label}
+      </dt>
+      <dd
+        className={cn(
+          'mt-1 text-2xl leading-none font-semibold tabular-nums',
+          value === 0 ? 'text-subtle' : TONE_TEXT[tone],
+        )}
+      >
+        <Count value={value} />
+      </dd>
+    </div>
+  );
+}
+
+/**
+ * A count in a table cell: coloured when there is something to see, muted when
+ * it is zero, a dash when it was not kept. Its word is read out, not shown.
+ */
+export function CountCell({
+  value,
+  word,
+  tone,
+}: Readonly<{
+  value: number | null;
+  /** What it counts, for people who hear the page. */
+  word: string;
+  tone: Tone;
+}>): ReactElement {
+  if (value === null) {
+    return (
+      <span className="text-subtle">
+        <span aria-hidden="true">–</span>
+        <span className="sr-only">{word}: not kept for this run</span>
+      </span>
+    );
+  }
+  return (
+    <span
+      className={cn(
+        'tabular-nums',
+        value === 0 ? 'text-subtle' : `font-semibold ${TONE_TEXT[tone]}`,
+      )}
+    >
+      <Count value={value} />
+      <span className="sr-only"> {word}</span>
+    </span>
+  );
+}

@@ -5,7 +5,7 @@ import TagPage, {
   generateStaticParams,
 } from '@/app/(site)/checks/tags/[tag]/page';
 import { CONTROL_INFO } from '@/domain/checks';
-import { htmlAt } from '../../../../components/render';
+import { htmlAt } from '../../../../helpers/render';
 
 describe('the tags page', () => {
   const out = htmlAt(<TagsPage />, { pathname: '/checks/tags' });

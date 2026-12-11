@@ -32,6 +32,9 @@
   --color-skipped: #57534e;
   /* A tick or other sign that something is allowed or went well. */
   --color-success: var(--color-passed);
+  /* The box and text of an error message (the values Tailwind's red-50 and red-800 give). */
+  --color-error-tint: oklch(97.1% 0.013 17.38);
+  --color-error-ink: oklch(44.4% 0.177 26.899);
 }
 
 @theme inline {

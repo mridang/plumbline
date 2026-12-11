@@ -7,7 +7,7 @@ import {
 import { redirectedTo } from '../../../../helpers/redirect';
 import { AUTH_ENV, pageSession, signUp } from '../../../../helpers/session';
 
-import { html } from '../../../../components/render';
+import { html } from '../../../../helpers/render';
 
 const { default: ConnectPage, metadata } =
   await import('@/app/(site)/(pages)/connect/page');

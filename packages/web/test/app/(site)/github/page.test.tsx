@@ -10,7 +10,7 @@ import {
 import { GITHUB_ENV } from '../../../domain/github/github-test-kit';
 import { redirectedTo } from '../../../helpers/redirect';
 import { AUTH_ENV, pageSession, signUp } from '../../../helpers/session';
-import { htmlAt } from '../../../components/render';
+import { htmlAt } from '../../../helpers/render';
 import { graphOf } from '../../../helpers/graph';
 import type { Database } from '@/domain/db';
 

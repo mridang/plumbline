@@ -7,7 +7,7 @@
  *
  * What differs from app to app (its name and colours) arrives in the query
  * string of the address it is registered at: `/sw.js?name=...&theme=...&background=...`
- * (see `components/site/service-worker.tsx`). A worker cannot import the app's
+ * (see `domain/site/views/service-worker.tsx`). A worker cannot import the app's
  * own modules, and this keeps one file for every app.
  */
 

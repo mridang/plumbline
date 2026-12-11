@@ -3,7 +3,7 @@ import { describe, expect, it } from '@jest/globals';
 import ChecksPage, { metadata } from '@/app/(site)/checks/page';
 import { SECTIONS, CHECKS, findRuleSet } from '@/domain/checks';
 import { intl } from '@/utils/intl';
-import { htmlAt } from '../../../components/render';
+import { htmlAt } from '../../../helpers/render';
 
 describe('the rules overview', () => {
   const out = htmlAt(<ChecksPage />, { pathname: '/checks' });

@@ -46,24 +46,49 @@ const SHARED_SCHEMA = '!@/domain/db/schema';
  * repositories and tables of an area (`repository.ts`, `repositories/`,
  * `schema.ts`) are reachable only from that area, apart from {@link SHARED_SCHEMA}.
  *
+ * A package's views are the one folder of a package that is reached from outside
+ * it: `@/domain/<name>/views` is its barrel, and nothing reaches into the views
+ * folder past that barrel.
+ *
  * @param {string | null} own - the package the files belong to, as `layer/name`
  * @param {string[]} layering - the import groups the layer forbids besides
+ * @param {{ forbidViews?: boolean }} [options] - `forbidViews` stops the files
+ *   (services and the rest of a package) from importing any package's views
  * @returns {object} the rule's options
  */
-function packageBoundaries(own, layering) {
+function packageBoundaries(own, layering, { forbidViews = false } = {}) {
   const message =
     'Import a package through its index.ts (for example `@/domain/suite`), not through one of its files.';
   const deep = PACKAGE_LAYERS.map((layer) => ({
     group: [
       `@/${layer}/*/*`,
+      `@/${layer}/*/*/*`,
+      ...(layer === 'domain' ? ['!@/domain/*/views'] : []),
       ...(own?.startsWith(`${layer}/`) ? [`!@/${own}/**`] : []),
       ...(layer === 'domain' ? [SHARED_SCHEMA] : []),
     ],
     message,
   }));
+  const views = forbidViews
+    ? [
+        {
+          // `dist/views` is the bundled MCP app pages, which a tool serves as a
+          // resource; it is not one of the packages' React views.
+          group: [
+            '@/domain/*/views',
+            '**/views',
+            '!**/dist/views',
+            '!**/dist/views/**',
+          ],
+          message:
+            'Services never import views: a view is reached from pages and other views only.',
+        },
+      ]
+    : [];
   return {
     patterns: [
       ...deep,
+      ...views,
       ...layering.map((group) => ({
         group: [group],
         message: `This layer must not import ${group}.`,
@@ -272,7 +297,9 @@ export default [
     rules: {
       'no-restricted-imports': [
         'error',
-        packageBoundaries(null, LAYERING[layer]),
+        packageBoundaries(null, LAYERING[layer], {
+          forbidViews: layer === 'domain',
+        }),
       ],
     },
   })),
@@ -312,7 +339,6 @@ export default [
               from: [
                 'src/domain',
                 'src/app',
-                'src/components',
                 'test/helpers/suite-parts.ts',
                 'test/helpers/session.ts',
                 'test/helpers/graph.ts',
@@ -328,7 +354,6 @@ export default [
               from: [
                 'src/domain',
                 'src/app',
-                'src/components',
                 'test/helpers/suite-parts.ts',
                 'test/helpers/session.ts',
                 'test/helpers/graph.ts',
@@ -346,18 +371,52 @@ export default [
   },
   ...PACKAGE_LAYERS.flatMap((layer) =>
     PACKAGES[layer].flatMap((name) => [
-      {
-        files: [
-          `src/${layer}/${name}/**/*.ts`,
-          `src/${layer}/${name}/**/*.tsx`,
-        ],
-        rules: {
-          'no-restricted-imports': [
-            'error',
-            packageBoundaries(`${layer}/${name}`, LAYERING[layer] ?? []),
-          ],
-        },
-      },
+      // A domain package's views may import services and other views; everything
+      // else in the package (its services included) may not import a view.
+      ...(layer === 'domain'
+        ? [
+            {
+              files: [
+                `src/${layer}/${name}/**/*.ts`,
+                `src/${layer}/${name}/**/*.tsx`,
+              ],
+              ignores: [`src/${layer}/${name}/views/**`],
+              rules: {
+                'no-restricted-imports': [
+                  'error',
+                  packageBoundaries(`${layer}/${name}`, LAYERING[layer], {
+                    forbidViews: true,
+                  }),
+                ],
+              },
+            },
+            {
+              files: [
+                `src/${layer}/${name}/views/**/*.ts`,
+                `src/${layer}/${name}/views/**/*.tsx`,
+              ],
+              rules: {
+                'no-restricted-imports': [
+                  'error',
+                  packageBoundaries(`${layer}/${name}`, LAYERING[layer]),
+                ],
+              },
+            },
+          ]
+        : [
+            {
+              files: [
+                `src/${layer}/${name}/**/*.ts`,
+                `src/${layer}/${name}/**/*.tsx`,
+              ],
+              rules: {
+                'no-restricted-imports': [
+                  'error',
+                  packageBoundaries(`${layer}/${name}`, LAYERING[layer] ?? []),
+                ],
+              },
+            },
+          ]),
       {
         files: [
           `test/${layer}/${name}/**/*.ts`,

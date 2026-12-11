@@ -1,0 +1,31 @@
+import { intl } from '@/utils/intl';
+import { cn } from '../base/cn';
+import type { ReactElement } from 'react';
+
+/**
+ * A number, grouped in thousands and kept in step with the digits around it;
+ * `compact` shortens it ("1.2K") and reads out the whole number.
+ */
+export function Count({
+  value,
+  compact = false,
+  className: cssClasses,
+}: Readonly<{
+  value: number;
+  compact?: boolean;
+  // eslint-disable-next-line unicorn/no-keyword-prefix -- React prop name
+  className?: string;
+}>): ReactElement {
+  return (
+    <span className={cn('tabular-nums', cssClasses)}>
+      {compact ? (
+        <>
+          <span aria-hidden="true">{intl.formatCompact(value)}</span>
+          <span className="sr-only">{intl.formatCount(value)}</span>
+        </>
+      ) : (
+        intl.formatCount(value)
+      )}
+    </span>
+  );
+}

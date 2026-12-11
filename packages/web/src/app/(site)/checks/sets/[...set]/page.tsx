@@ -1,9 +1,7 @@
 import { notFound } from 'next/navigation';
 
 import { pageMetadata } from '@/app/_metadata';
-import { setTitle } from '@/components/checks/side-nav';
-import { SetView } from '@/components/checks/set-view';
-import { ChecksShell } from '@/components/checks/shell';
+import { ChecksShell, setTitle, SetView } from '@/domain/checks/views';
 import {
   parseView,
   setOfSegments,

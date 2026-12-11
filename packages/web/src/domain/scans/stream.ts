@@ -10,7 +10,7 @@
  *   {"type":"end"}                                          nothing more follows
  */
 
-import { ProblemError } from '@/components/api/problem-message';
+import { ProblemError } from '@/domain/http';
 
 import type { HintInfo, HintOutcome } from './outcome';
 
