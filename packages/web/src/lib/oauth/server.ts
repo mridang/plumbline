@@ -16,6 +16,25 @@ import { jwt } from 'better-auth/plugins';
 import type { OAuthConfig, OAuthUserFields } from './config';
 
 /**
+ * The options of the `mcp()` plugin for a configuration.
+ *
+ * @param config - what the OAuth server is built from
+ * @returns the plugin options
+ */
+export function mcpOptions<Fields extends OAuthUserFields>(
+  config: Readonly<OAuthConfig<Fields>>,
+) {
+  return {
+    loginPage: config.pages.login,
+    consentPage: config.pages.consent,
+    resource: config.resource,
+    scopes: [...config.scopes],
+    // Off by default, so an app that does not ask for it gets no /oauth2/register.
+    allowDynamicClientRegistration: config.dynamicClientRegistration ?? false,
+  };
+}
+
+/**
  * Build the Better Auth instance for a configuration.
  *
  * @param config - what the OAuth server is built from
@@ -27,6 +46,8 @@ export function createAuth<Fields extends OAuthUserFields>(
   return betterAuth({
     appName: config.name,
     baseURL: config.baseUrl,
+    // Only passed when set, so Better Auth's own default path applies otherwise.
+    ...(config.basePath === undefined ? {} : { basePath: config.basePath }),
     secret: config.secret,
     database: drizzleAdapter(config.database, {
       provider: 'sqlite',
@@ -54,12 +75,7 @@ export function createAuth<Fields extends OAuthUserFields>(
     socialProviders: config.providers,
     plugins: [
       jwt({ disableSettingJwtHeader: true }),
-      mcp({
-        loginPage: config.pages.login,
-        consentPage: config.pages.consent,
-        resource: config.resource,
-        scopes: [...config.scopes],
-      }),
+      mcp(mcpOptions(config)),
       cimd({
         fetchClientMetadataResource: config.clientMetadata.fetchResource,
         metadataProfile: config.clientMetadata.profile,

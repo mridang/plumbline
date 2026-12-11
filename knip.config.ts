@@ -3,6 +3,10 @@ export default {
   // The sibling apps' shared shell marks what it exports for other apps with
   // `@public`, as in their own knip config.
   tags: ['+public'],
+  // The web app's Jest config maps `cloudflare:workers` and the CSS and font
+  // imports to the stubs in test/helpers/stubs; the root Jest config loads that
+  // config as a project, so knip resolves those mappings from the repo root.
+  ignoreUnresolved: [/test\/helpers\/stubs\//u],
   workspaces: {
     'packages/web': {
       // As in the sibling apps: OpenNext reads its config by name when it
