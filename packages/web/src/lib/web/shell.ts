@@ -25,6 +25,10 @@
 import { StaticAssets } from './assets';
 import { PageCacheControl } from './cache/control';
 import { EdgeCachePolicy } from './cache/policy';
+import { ServeAssets } from './features/assets';
+import { RefuseOverLimit } from './features/refuse';
+import { ServePage } from './features/page';
+import { ServeStandard } from './features/standard';
 import { SiteFiles } from './files/site';
 import { HealthEndpoint } from './health';
 import { SECURITY_HEADERS, SecurityHeaders } from './headers/headers';
@@ -34,9 +38,11 @@ import { RandomNonceSource } from './nonce/random';
 import { ContentSecurityPolicy } from './policy/csp';
 import { ReportingEndpoints } from './policy/reporting';
 import { ReportCollector } from './reports/collector';
+import { Site } from './site';
 import type { HealthOptions } from './health';
 import type { SiteFilesOptions } from './files/site';
 import type { StaticAssetsOptions } from './assets';
+import type { Answer, Timing } from './site';
 
 /** What the shell reads from the Worker's environment. */
 export interface ShellEnv {
@@ -135,22 +141,6 @@ export interface WebShellConfig<Env> {
   readonly assets?: StaticAssetsOptions<Env>;
   /** Which requests are over their limit; none are refused without one. */
   readonly limiter?: RequestLimiter<Env>;
-}
-
-/** What happened to a request, for the `Server-Timing` header. */
-interface Timing {
-  /** What the edge cache did: kept page served, looked and missed, or not consulted. */
-  readonly edge: 'hit' | 'miss' | 'skip';
-  /** Milliseconds the app took, when it was asked. */
-  readonly appMs?: number;
-}
-
-/** The answer to a request, and what happened on the way to it. */
-interface Answered {
-  /** The response. */
-  readonly response: Response;
-  /** What happened on the way. */
-  readonly timing: Timing;
 }
 
 /** Longest `X-Flow-ID` accepted from a caller, and the characters it may use. */
@@ -273,7 +263,12 @@ export class WebShell<
       headers: replacingHeaders(request.headers, { 'X-Flow-ID': flowId }),
     });
     const started = performance.now();
-    const { response, timing } = await this.answer(tagged, env, ctx, app);
+    const { response, timing }: Answer = await this.site().answer(
+      tagged,
+      env,
+      ctx,
+      app,
+    );
     if (response.status === 101) {
       return response;
     }
@@ -289,20 +284,13 @@ export class WebShell<
   }
 
   /**
-   * Answer one request, after it has been given its flow id.
+   * The site this shell is: its features, in the order a request meets them.
+   * A refusal comes first, then the static files, then the standard files and
+   * the page, which always answers.
    *
-   * @param request - the incoming request
-   * @param env - the Worker's environment
-   * @param ctx - the Worker's execution context
-   * @param app - the app that answers what the shell does not
-   * @returns the response and what happened on the way
+   * @returns the site
    */
-  private async answer(
-    request: Request,
-    env: Env,
-    ctx: Ctx,
-    app: ShellApp<Ctx>,
-  ): Promise<Answered> {
+  public site(): Site<Env, Ctx> {
     const {
       security,
       edgeCache,
@@ -312,70 +300,21 @@ export class WebShell<
       health,
       reports,
       assets,
+      cache,
     } = this.parts;
-    const { cache } = this.parts;
-    const refused = await limiter?.refusal(request, env);
-    if (refused) {
-      return {
-        response: cacheControl.apply(
-          request,
-          security.decorate(request, refused),
-        ),
-        timing: { edge: 'skip' },
-      };
-    }
-    const served = await assets?.answer(request, env);
-    if (served) {
-      return { response: served, timing: { edge: 'skip' } };
-    }
-    const file =
-      files?.answer(request) ??
-      (await health?.answer(request, env)) ??
-      (await reports?.answer(request));
-    if (file) {
-      return {
-        response: security.decorate(request, file),
-        timing: { edge: 'skip' },
-      };
-    }
-    // Each page gets its own Content Security Policy, with a one-time number
-    // the app puts on its scripts.
-    const context = security.begin(request);
-    const key =
-      cache !== undefined && edgeCache.isCacheable(request)
-        ? edgeCache.keyFor(request, env.CF_VERSION_METADATA?.id ?? 'dev')
-        : undefined;
-    if (cache && key) {
-      const hit = await cache.match(key);
-      if (hit) {
-        return {
-          response: cacheControl.apply(
-            request,
-            await security.revive(request, context, hit),
-          ),
-          timing: { edge: 'hit' },
-        };
-      }
-    }
-    const appStarted = performance.now();
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the app declares the environment it wants; the shell only passes the Worker's through
-    const fetched = await app.fetch(context.forwarded, env as never, ctx);
-    const appMs = performance.now() - appStarted;
-    // The copy kept at the edge carries its policy, which is where the nonce
-    // to replace on a later hit is found; the headers are added to each answer.
-    const withPolicy = security.withPolicy(context, fetched);
-    if (cache && key) {
-      const copy = edgeCache.storableCopy(withPolicy);
-      if (copy) {
-        ctx.waitUntil(cache.put(key, copy));
-      }
-    }
-    return {
-      response: cacheControl.apply(
-        request,
-        security.decorate(request, withPolicy),
-      ),
-      timing: { edge: cache && key ? 'miss' : 'skip', appMs },
-    };
+    const chain = new Site<Env, Ctx>();
+    const limited = limiter
+      ? chain.use(
+          new RefuseOverLimit<Env, Ctx>(limiter, security, cacheControl),
+        )
+      : chain;
+    const served = assets
+      ? limited.use(new ServeAssets<Env, Ctx>(assets))
+      : limited;
+    return served
+      .use(new ServeStandard<Env, Ctx>({ files, health, reports, security }))
+      .use(
+        new ServePage<Env, Ctx>({ security, edgeCache, cacheControl, cache }),
+      );
   }
 }
