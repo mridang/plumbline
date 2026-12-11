@@ -1,8 +1,8 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { GithubSignInRepository } from '@/domain/modules/github/repositories/sign-in';
-import { APP_MIGRATIONS } from '../../../../helpers/db/migrations';
-import { sqliteDatabase } from '../../../../helpers/db/sqlite-db';
+import { SignInProviders } from '@/domain/modules/identity/providers';
+import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
+import { sqliteDatabase } from '../../../helpers/db/sqlite-db';
 
 /** A database where person 7 has signed in with the given providers. */
 function withProviders(...providers: readonly string[]) {
@@ -19,7 +19,7 @@ function withProviders(...providers: readonly string[]) {
       )
       .run(`a${index}`, `p${index}`, provider);
   }
-  return new GithubSignInRepository(db);
+  return new SignInProviders(db);
 }
 
 describe('signedInWithGithub', () => {

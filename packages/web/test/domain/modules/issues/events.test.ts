@@ -16,11 +16,7 @@ import type { IssueState } from '@/domain/modules/issues';
 const botHandler = () => {
   const db = createDatabase(sqliteD1(...APP_MIGRATIONS).d1);
   const graph = services(db);
-  return new IssueEventHandler(
-    graph.repositories.disabled,
-    graph.issues.state,
-    publisherOf(db),
-  );
+  return new IssueEventHandler(graph.issues.state, publisherOf(db));
 };
 
 const SLUG = 'plumbline-test';
@@ -54,27 +50,11 @@ describe('botLogin', () => {
   });
 });
 
-describe('handleIssueEvent in a repository whose checks are off', () => {
-  it('ignores a closed issue: nothing is reopened and no comment is made', async () => {
-    const db = await setup();
-    await services(db).repositories.disabled.disableRepo(1, 'acme/site');
-    const { api, requests } = github();
-    await services(db).suite.handleIssueEvent(
-      SLUG,
-      event('closed'),
-      async () => api,
-    );
-    expect(requests).toEqual([]);
-    const issue = await stored(db);
-    expect(issue?.state).toBe('open');
-  });
-});
-
 describe('handleIssueEvent', () => {
   it('reopens an issue a person closed while the problem is still there, and says why', async () => {
     const db = await setup();
     const { api, requests } = github();
-    await services(db).suite.handleIssueEvent(
+    await services(db).issues.events.handleIssueEvent(
       SLUG,
       event('closed'),
       async () => api,
@@ -98,7 +78,7 @@ describe('handleIssueEvent', () => {
     const db = await setup();
     const { api, requests } = github();
     for (let n = 1; n <= MAX_REOPENS; n += 1) {
-      await services(db).suite.handleIssueEvent(
+      await services(db).issues.events.handleIssueEvent(
         SLUG,
         event('closed'),
         async () => api,
@@ -108,7 +88,7 @@ describe('handleIssueEvent', () => {
       expect(issue?.state).toBe('open');
     }
     const before = requests.length;
-    await services(db).suite.handleIssueEvent(
+    await services(db).issues.events.handleIssueEvent(
       SLUG,
       event('closed'),
       async () => api,
@@ -125,7 +105,7 @@ describe('handleIssueEvent', () => {
   it('keeps the history of the issue as it is reopened', async () => {
     const db = await setup();
     const { api } = github();
-    await services(db).suite.handleIssueEvent(
+    await services(db).issues.events.handleIssueEvent(
       SLUG,
       event('closed'),
       async () => api,
@@ -146,9 +126,17 @@ describe('handleIssueEvent', () => {
       return github().api;
     };
     const db = await setup('fixed');
-    await services(db).suite.handleIssueEvent(SLUG, event('closed'), makeApi);
-    await services(db).suite.handleIssueEvent(SLUG, event('edited'), makeApi);
-    await services(db).suite.handleIssueEvent(
+    await services(db).issues.events.handleIssueEvent(
+      SLUG,
+      event('closed'),
+      makeApi,
+    );
+    await services(db).issues.events.handleIssueEvent(
+      SLUG,
+      event('edited'),
+      makeApi,
+    );
+    await services(db).issues.events.handleIssueEvent(
       SLUG,
       event('closed', 'someone', 99),
       makeApi,
@@ -159,7 +147,7 @@ describe('handleIssueEvent', () => {
   it('leaves an issue the app closed as it is when it is closed again', async () => {
     const db = await setup('fixed');
     const { api, requests } = github();
-    await services(db).suite.handleIssueEvent(
+    await services(db).issues.events.handleIssueEvent(
       SLUG,
       event('closed'),
       async () => api,
@@ -174,7 +162,7 @@ describe('handleIssueEvent', () => {
     async (state) => {
       const db = await setup(state, 2);
       const { api, requests } = github();
-      await services(db).suite.handleIssueEvent(
+      await services(db).issues.events.handleIssueEvent(
         SLUG,
         event('reopened'),
         async () => api,
@@ -187,7 +175,7 @@ describe('handleIssueEvent', () => {
   it('ignores what the app did itself, and does not answer its own reopening', async () => {
     const db = await setup();
     const { api, requests } = github();
-    await services(db).suite.handleIssueEvent(
+    await services(db).issues.events.handleIssueEvent(
       SLUG,
       event('closed', bot),
       async () => api,
@@ -195,7 +183,7 @@ describe('handleIssueEvent', () => {
     const issue = await stored(db);
     expect(issue?.state).toBe('open');
     const closed = await setup('fixed');
-    await services(closed).suite.handleIssueEvent(
+    await services(closed).issues.events.handleIssueEvent(
       SLUG,
       event('reopened', bot),
       async () => api,
@@ -213,7 +201,7 @@ describe('handleIssueEvent', () => {
     for (const sender of ['someone', bot]) {
       const db = await setup();
       const { api } = github();
-      await services(db).suite.handleIssueEvent(
+      await services(db).issues.events.handleIssueEvent(
         SLUG,
         event('deleted', sender),
         async () => api,
@@ -225,12 +213,12 @@ describe('handleIssueEvent', () => {
   it('ignores an issue the app did not open, in this or another repository', async () => {
     const db = await setup();
     const { api, requests } = github();
-    await services(db).suite.handleIssueEvent(
+    await services(db).issues.events.handleIssueEvent(
       SLUG,
       event('closed', 'someone', 99),
       async () => api,
     );
-    await services(db).suite.handleIssueEvent(
+    await services(db).issues.events.handleIssueEvent(
       SLUG,
       { ...event('closed'), repository: { full_name: 'acme/other' } },
       async () => api,
@@ -244,10 +232,22 @@ describe('handleIssueEvent', () => {
     const db = await setup();
     const { api, requests } = github();
     const make = async () => api;
-    await services(db).suite.handleIssueEvent(SLUG, event('edited'), make);
-    await services(db).suite.handleIssueEvent(SLUG, event('labeled'), make);
-    await services(db).suite.handleIssueEvent(SLUG, { action: 'closed' }, make);
-    await services(db).suite.handleIssueEvent(
+    await services(db).issues.events.handleIssueEvent(
+      SLUG,
+      event('edited'),
+      make,
+    );
+    await services(db).issues.events.handleIssueEvent(
+      SLUG,
+      event('labeled'),
+      make,
+    );
+    await services(db).issues.events.handleIssueEvent(
+      SLUG,
+      { action: 'closed' },
+      make,
+    );
+    await services(db).issues.events.handleIssueEvent(
       SLUG,
       { action: 'closed', issue: { number: 12 } },
       make,

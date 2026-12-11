@@ -7,6 +7,7 @@
 
 import { ApiError } from '@/lib/api';
 import { DomainRepository } from './repository';
+import { SiteReconciler } from './reconciler';
 import type { AddressReader, CheckSelection } from './ports';
 import type { Domain } from './repository';
 import type { Database } from '@/lib/cloudflare';
@@ -43,6 +44,8 @@ const MAX_NAMES = 500;
 export class DomainsService {
   /** The stored domains. */
   public readonly repository: DomainRepository;
+  /** Settles a repository's sites from what its sources say. */
+  public readonly reconciler: SiteReconciler;
   readonly #targets: AddressReader;
   readonly #checks: CheckSelection;
   readonly #domains: DomainRepository;
@@ -63,6 +66,7 @@ export class DomainsService {
     this.#checks = checks;
     this.repository = new DomainRepository(db);
     this.#domains = this.repository;
+    this.reconciler = new SiteReconciler(this.repository);
   }
 
   /**

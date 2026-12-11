@@ -66,7 +66,9 @@ export default async function GitHubPage({
     services(db).domains.repository.listDomains(user.id),
   ]);
   const added = new Set(domains.map((domain) => domain.host));
-  const githubOnly = await services(db).github.signedInWithGithub(user.id);
+  const githubOnly = await services(db).identity.providers.signedInWithGithub(
+    user.id,
+  );
   const deployed = repos.filter((repo) => repo.hosts.length > 0);
   const others = repos.filter((repo) => repo.hosts.length === 0);
 

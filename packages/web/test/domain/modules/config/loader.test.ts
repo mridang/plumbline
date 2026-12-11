@@ -14,8 +14,10 @@ const CONTENTS_REQUEST_PATH = /\/contents\/([^?]+)\?ref=(.+)$/u;
 const YAML_UNREADABLE_MESSAGE =
   /^plumbline\.yaml could not be read from GitHub/u;
 
-const loader = new Services(createDatabase(sqliteD1(...APP_MIGRATIONS).d1), {})
-  .suite;
+const { loader } = new Services(
+  createDatabase(sqliteD1(...APP_MIGRATIONS).d1),
+  {},
+).config;
 
 /** A GitHub that records its requests; `files` are the repository's files by name (a number is the status to answer with). */
 function github(files: Record<string, string | number> = {}) {

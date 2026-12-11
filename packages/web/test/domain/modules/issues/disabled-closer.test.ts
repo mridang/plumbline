@@ -3,7 +3,7 @@ import { services } from '@/domain/services';
 import { createDatabase } from '@/domain/db';
 
 import { GithubApiClient, readGitHubConfig } from '@/domain/modules/github';
-import { RepoPauser } from '@/domain/modules/issues/pauser';
+import { DisabledIssueCloser } from '@/domain/modules/issues/disabled-closer';
 import { publisherOf } from '../../../helpers/suite-parts';
 
 import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
@@ -52,71 +52,33 @@ const setup = async () => {
   return db;
 };
 
-const now = () => new Date('2026-01-01T00:00:00.000Z');
-
-/** A pauser over `db` that talks to GitHub through `fetcher` and hands closings to `background`. */
-const pauserOf = (
+/** A closer over `db` that talks to GitHub through `fetcher`. */
+const closerOf = (
   db: Awaited<ReturnType<typeof setup>>,
   fetcher: typeof fetch,
   appConfig: typeof config | null = config,
-  background: (work: Promise<unknown>) => void = () => undefined,
 ) => {
   const graph = services(db);
   const api = new GithubApiClient(appConfig, fetcher);
-  return new RepoPauser(
-    graph.repositories.disabled,
+  return new DisabledIssueCloser(
     {
-      installationOfRepo: async (repo) =>
+      installationOfRepo: async (repo: string) =>
         graph.github.links.installationOfRepo(repo),
       isConfigured: () => api.config !== null,
-      installationClient: async (installationId) =>
+      installationClient: async (installationId: number) =>
         api.installationClient(installationId),
     },
     publisherOf(db),
-    background,
   );
 };
 
 const NO_PAUSE = { pause: async () => undefined };
 
-describe('pauseRepo', () => {
-  it('stores the flag before anything else, and hands the closing to the background', async () => {
-    const db = await setup();
-    const { fetcher, calls } = github();
-    const jobs: Promise<unknown>[] = [];
-    await graphOf(db).domains.repository.markChecking(
-      7,
-      'site.test',
-      now().toISOString(),
-    );
-    await pauserOf(db, fetcher, config, (work) => jobs.push(work)).pauseRepo(
-      7,
-      'acme/site',
-      { now, ...NO_PAUSE },
-    );
-    expect(
-      await services(db).repositories.disabled.isRepoDisabled('acme/site'),
-    ).toBe(true);
-    expect(calls).toEqual([]);
-    expect(jobs).toHaveLength(1);
-    await Promise.all(jobs);
-    expect(
-      calls
-        .filter((c) => c.startsWith('PATCH'))
-        .toSorted((a, b) => Number(a > b) - Number(a < b)),
-    ).toEqual([
-      'PATCH /repos/acme/site/issues/12',
-      'PATCH /repos/acme/site/issues/13',
-    ]);
-    expect(
-      calls.filter((c) => c.startsWith('POST') && c.endsWith('/comments')),
-    ).toHaveLength(2);
-  });
-
+describe('closeIssuesOfDisabled', () => {
   it('closes the issues without opening or editing anything else', async () => {
     const db = await setup();
     const { fetcher, calls } = github();
-    await pauserOf(db, fetcher).closeIssuesOfDisabled('acme/site', NO_PAUSE);
+    await closerOf(db, fetcher).closeIssuesOfDisabled('acme/site', NO_PAUSE);
     expect(calls.filter((c) => CHECK_RUN_OR_ISSUE_CALL.test(c))).toEqual([]);
     const issues = await services(db).issues.state.issuesOfHost(
       'acme/site',
@@ -128,22 +90,11 @@ describe('pauseRepo', () => {
     ]);
   });
 
-  it('does nothing more when the checks were already off', async () => {
-    const db = await setup();
-    const { fetcher } = github();
-    const jobs: Promise<unknown>[] = [];
-    const pauser = pauserOf(db, fetcher, config, (work) => jobs.push(work));
-    const deps = { now, ...NO_PAUSE };
-    await pauser.pauseRepo(7, 'acme/site', deps);
-    await pauser.pauseRepo(7, 'acme/site', deps);
-    expect(jobs).toHaveLength(1);
-  });
-
   it('still turns checks off when GitHub is not set up or does not know the repository', async () => {
     const db = await setup();
     const { fetcher, calls } = github();
-    await pauserOf(db, fetcher, null).closeIssuesOfDisabled('acme/site');
-    await pauserOf(db, fetcher).closeIssuesOfDisabled('acme/unknown');
+    await closerOf(db, fetcher, null).closeIssuesOfDisabled('acme/site');
+    await closerOf(db, fetcher).closeIssuesOfDisabled('acme/unknown');
     expect(calls).toEqual([]);
   });
 
@@ -152,7 +103,7 @@ describe('pauseRepo', () => {
     const failing = (async () =>
       new Response('no', { status: 500 })) as typeof fetch;
     await expect(
-      pauserOf(db, failing).closeIssuesOfDisabled('acme/site'),
+      closerOf(db, failing).closeIssuesOfDisabled('acme/site'),
     ).resolves.toBeUndefined();
     expect(logs.args('error')).not.toEqual([]);
   });

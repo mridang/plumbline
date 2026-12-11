@@ -8,7 +8,7 @@
 import { RunDispatcher } from './dispatcher';
 import { IssueEventHandler } from './events';
 import { IssueHistoryRepository } from './history';
-import { RepoPauser } from './pauser';
+import { DisabledIssueCloser } from './disabled-closer';
 import { SuitePublisher } from './publisher';
 import { RunReportWriter } from './report-writer';
 import { IssueRepository } from './state';
@@ -29,8 +29,8 @@ export class IssuesService {
   public readonly dispatcher: RunDispatcher;
   /** Follows what people do to the issues the app opened. */
   public readonly events: IssueEventHandler;
-  /** Turns the checks of a repository off and closes its issues. */
-  public readonly pauser: RepoPauser;
+  /** Closes the issues of a repository whose checks are off. */
+  public readonly disabledCloser: DisabledIssueCloser;
 
   /**
    * Make the service.
@@ -44,16 +44,7 @@ export class IssuesService {
     this.report = new RunReportWriter(ports.comparisons, ports.checks);
     this.publisher = new SuitePublisher(this.state, this.report, ports.checks);
     this.dispatcher = new RunDispatcher(this.report);
-    this.events = new IssueEventHandler(
-      ports.disabled,
-      this.state,
-      this.publisher,
-    );
-    this.pauser = new RepoPauser(
-      ports.disabled,
-      ports.github,
-      this.publisher,
-      ports.background,
-    );
+    this.events = new IssueEventHandler(this.state, this.publisher);
+    this.disabledCloser = new DisabledIssueCloser(ports.github, this.publisher);
   }
 }

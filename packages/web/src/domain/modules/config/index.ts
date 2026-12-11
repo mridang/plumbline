@@ -19,6 +19,8 @@
 
 export { ConfigService } from './service';
 export type { ConfigDependencies } from './service';
+export { DeploymentRulesReader } from './deployment-rules';
+export type { DeploymentRules, RuleTarget } from './deployment-rules';
 export { GlobMatcher } from './globs';
 export { RepoConfigLoader, CONFIG_MAX_BYTES } from './loader';
 export { RuleEngine, ruleSetsOf } from './rules';

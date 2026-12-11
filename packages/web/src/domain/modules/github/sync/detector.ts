@@ -11,8 +11,8 @@
 
 import { z } from 'zod';
 
-import type { DomainsService } from '@/domain/modules/domains';
-import type { DeploymentStatus } from '@/domain/suite';
+import type { DeploymentStatus } from '../deployment';
+import type { HostReader } from '../ports';
 
 /** The Wrangler configuration file names. */
 const WRANGLER_FILE = /(^|\/)wrangler\.(jsonc|json|toml)$/u;
@@ -169,14 +169,14 @@ const CONFIG_FILE = /^plumbline\.(yaml|yml|json)$/u;
 
 /** Works out where a repository is deployed, from its files and its webhook deliveries. */
 export class DeploymentDetector {
-  readonly #domains: DomainsService;
+  readonly #domains: HostReader;
 
   /**
    * Make the detector.
    *
    * @param domains - reads the host out of an address
    */
-  public constructor(domains: DomainsService) {
+  public constructor(domains: HostReader) {
     this.#domains = domains;
   }
 

@@ -9,10 +9,11 @@
 import { ReadWriteScopes } from '@/lib/mcp';
 import { SCOPE_READ, SCOPE_WRITE, explainFailure } from './app';
 import type { FailureExplainer } from '@/lib/mcp';
-import type { DomainListData, ReportData } from './ui-types';
+import type { ToolContent } from './ui-types';
+
+export type { ToolContent };
 import type { User } from '@/domain/modules/identity';
-import type { ToolServices } from './tool-services';
-import type { Services } from '@/domain/services';
+import type { ToolGraph, ToolServices } from './tool-services';
 
 /**
  * What every tool in this app is given: who is calling, and the outside things
@@ -23,7 +24,7 @@ export interface ToolContext {
   readonly user: Readonly<User>;
   readonly services: ToolServices;
   /** The app's services over the database the tool asked for, built once per call. */
-  readonly graph: () => Services;
+  readonly graph: () => ToolGraph;
 }
 
 /**
@@ -36,20 +37,13 @@ export function toolContext(
   toolServices: ToolServices,
 ): ToolContext {
   // eslint-disable-next-line functional/no-let -- the graph is built on first use and reused for the rest of the call
-  let graph: Services | undefined;
+  let graph: ToolGraph | undefined;
   return {
     user,
     services: toolServices,
     graph: () => (graph ??= toolServices.graph()),
   };
 }
-
-/**
- * What this app's tools return as structured content: whatever the report view
- * or the domain-list view draws. A tool that answers in words alone returns
- * none.
- */
-export type ToolContent = ReportData | DomainListData;
 
 /** Which sign-in a call needs, by what the tool says about its own effects. */
 export const TOOL_SCOPES = new ReadWriteScopes(SCOPE_READ, SCOPE_WRITE);

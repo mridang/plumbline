@@ -26,10 +26,13 @@ describe('services', () => {
   it('is made of one member for each capability', () => {
     const db = createDatabase(sqliteD1(...APP_MIGRATIONS).d1);
     const members = Object.keys(services(db));
-    expect(members).toHaveLength(19);
+    expect(members).toHaveLength(28);
     expect(members).toEqual(
       expect.arrayContaining([
+        'applyIssueEvent',
         'badges',
+        'checkSites',
+        'collectScanRun',
         'config',
         'domains',
         'eraseAccountData',
@@ -37,17 +40,23 @@ describe('services', () => {
         'findDueSites',
         'findVisibleRepo',
         'github',
+        'handleDeployment',
         'identity',
         'issues',
+        'linkGithubAccount',
         'live',
         'mcp',
+        'pauseRepository',
         'push',
         'queue',
         'reports',
         'repositories',
+        'runQueuedScan',
         'scans',
         'siteOverview',
-        'suite',
+        'syncAccountRepositories',
+        'syncInstallation',
+        'syncRepositoryDeployments',
       ]),
     );
   });

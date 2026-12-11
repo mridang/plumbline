@@ -70,3 +70,10 @@ export interface DomainListData {
   /** The page on plumbline that lists the domains. */
   readonly link: string;
 }
+
+/**
+ * What this app's tools return as structured content: whatever the report view
+ * or the domain-list view draws. A tool that answers in words alone returns
+ * none.
+ */
+export type ToolContent = ReportData | DomainListData;

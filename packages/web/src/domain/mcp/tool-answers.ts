@@ -21,9 +21,8 @@ import type {
   ReportData,
   ReportProblem,
   ReportTally,
+  ToolContent,
 } from './ui-types';
-
-import type { ToolContent } from './tool-context';
 
 /** The page on plumbline that lists the domains. */
 export const DOMAINS_LINK = `${SITE_URL}/domains`;

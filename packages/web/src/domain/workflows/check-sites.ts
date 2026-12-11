@@ -8,19 +8,20 @@
  *
  * A scan is the container's work and takes tens of seconds, so a handful of
  * sites are checked together and the rest are left for the next deployment.
+ *
+ * Orchestration, listed exception: this class sequences the run history, the
+ * person's sites, the rules, the findings differ and the live feed, and it has
+ * two public methods (one site, or every site of a repository). The rules of
+ * what it does cannot be pulled apart from the order of those calls without
+ * changing behaviour, so the class is kept as it was.
  */
 
 import { sink } from '@/utils/log';
 
 import { FREE_LIMITS } from '@/domain/modules/queue';
 import { SiteUnreachableError } from '@/domain/modules/scans';
-import type { Deployment, Limits, PlanLimits } from '@/domain/modules/queue';
-import type {
-  Level,
-  RuleEngine,
-  SiteAddressParser,
-  SuiteConfig,
-} from '@/domain/modules/config';
+import type { Limits, PlanLimits } from '@/domain/modules/queue';
+import type { Level, RuleEngine, SuiteConfig } from '@/domain/modules/config';
 import type { RunReportWriter } from '@/domain/modules/issues';
 import type { DomainRepository } from '@/domain/modules/domains';
 import type {
@@ -35,35 +36,8 @@ import type {
 } from '@/domain/modules/reports';
 import type { Live } from '@/domain/modules/live';
 
-export type { Deployment };
-
 /** Sites checked for one deployment on the Free plan. */
 export const MAX_SITES = FREE_LIMITS.maxSites;
-
-/** Environment names that are a preview, a staging copy or a review app, not the live site. */
-const PREVIEW =
-  /preview|staging|review|dev|pull[-_ ]?request|(^|[-_ ])pr[-_ ]?\d/iu;
-
-/** The parts of a `deployment_status` delivery the checks need. */
-export interface DeploymentStatus {
-  readonly deployment_status?: {
-    readonly state?: string;
-    readonly environment?: string;
-    /** Where the deployed site can be reached. */
-    readonly environment_url?: string;
-  };
-  readonly deployment?: {
-    readonly sha?: string;
-    readonly ref?: string;
-    readonly environment?: string;
-    /** GitHub's own flag for a deployment that is short-lived, as a preview of a branch is. */
-    readonly transient_environment?: boolean;
-  };
-  readonly repository?: {
-    readonly full_name?: string;
-    readonly default_branch?: string;
-  };
-}
 
 /** What a run of one site came to. */
 export interface SiteOutcome {
@@ -98,13 +72,21 @@ export interface Deps {
   readonly kind?: SuiteRunKind;
 }
 
+/** What the work of a deployment can be given in place of the real thing, for tests. */
+export interface RunDeps extends Deps {
+  /** The app's public origin, for the link in a check to its report; no report is kept without it. */
+  readonly appUrl?: string;
+  /** Waits between two writes to GitHub; a short pause when not given. */
+  readonly pause?: () => Promise<void>;
+}
+
 /** Stands in for the scanner where none is given: a site cannot be scanned. */
 const noScanner = async (): Promise<SuiteRun> => {
   throw new Error('No scanner is available.');
 };
 
 /** Checks the sites of a deployment and stores what each run found. */
-export class DeploymentRunner {
+export class CheckSites {
   readonly #runs: RunHistoryRepository;
   readonly #domains: DomainRepository;
   readonly #runBuilder: SuiteRunBuilder;
@@ -112,7 +94,6 @@ export class DeploymentRunner {
   readonly #differ: FindingDiffer;
   readonly #report: RunReportWriter;
   readonly #limits: PlanLimits;
-  readonly #addresses: SiteAddressParser;
   readonly #defaultLevels: ReadonlyMap<string, Level>;
 
   /**
@@ -126,7 +107,6 @@ export class DeploymentRunner {
    * @param differ - tells what changed between two runs
    * @param report - counts findings
    * @param limits - batches the sites
-   * @param addresses - tells which addresses can be a site
    */
   public constructor(
     runs: RunHistoryRepository,
@@ -137,7 +117,6 @@ export class DeploymentRunner {
     differ: FindingDiffer,
     report: RunReportWriter,
     limits: PlanLimits,
-    addresses: SiteAddressParser,
   ) {
     this.#runs = runs;
     this.#domains = domains;
@@ -146,59 +125,7 @@ export class DeploymentRunner {
     this.#differ = differ;
     this.#report = report;
     this.#limits = limits;
-    this.#addresses = addresses;
     this.#defaultLevels = config.resolveRules(null, 'production').levels;
-  }
-
-  /**
-   * The address a delivery says the deployment can be reached at: its
-   * `environment_url`, when that is the address of a site. The `target_url` is
-   * never used: it is where the deployment's log is, not the site.
-   *
-   * @param delivery - the delivery
-   * @returns the address, or null
-   */
-  #reachableAt(delivery: Readonly<DeploymentStatus>): string | null {
-    const given = delivery.deployment_status?.environment_url;
-    if (!given || !this.#addresses.parse(given).ok) {
-      return null;
-    }
-    try {
-      const url = new URL(given);
-      return url.protocol === 'https:' ? url.href : null;
-    } catch {
-      return null;
-    }
-  }
-
-  /**
-   * What a `deployment_status` delivery is: null unless it reports a success.
-   * It is a preview when GitHub marks the deployment as short-lived or the
-   * environment is named like one, and the live site otherwise.
-   *
-   * @param delivery - the delivery
-   * @returns the deployment, or null
-   */
-  public classifyDeployment(
-    delivery: Readonly<DeploymentStatus>,
-  ): Deployment | null {
-    const repo = delivery.repository?.full_name;
-    if (delivery.deployment_status?.state !== 'success' || !repo) {
-      return null;
-    }
-    const name =
-      delivery.deployment_status.environment ??
-      delivery.deployment?.environment ??
-      '';
-    const preview =
-      delivery.deployment?.transient_environment === true || PREVIEW.test(name);
-    return {
-      environment: preview ? 'preview' : 'production',
-      name,
-      repo,
-      sha: delivery.deployment?.sha ?? null,
-      url: this.#reachableAt(delivery),
-    };
   }
 
   /**

@@ -18,6 +18,7 @@ import { SessionService } from './session';
 import { SignInService, callbackRequest } from './sign-in';
 import { UserRepository } from './repository';
 import { Account } from './account';
+import { SignInProviders } from './providers';
 import type { GithubLinkLookup } from './ports';
 import type { Signed } from './session';
 import type { Caller } from './guards/request-guard';
@@ -53,6 +54,8 @@ export class IdentityService {
   public readonly users: UserRepository;
   /** The person's account as the app shows it: connected assistants and the MCP address. */
   public readonly account: Account;
+  /** Which providers a person signed in with. */
+  public readonly providers: SignInProviders;
   readonly #better: BetterAuth;
   readonly #sessions: SessionService;
   readonly #guard: RequestGuard;
@@ -68,6 +71,7 @@ export class IdentityService {
   public constructor(deps: IdentityDependencies) {
     this.users = new UserRepository(deps.db);
     this.account = new Account(deps.db, deps.githubLinks);
+    this.providers = new SignInProviders(deps.db);
     this.#onGitHubSignIn = deps.onGitHubSignIn;
     this.#better = new BetterAuth(
       deps.db,

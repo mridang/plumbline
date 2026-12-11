@@ -8,15 +8,15 @@
 
 import { and, eq } from 'drizzle-orm';
 
-import { account, user } from '@/domain/db/schema';
-import type { Database } from '@/domain/db';
+import { account, user } from './schema';
+import type { Database } from '@/lib/cloudflare';
 
 /** Reads the providers people signed in with. */
-export class GithubSignInRepository {
+export class SignInProviders {
   readonly #db: Database;
 
   /**
-   * Make the repository.
+   * Make the reader.
    *
    * @param db - the database
    */

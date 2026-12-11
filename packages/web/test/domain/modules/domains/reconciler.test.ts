@@ -1,11 +1,11 @@
 import { describe, expect, it } from '@jest/globals';
 import { MAX_DOMAINS } from '@/domain/modules/domains';
 
-import { SiteReconciler } from '@/domain/modules/github/sync/reconciler';
+import { SiteReconciler } from '@/domain/modules/domains/reconciler';
 
-import { APP_MIGRATIONS } from '../../../../helpers/db/migrations';
-import { sqliteDatabase } from '../../../../helpers/db/sqlite-db';
-import { graphOf } from '../../../../helpers/graph';
+import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
+import { sqliteDatabase } from '../../../helpers/db/sqlite-db';
+import { graphOf } from '../../../helpers/graph';
 import type { SiteSource } from '@/domain/modules/domains';
 
 /** Compares strings in the default locale order, built once. */

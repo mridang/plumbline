@@ -4,7 +4,7 @@
  * The repositories whose checks a person turned off. While a repository is in
  * the table its deployment and push webhooks are discarded, the schedule skips
  * its sites and its issue events are ignored. Turning checks off also closes
- * the repository's open issues (see `suite/disable.ts`); this module only keeps
+ * the repository's open issues (see the `pause-repository` workflow); this module only keeps
  * the flag. A repository's own `plumbline.yaml` can turn checks off too
  * (`enabled: false`); that is kept in its own table, since the file is its
  * source of truth, and a repository is off when either says so. Only the person

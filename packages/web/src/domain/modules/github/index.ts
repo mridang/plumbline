@@ -11,8 +11,19 @@ export { GITHUB_PATH, GITHUB_STATE_COOKIE } from './app';
 export type { Delivery } from './sync/detector';
 export type { GitHubWebhookCall } from './delivery';
 export { DeploymentDetector } from './sync/detector';
-export { SiteReconciler } from './sync/reconciler';
 export { GithubApiClient } from './api-client';
+export { DeploymentClassifier } from './deployment';
+export type { Deployment, DeploymentStatus } from './deployment';
+export { MAX_REPOS } from './sync/sync';
+export type { Analysis, InstallationReading } from './sync/sync';
+export type {
+  ConfigReader,
+  DeploymentJob,
+  DeploymentJobs,
+  HostReader,
+  InstallationReads,
+  IssueEvents,
+} from './ports';
 export type { AnalysedRepo, GithubRepository } from './repositories/links';
 export type { RepoSwitches } from './ports';
 export { readGitHubConfig } from './config';

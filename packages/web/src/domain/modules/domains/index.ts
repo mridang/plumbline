@@ -17,3 +17,5 @@ export type {
   CheckSelection,
   Selection,
 } from './ports';
+export { SiteReconciler } from './reconciler';
+export type { KnownSites, SiteChanges, Settled } from './reconciler';

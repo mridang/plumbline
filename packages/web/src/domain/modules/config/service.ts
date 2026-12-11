@@ -5,6 +5,7 @@
  * `plumbline.yaml` and turn it into the rules a scan is judged by.
  */
 
+import { DeploymentRulesReader } from './deployment-rules';
 import { GlobMatcher } from './globs';
 import { RepoConfigLoader } from './loader';
 import { SiteAddressParser } from './addresses';
@@ -34,6 +35,8 @@ export class ConfigService {
   public readonly parser: SuiteConfig;
   /** Reads the file from GitHub. */
   public readonly loader: RepoConfigLoader;
+  /** Works out the rules a deployment is checked with. */
+  public readonly deploymentRules: DeploymentRulesReader;
 
   /**
    * Make the service.
@@ -46,5 +49,6 @@ export class ConfigService {
     this.rules = new RuleEngine(deps.catalogue);
     this.parser = new SuiteConfig(this.addresses, deps.catalogue);
     this.loader = new RepoConfigLoader(this.parser);
+    this.deploymentRules = new DeploymentRulesReader(this.parser, this.loader);
   }
 }

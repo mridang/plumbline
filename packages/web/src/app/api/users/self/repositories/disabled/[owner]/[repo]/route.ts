@@ -53,7 +53,7 @@ const disabledRepository = new Api<RepoContext>({
 })
   .on('PUT', {
     handle: async ({ caller }) => {
-      await services().suite.pauseRepo(
+      await services().pauseRepository.run(
         caller.uid,
         await mayManage(caller.uid, caller.repo),
       );

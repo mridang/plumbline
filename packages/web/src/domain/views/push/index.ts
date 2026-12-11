@@ -6,3 +6,6 @@
  * a view.
  */
 export { NotificationSettings } from './notification-settings';
+export { InstallIosHint } from './install-ios-hint';
+export { isIosSafari } from './ios-install';
+export { WORKER_URL } from './worker-url';

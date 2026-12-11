@@ -3,8 +3,8 @@ import { describe, expect, it } from '@jest/globals';
 import {
   registerWhenLoaded,
   ServiceWorker,
-  WORKER_URL,
 } from '@/domain/views/site/service-worker';
+import { WORKER_URL } from '@/domain/views/push/worker-url';
 import { recorder } from '../../../helpers/recorder';
 
 import { html } from '../../../helpers/render';

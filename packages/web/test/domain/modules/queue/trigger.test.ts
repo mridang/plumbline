@@ -1,5 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 import { Services } from '@/domain/services';
+import { ScannerService } from '@/domain/modules/scans';
 import { createDatabase } from '@/domain/db';
 
 import {
@@ -48,10 +49,10 @@ const triggerOf = (
         touchInstallation: async (id, at) =>
           graph.github.links.touchInstallation(id, at),
         syncAsApp: async (userId, id) => {
-          await graph.github.syncAsApp(userId, id);
+          await graph.syncInstallation.run(userId, id);
         },
       },
-      new ScanQueueService(graph.queue.pending, graph.suite),
+      new ScanQueueService(graph.queue.pending, new ScannerService()),
       new PlanLimits(),
       sender,
     ),

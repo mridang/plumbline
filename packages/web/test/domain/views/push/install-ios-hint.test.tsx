@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { InstallIosHint } from '@/domain/views/site/install-ios-hint';
+import { InstallIosHint } from '@/domain/views/push/install-ios-hint';
 import { html } from '../../../helpers/render';
 
 describe('InstallIosHint', () => {

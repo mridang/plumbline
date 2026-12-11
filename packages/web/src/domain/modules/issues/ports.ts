@@ -50,32 +50,6 @@ export interface ComparisonJudge {
   ): 'success' | 'failure' | 'neutral';
 }
 
-/** Which repositories have their checks off, and how to turn them off. */
-export interface DisabledRepositories {
-  /**
-   * Whether checks are off for the repository, by the switch or by its file.
-   *
-   * @param repo - the repository's full name
-   * @returns true when they are off
-   */
-  isRepoDisabled(repo: string): Promise<boolean>;
-  /**
-   * Turn the repository's checks off.
-   *
-   * @param userId - the person
-   * @param repo - the repository's full name
-   * @param at - when, as RFC 3339 text
-   * @returns true when this changed anything
-   */
-  disableRepo(userId: number, repo: string, at: string): Promise<boolean>;
-  /**
-   * Stop the repository's sites showing as checking.
-   *
-   * @param repo - the repository's full name
-   */
-  stopChecking(repo: string): Promise<void>;
-}
-
 /** Acting on GitHub as the app. */
 export interface GithubAccess {
   /**
@@ -104,8 +78,5 @@ export interface GithubAccess {
 export interface IssuesPorts {
   readonly checks: CheckLookup;
   readonly comparisons: ComparisonJudge;
-  readonly disabled: DisabledRepositories;
   readonly github: GithubAccess;
-  /** Runs work after the response has been sent. */
-  readonly background: (work: Promise<unknown>) => void;
 }

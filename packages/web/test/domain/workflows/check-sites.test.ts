@@ -4,20 +4,16 @@ import { domains } from '@/domain/modules/domains/schema';
 import { services } from '@/domain/services';
 import { createDatabase } from '@/domain/db';
 
-import { MAX_SITES } from '@/domain/suite/runs/runner';
+import { MAX_SITES } from '@/domain/workflows/check-sites';
 import { PAID_LIMITS, ScanFailedError } from '@/domain/modules/queue';
 import { SiteUnreachableError } from '@/domain/modules/scans';
 
-import { RULE_SETS } from '../../../helpers/config';
-import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
-import { sqliteD1 } from '../../../helpers/db/sqlite-d1';
-import { HTTP_SCHEME } from '../../../helpers/data.js';
-import { graphOf } from '../../../helpers/graph';
+import { RULE_SETS } from '../../helpers/config';
+import { APP_MIGRATIONS } from '../../helpers/db/migrations';
+import { sqliteD1 } from '../../helpers/db/sqlite-d1';
+import { HTTP_SCHEME } from '../../helpers/data';
+import { graphOf } from '../../helpers/graph';
 import type { SuiteRun } from '@/domain/modules/reports/run-builder';
-
-const classifier = services(
-  createDatabase(sqliteD1(...APP_MIGRATIONS).d1),
-).suite;
 
 const deployed = { repo: 'acme/site', sha: 'abc123' };
 
@@ -44,166 +40,20 @@ const setup = async (...hosts: string[]) => {
   return db;
 };
 
-describe('classifyDeployment', () => {
-  const status = (
-    state: string,
-    environment: string,
-    more: Record<string, unknown> = {},
-  ) => ({
-    deployment_status: { state, environment, ...more },
-    deployment: { sha: 'abc' },
-    repository: { full_name: 'acme/site' },
-  });
-
-  it('calls a successful deployment of the live site production', () => {
-    expect(
-      classifier.classifyDeployment(status('success', 'Production')),
-    ).toEqual({
-      environment: 'production',
-      name: 'Production',
-      repo: 'acme/site',
-      sha: 'abc',
-      url: null,
-    });
-  });
-
-  it.each(['pending', 'failure', 'in_progress'])(
-    'ignores state %s',
-    (state) => {
-      expect(
-        classifier.classifyDeployment(status(state, 'Production')),
-      ).toBeNull();
-    },
-  );
-
-  it.each([
-    'Preview',
-    'staging',
-    'dev',
-    'Review App',
-    'pr-12',
-    'pull-request-12',
-    'pull request 3',
-  ])('calls the %s environment a preview', (env) => {
-    expect(
-      classifier.classifyDeployment(status('success', env))?.environment,
-    ).toBe('preview');
-  });
-
-  it('calls a short-lived deployment a preview whatever it is named', () => {
-    expect(
-      classifier.classifyDeployment({
-        ...status('success', 'branch-x'),
-        deployment: { sha: 'abc', transient_environment: true },
-      })?.environment,
-    ).toBe('preview');
-  });
-
-  it('does not take a name that merely contains pr for a preview', () => {
-    expect(
-      classifier.classifyDeployment(status('success', 'Production-Europe'))
-        ?.environment,
-    ).toBe('production');
-  });
-
-  it('reads the address the deployment is reachable at, only when it is https', () => {
-    expect(
-      classifier.classifyDeployment(
-        status('success', 'Preview', {
-          environment_url: 'https://pr-3.site.test/',
-        }),
-      )?.url,
-    ).toBe('https://pr-3.site.test/');
-    expect(
-      classifier.classifyDeployment(
-        status('success', 'Preview', {
-          environment_url: `${HTTP_SCHEME}plain.test/`,
-        }),
-      )?.url,
-    ).toBeNull();
-    expect(
-      classifier.classifyDeployment(
-        status('success', 'Preview', { environment_url: 'not a url' }),
-      )?.url,
-    ).toBeNull();
-  });
-
-  it('never takes the target_url for the address: it is where the log is, not the site', () => {
-    expect(
-      classifier.classifyDeployment(
-        status('success', 'Production', {
-          target_url: 'https://t.site.test/',
-        }),
-      )?.url,
-    ).toBeNull();
-    expect(
-      classifier.classifyDeployment(
-        status('success', 'Production', {
-          environment_url: '',
-          target_url: 'https://github.com/acme/site/actions/runs/1/job/2',
-        }),
-      )?.url,
-    ).toBeNull();
-  });
-
-  it('does not take an address on GitHub or a registry for the site', () => {
-    expect(
-      classifier.classifyDeployment(
-        status('success', 'Production', {
-          environment_url: 'https://github.com/acme/site/actions/runs/1',
-        }),
-      )?.url,
-    ).toBeNull();
-    expect(
-      classifier.classifyDeployment(
-        status('success', 'Production', {
-          environment_url: 'https://www.npmjs.com/package/x',
-        }),
-      )?.url,
-    ).toBeNull();
-  });
-
-  it.each(['production', 'prd_foo', 'micro_svc'])(
-    'keeps the name of the environment, %s, whatever it is called',
-    (environment) => {
-      expect(
-        classifier.classifyDeployment(status('success', environment)),
-      ).toMatchObject({
-        environment: 'production',
-        name: environment,
-      });
-    },
-  );
-
-  it('ignores a delivery with no repository', () => {
-    expect(
-      classifier.classifyDeployment({
-        deployment_status: { state: 'success' },
-      }),
-    ).toBeNull();
-  });
-
-  it('takes the environment from the deployment when the status has none', () => {
-    expect(
-      classifier.classifyDeployment({
-        deployment_status: { state: 'success' },
-        deployment: { environment: 'preview' },
-        repository: { full_name: 'acme/site' },
-      })?.environment,
-    ).toBe('preview');
-  });
-});
-
 describe('checkDeployment', () => {
   it('runs the checks on each site of the repository and stores what they found', async () => {
     const db = await setup('a.test', 'b.test');
     const urls: string[] = [];
-    const outcomes = await services(db).suite.checkDeployment(1, deployed, {
-      run: async (url) => {
-        urls.push(url);
-        return finding('slow');
+    const outcomes = await services(db).checkSites.checkDeployment(
+      1,
+      deployed,
+      {
+        run: async (url) => {
+          urls.push(url);
+          return finding('slow');
+        },
       },
-    });
+    );
     // The sites are checked together, so which request comes first is not fixed.
     expect(urls.toSorted((a, b) => Number(a > b) - Number(a < b))).toEqual([
       'https://a.test/',
@@ -243,10 +93,14 @@ describe('checkDeployment', () => {
       },
       '2026-01-01T00:00:00.000Z',
     );
-    const [outcome] = await services(db).suite.checkDeployment(1, deployed, {
-      run: async () => finding('new problem'),
-      now: () => new Date('2026-01-02T00:00:00.000Z'),
-    });
+    const [outcome] = await services(db).checkSites.checkDeployment(
+      1,
+      deployed,
+      {
+        run: async () => finding('new problem'),
+        now: () => new Date('2026-01-02T00:00:00.000Z'),
+      },
+    );
     expect(outcome?.changes?.added.map((f) => f.message)).toEqual([
       'new problem',
     ]);
@@ -263,18 +117,22 @@ describe('checkDeployment', () => {
       runs += 1;
       return finding();
     };
-    await services(db).suite.checkDeployment(1, deployed, {
+    await services(db).checkSites.checkDeployment(1, deployed, {
       run,
       now: () => start,
     });
     const much = new Date(start.getTime() + 400 * 24 * 60 * 60 * 1000);
-    const [outcome] = await services(db).suite.checkDeployment(1, deployed, {
-      run,
-      now: () => much,
-    });
+    const [outcome] = await services(db).checkSites.checkDeployment(
+      1,
+      deployed,
+      {
+        run,
+        now: () => much,
+      },
+    );
     expect(outcome).toEqual({ host: 'a.test', skipped: 'recent' });
     expect(runs).toBe(1);
-    await services(db).suite.checkDeployment(
+    await services(db).checkSites.checkDeployment(
       1,
       { ...deployed, sha: 'def456' },
       { run, now: () => new Date(start.getTime() + 1000) },
@@ -289,8 +147,8 @@ describe('checkDeployment', () => {
       runs += 1;
       return finding();
     };
-    await services(db).suite.checkDeployment(1, deployed, { run });
-    await services(db).suite.checkDeployment(1, deployed, {
+    await services(db).checkSites.checkDeployment(1, deployed, { run });
+    await services(db).checkSites.checkDeployment(1, deployed, {
       run,
       force: true,
     });
@@ -299,14 +157,18 @@ describe('checkDeployment', () => {
 
   it('records nothing for a site that cannot be reached and goes on to the next', async () => {
     const db = await setup('a.test', 'b.test');
-    const outcomes = await services(db).suite.checkDeployment(1, deployed, {
-      run: async (url) => {
-        if (url.includes('a.test')) {
-          throw new Error('down');
-        }
-        return finding();
+    const outcomes = await services(db).checkSites.checkDeployment(
+      1,
+      deployed,
+      {
+        run: async (url) => {
+          if (url.includes('a.test')) {
+            throw new Error('down');
+          }
+          return finding();
+        },
       },
-    });
+    );
     expect(outcomes).toEqual([
       { host: 'a.test', skipped: 'unreachable' },
       expect.objectContaining({ host: 'b.test' }),
@@ -322,9 +184,13 @@ describe('checkDeployment', () => {
       (_, index) => `h${index}.test`,
     );
     const db = await setup(...hosts);
-    const outcomes = await services(db).suite.checkDeployment(1, deployed, {
-      run: async () => finding(),
-    });
+    const outcomes = await services(db).checkSites.checkDeployment(
+      1,
+      deployed,
+      {
+        run: async () => finding(),
+      },
+    );
     expect(outcomes).toHaveLength(MAX_SITES);
   });
 
@@ -334,10 +200,14 @@ describe('checkDeployment', () => {
       (_, index) => `h${index}.test`,
     );
     const db = await setup(...hosts);
-    const outcomes = await services(db).suite.checkDeployment(1, deployed, {
-      run: async () => finding(),
-      limits: PAID_LIMITS,
-    });
+    const outcomes = await services(db).checkSites.checkDeployment(
+      1,
+      deployed,
+      {
+        run: async () => finding(),
+        limits: PAID_LIMITS,
+      },
+    );
     expect(outcomes).toHaveLength(MAX_SITES + 2);
   });
 
@@ -349,9 +219,13 @@ describe('checkDeployment', () => {
       'theirs.test',
       'acme/site',
     );
-    const outcomes = await services(db).suite.checkDeployment(1, deployed, {
-      run: async () => finding(),
-    });
+    const outcomes = await services(db).checkSites.checkDeployment(
+      1,
+      deployed,
+      {
+        run: async () => finding(),
+      },
+    );
     expect(outcomes.map((o) => o.host)).toEqual(['a.test']);
   });
 });
@@ -365,12 +239,12 @@ describe('checkDeployment, the sites together and the commits apart', () => {
       runs += 1;
       return finding();
     };
-    await services(db).suite.checkDeployment(
+    await services(db).checkSites.checkDeployment(
       1,
       { repo: 'acme/site', sha: 'one' },
       { run, now: () => start },
     );
-    const [outcome] = await services(db).suite.checkDeployment(
+    const [outcome] = await services(db).checkSites.checkDeployment(
       1,
       { repo: 'acme/site', sha: 'two' },
       { run, now: () => new Date(start.getTime() + 1000) },
@@ -383,17 +257,21 @@ describe('checkDeployment, the sites together and the commits apart', () => {
     const db = await setup('a.test', 'b.test', 'c.test');
     let running = 0;
     let most = 0;
-    const outcomes = await services(db).suite.checkDeployment(1, deployed, {
-      run: async () => {
-        running += 1;
-        most = Math.max(most, running);
-        await new Promise((resolve) => {
-          setTimeout(resolve, 10);
-        });
-        running -= 1;
-        return finding();
+    const outcomes = await services(db).checkSites.checkDeployment(
+      1,
+      deployed,
+      {
+        run: async () => {
+          running += 1;
+          most = Math.max(most, running);
+          await new Promise((resolve) => {
+            setTimeout(resolve, 10);
+          });
+          running -= 1;
+          return finding();
+        },
       },
-    });
+    );
     expect(most).toBe(3);
     expect(outcomes.map((o) => o.host)).toEqual(['a.test', 'b.test', 'c.test']);
   });
@@ -406,11 +284,11 @@ describe('checkDeployment, the sites together and the commits apart', () => {
       runs += 1;
       return finding();
     };
-    await services(db).suite.checkDeployment(1, deployed, {
+    await services(db).checkSites.checkDeployment(1, deployed, {
       run,
       now: () => start,
     });
-    await services(db).suite.checkDeployment(1, deployed, {
+    await services(db).checkSites.checkDeployment(1, deployed, {
       run,
       now: () => start,
       force: true,
@@ -445,7 +323,7 @@ describe('checkSite and the history', () => {
 
   it('records a deployment run with its commit, counts and outcomes, so it can be listed and opened', async () => {
     const { db, domainId } = await withDomain();
-    await services(db).suite.checkSite(1, site, { run });
+    await services(db).checkSites.checkSite(1, site, { run });
     expect(await history(db, domainId)).toEqual([
       expect.objectContaining({
         kind: 'deployment',
@@ -461,7 +339,7 @@ describe('checkSite and the history', () => {
 
   it('records a run forced by a change to the rules as a config run', async () => {
     const { db, domainId } = await withDomain();
-    await services(db).suite.checkSite(1, site, {
+    await services(db).checkSites.checkSite(1, site, {
       run,
       force: true,
     });
@@ -471,7 +349,7 @@ describe('checkSite and the history', () => {
 
   it('records the kind it is given, and a run without counts or outcomes as one that cannot be opened', async () => {
     const { db, domainId } = await withDomain();
-    await services(db).suite.checkSite(1, site, {
+    await services(db).checkSites.checkSite(1, site, {
       run: async () => finding('slow'),
       kind: 'scheduled',
     });
@@ -489,11 +367,11 @@ describe('checkSite', () => {
   it('calls a run unchanged when it found what the previous one did', async () => {
     const db = await setup('a.test');
     const site = { host: 'a.test', repo: 'acme/site', sha: null };
-    const first = await services(db).suite.checkSite(1, site, {
+    const first = await services(db).checkSites.checkSite(1, site, {
       run: async () => finding('slow'),
     });
     expect(first.unchanged).toBe(false);
-    const outcome = await services(db).suite.checkSite(1, site, {
+    const outcome = await services(db).checkSites.checkSite(1, site, {
       run: async () => finding('slow'),
     });
     expect(outcome).toMatchObject({ unchanged: true });
@@ -527,7 +405,7 @@ describe('checkSite', () => {
       ],
       skipped: [],
     });
-    const outcome = await services(db).suite.checkSite(1, site, {
+    const outcome = await services(db).checkSites.checkSite(1, site, {
       run,
       levels: new Map([
         ['seo-viewport', 'error'],
@@ -546,16 +424,16 @@ describe('checkSite', () => {
     const db = await setup('a.test');
     const site = { host: 'a.test', repo: 'acme/site', sha: null };
     const run = async () => finding('slow');
-    await services(db).suite.checkSite(1, site, {
+    await services(db).checkSites.checkSite(1, site, {
       run,
       levels: new Map([['seo-viewport', 'on']]),
     });
-    const changed = await services(db).suite.checkSite(1, site, {
+    const changed = await services(db).checkSites.checkSite(1, site, {
       run,
       levels: new Map([['seo-viewport', 'warn']]),
     });
     expect(changed.unchanged).toBe(false);
-    const same = await services(db).suite.checkSite(1, site, {
+    const same = await services(db).checkSites.checkSite(1, site, {
       run,
       levels: new Map([['seo-viewport', 'warn']]),
     });
@@ -564,7 +442,7 @@ describe('checkSite', () => {
 
   it('is not unchanged when there is no earlier run to compare with', async () => {
     const db = await setup('a.test');
-    const outcome = await services(db).suite.checkSite(
+    const outcome = await services(db).checkSites.checkSite(
       1,
       { host: 'a.test', repo: null, sha: null },
       { run: async () => finding('slow') },
@@ -601,7 +479,7 @@ describe('checkSite, keeping only the checks the rules turn on', () => {
       'acme/site',
     );
     const levels = new Map<string, 'on'>([[enabled!, 'on']]);
-    await services(db).suite.checkSite(1, site, { run, levels });
+    await services(db).checkSites.checkSite(1, site, { run, levels });
     const [kept] = await graphOf(db).reports.runs.listRuns(
       1,
       { domainId: domain.id, host: 'a.test' },
@@ -618,7 +496,7 @@ describe('checkSite, keeping only the checks the rules turn on', () => {
 
   it('leaves out of the not-run list the checks the rules do not ask for', async () => {
     const db = await setup('a.test');
-    const result = await services(db).suite.checkSite(1, site, {
+    const result = await services(db).checkSites.checkSite(1, site, {
       run: async () => ({ ...finding('one'), skipped: [enabled!, 'other'] }),
       levels: new Map([[enabled!, 'on']]),
     });
@@ -656,11 +534,11 @@ describe('checkSite, telling the live dashboard', () => {
 
   it('says a check began, then what it found against the check before', async () => {
     const db = await setup('a.test');
-    await services(db).suite.checkSite(1, site, {
+    await services(db).checkSites.checkSite(1, site, {
       run: async () => finding('one'),
     });
     const { told, live } = recorder();
-    await services(db).suite.checkSite(1, site, {
+    await services(db).checkSites.checkSite(1, site, {
       run: async () => finding('one', 'two'),
       live,
     });
@@ -678,7 +556,7 @@ describe('checkSite, telling the live dashboard', () => {
   it('says a site did not answer when the scanner could not reach it', async () => {
     const db = await setup('a.test');
     const { told, live } = recorder();
-    await services(db).suite.checkSite(1, site, {
+    await services(db).checkSites.checkSite(1, site, {
       run: async () => {
         throw new SiteUnreachableError('no answer');
       },
@@ -693,7 +571,7 @@ describe('checkSite, telling the live dashboard', () => {
   it('says the check failed, not the site, when the scanner broke', async () => {
     const db = await setup('a.test');
     const { told, live } = recorder();
-    await services(db).suite.checkSite(1, site, {
+    await services(db).checkSites.checkSite(1, site, {
       run: async () => {
         throw new ScanFailedError('The scan stopped before it finished.');
       },
@@ -722,7 +600,7 @@ describe('checkSite, when the scheduled re-check comes round', () => {
 
   it('does not try a site that does not answer again until it is due', async () => {
     const db = await setup('a.test');
-    await services(db).suite.checkSite(1, site, {
+    await services(db).checkSites.checkSite(1, site, {
       now: () => new Date('2026-11-06T08:00:00.000Z'),
       run: async () => {
         throw new SiteUnreachableError('no answer');
@@ -734,7 +612,7 @@ describe('checkSite, when the scheduled re-check comes round', () => {
 
   it('keeps a site due when the scanner broke', async () => {
     const db = await setup('a.test');
-    await services(db).suite.checkSite(1, site, {
+    await services(db).checkSites.checkSite(1, site, {
       now: () => new Date('2026-11-06T08:00:00.000Z'),
       run: async () => {
         throw new ScanFailedError('The scan stopped before it finished.');
@@ -757,10 +635,10 @@ describe('checkSite, a check the scanner could not run', () => {
 
   it('keeps what the previous run found with that check, so a timeout does not look like a fix', async () => {
     const db = await setup('a.test');
-    await services(db).suite.checkSite(1, site, {
+    await services(db).checkSites.checkSite(1, site, {
       run: async () => previous,
     });
-    const outcome = await services(db).suite.checkSite(1, site, {
+    const outcome = await services(db).checkSites.checkSite(1, site, {
       run: async () => skippedNow(),
     });
     expect(outcome.findings?.map((f) => f.message)).toEqual(['old problem']);
@@ -769,16 +647,16 @@ describe('checkSite, a check the scanner could not run', () => {
 
   it('keeps nothing for a check whose rule is off now', async () => {
     const db = await setup('a.test');
-    await services(db).suite.checkSite(1, site, {
+    await services(db).checkSites.checkSite(1, site, {
       run: async () => previous,
       levels: new Map([[RULES[0]!, 'on']]),
     });
-    const outcome = await services(db).suite.checkSite(1, site, {
+    const outcome = await services(db).checkSites.checkSite(1, site, {
       run: async () => skippedNow(),
       levels: new Map([[RULES[0]!, 'on']]),
     });
     expect(outcome.findings).toHaveLength(1);
-    const off = await services(db).suite.checkSite(1, site, {
+    const off = await services(db).checkSites.checkSite(1, site, {
       run: async () => skippedNow(),
       levels: new Map([[RULES[1]!, 'on']]),
     });

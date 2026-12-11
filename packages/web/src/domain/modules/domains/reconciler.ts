@@ -19,8 +19,8 @@
  * exists. This is the only place that adds or drops a repository's sites.
  */
 
-import { MAX_DOMAINS } from '@/domain/modules/domains';
-import type { Domain, DomainRepository } from '@/domain/modules/domains';
+import { MAX_DOMAINS } from './repository';
+import type { Domain, DomainRepository } from './repository';
 
 /** What is known about a repository's sites right now. */
 export interface KnownSites {
@@ -47,6 +47,14 @@ export interface SiteChanges {
   readonly removed: readonly string[];
 }
 
+/** What settling one repository's sites left. */
+export interface Settled {
+  /** How many sites were newly added. */
+  readonly added: number;
+  /** The hosts the repository is deployed on, even where the limit on a person's domains kept a site off the dashboard. */
+  readonly hosts: readonly string[];
+}
+
 /** Settles a repository's sites from what its sources say. */
 export class SiteReconciler {
   readonly #domains: DomainRepository;
@@ -63,6 +71,31 @@ export class SiteReconciler {
   /** Whether a site is one a deployment or the file named, which outranks a fallback. */
   public isReal(site: Readonly<Domain>): boolean {
     return site.source === 'config' || site.source === 'deployment';
+  }
+
+  /**
+   * Settles a repository's sites from what its file and routes say and what its
+   * deployments have already reported (those are in the database), and tells
+   * what the repository is deployed on.
+   *
+   * @param userId - the person
+   * @param repo - the repository's full name
+   * @param known - what the file and the routes say
+   * @returns how many sites were added and the hosts it is deployed on
+   */
+  public async settle(
+    userId: number,
+    repo: string,
+    known: Readonly<KnownSites>,
+  ): Promise<Settled> {
+    const changes = await this.reconcile(userId, repo, known);
+    const sites = await this.#domains.listDomainsOfRepo(userId, repo);
+    const declared = known.declared ?? [];
+    const real = declared.length > 0 || sites.some((site) => this.isReal(site));
+    const deployedOn = new Set(sites.map((site) => site.host))
+      .union(new Set(declared))
+      .union(new Set(real ? [] : known.fallback));
+    return { added: changes.added.length, hosts: [...deployedOn] };
   }
 
   /**

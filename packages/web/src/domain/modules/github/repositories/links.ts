@@ -8,10 +8,8 @@
 
 import { and, asc, eq, inArray, lt } from 'drizzle-orm';
 
-import { users } from '@/domain/db/schema';
 import { githubInstallations, githubLinks, githubRepos } from '../schema';
-import type { Database } from '@/domain/db';
-import type { User } from '@/domain/modules/identity';
+import type { Database } from '@/lib/cloudflare';
 
 /** The GitHub account a person connected. */
 export type GitHubLink = typeof githubLinks.$inferSelect;
@@ -63,17 +61,6 @@ export class GithubRepository {
       .where(eq(githubLinks.user_id, userId))
       .limit(1);
     return row;
-  }
-
-  /** The person a GitHub account is linked to, or undefined when it is linked to no one. */
-  async linkedUser(githubId: number): Promise<User | undefined> {
-    const [row] = await this.db
-      .select({ user: users })
-      .from(githubLinks)
-      .innerJoin(users, eq(users.id, githubLinks.user_id))
-      .where(eq(githubLinks.github_id, githubId))
-      .limit(1);
-    return row?.user;
   }
 
   /**

@@ -1,17 +1,16 @@
 import { describe, expect, it } from '@jest/globals';
-import {
-  GithubApiClient,
-  SiteReconciler,
-  readGitHubConfig,
-} from '@/domain/modules/github';
+import { GithubApiClient, readGitHubConfig } from '@/domain/modules/github';
 import {
   CheckResults,
   FindingDiffer,
   PreviewBaseline,
   SuiteRunBuilder,
 } from '@/domain/modules/reports';
-import { DeploymentRunner } from '@/domain/suite/runs/runner';
+import { CheckSites } from '@/domain/workflows/check-sites';
+import { CheckPreview } from '@/domain/workflows/check-preview';
+import { PublishCheckIssues } from '@/domain/workflows/publish-check-issue';
 import {
+  DeploymentRulesReader,
   GlobMatcher,
   RepoConfigLoader,
   RuleEngine,
@@ -30,19 +29,18 @@ import { createDatabase } from '@/domain/db';
 
 import { CHECKS } from '@/domain/modules/checks';
 
-import { DeploymentHandler } from '@/domain/suite/runs/handler';
+import { HandleDeployment } from '@/domain/workflows/handle-deployment';
 
-import { RULE_SETS, configCatalogue } from '../../../helpers/config';
-import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
-import { sqliteD1 } from '../../../helpers/db/sqlite-d1';
-import { GITHUB_ENV } from '../../modules/github/github-test-kit';
-import { captureLogs } from '../../../helpers/logs';
-import { graphOf } from '../../../helpers/graph';
-import { checkLookup } from '../../../helpers/suite-parts';
-import type { RunDeps } from '@/domain/suite/runs/handler';
+import { RULE_SETS, configCatalogue } from '../../helpers/config';
+import { APP_MIGRATIONS } from '../../helpers/db/migrations';
+import { sqliteD1 } from '../../helpers/db/sqlite-d1';
+import { GITHUB_ENV } from '../modules/github/github-test-kit';
+import { captureLogs } from '../../helpers/logs';
+import { graphOf } from '../../helpers/graph';
+import { checkLookup } from '../../helpers/suite-parts';
+import type { RunDeps } from '@/domain/workflows/check-sites';
 import type { SuiteRun } from '@/domain/modules/reports';
-import type { Deployment } from '@/domain/suite/runs/runner';
-import type { GitHubConfig } from '@/domain/modules/github';
+import type { Deployment, GitHubConfig } from '@/domain/modules/github';
 
 const logs = captureLogs();
 
@@ -163,7 +161,6 @@ const handlerOf = (
     previewReports: graph.reports.previews,
   };
   const api = new GithubApiClient(cfg, fetcher);
-  const reconciler = new SiteReconciler(repos.domains);
   const globs = new GlobMatcher();
   const differ = new FindingDiffer();
   const rules = new RuleEngine(configCatalogue);
@@ -171,20 +168,21 @@ const handlerOf = (
   const addresses = new SiteAddressParser(graph.domains, graph.github);
   const suiteConfig = new SuiteConfig(addresses, configCatalogue);
   const writer = new RunReportWriter(baseline, checkLookup);
-  return new DeploymentHandler({
-    runs: repos.runs,
-    domains: repos.domains,
+  const publisher = new SuitePublisher(repos.suite, writer, checkLookup);
+  const dispatcher = new RunDispatcher(writer);
+  return new HandleDeployment({
     deployGaps: repos.deployGaps,
     disabled: repos.disabled,
-    previewReports: repos.previewReports,
-    github: {
-      installationClient: async (id) => api.installationClient(id),
-      reconcileSites: async (...args) => reconciler.reconcile(...args),
-    },
-    domainsService: graph.domains,
-    configLoader: new RepoConfigLoader(suiteConfig),
-    suiteConfig,
-    runner: new DeploymentRunner(
+    github: { installationClient: async (id) => api.installationClient(id) },
+    reconciler: graph.domains.reconciler,
+    rulesReader: new DeploymentRulesReader(
+      suiteConfig,
+      new RepoConfigLoader(suiteConfig),
+    ),
+    publisher,
+    globs,
+    addresses,
+    checkSites: new CheckSites(
       repos.runs,
       repos.domains,
       new SuiteRunBuilder(graph.reports, new CheckResults()),
@@ -193,15 +191,23 @@ const handlerOf = (
       differ,
       writer,
       new PlanLimits(),
-      addresses,
     ),
-    publisher: new SuitePublisher(repos.suite, writer, checkLookup),
-    dispatcher: new RunDispatcher(writer),
-    rules,
-    baseline,
-    globs,
-    differ,
-    addresses,
+    publishCheckIssues: new PublishCheckIssues({
+      domains: repos.domains,
+      publisher,
+      dispatcher,
+    }),
+    checkPreview: new CheckPreview({
+      runs: repos.runs,
+      domains: repos.domains,
+      previewReports: repos.previewReports,
+      domainsService: graph.domains,
+      publisher,
+      dispatcher,
+      rules,
+      baseline,
+      differ,
+    }),
   });
 };
 
@@ -215,12 +221,10 @@ const deploy = async (
   deps: RunDeps & { readonly fetcher?: typeof fetch } = {},
 ) => {
   const { fetcher, ...rest } = deps;
-  return handlerOf(db, cfg, fetcher).handleDeployment(
-    installation,
-    user,
-    deployed,
-    { pause: async () => undefined, ...rest },
-  );
+  return handlerOf(db, cfg, fetcher).run(installation, user, deployed, {
+    pause: async () => undefined,
+    ...rest,
+  });
 };
 
 const paths = (calls: Call[]) => calls.map((c) => `${c.method} ${c.path}`);
@@ -233,7 +237,7 @@ const domainRows = (db: Parameters<typeof graphOf>[0]) =>
 const gapsOf = async (db: Parameters<typeof graphOf>[0]) =>
   graphOf(db).repositories.deployGaps.listGaps('acme/site');
 
-describe('handleDeployment of the live site', () => {
+describe('HandleDeployment of the live site', () => {
   it('checks the site under the recommended rules and opens an issue for its errors', async () => {
     const db = await setup();
     const { fetcher, calls } = github();
@@ -355,7 +359,7 @@ describe('handleDeployment of the live site', () => {
   });
 });
 
-describe('handleDeployment of the live site, later deployments', () => {
+describe('HandleDeployment of the live site, later deployments', () => {
   it('says nothing about a site whose page and rules have not changed', async () => {
     const db = await setup();
     const first = github();
@@ -486,7 +490,7 @@ describe('handleDeployment of the live site, later deployments', () => {
   });
 });
 
-describe('handleDeployment of a repository whose checks are off', () => {
+describe('HandleDeployment of a repository whose checks are off', () => {
   it('checks nothing, stores nothing and calls GitHub for nothing', async () => {
     const db = await setup();
     await services(db).repositories.disabled.disableRepo(7, 'acme/site');
@@ -507,7 +511,7 @@ describe('handleDeployment of a repository whose checks are off', () => {
   });
 });
 
-describe('handleDeployment of a repository whose plumbline.yaml turns checks off', () => {
+describe('HandleDeployment of a repository whose plumbline.yaml turns checks off', () => {
   const off = { 'plumbline.yaml': 'enabled: false\n' };
 
   it('checks nothing, remembers the flag and closes the open issues saying the file did it', async () => {
@@ -696,7 +700,7 @@ describe('handleDeployment of a repository whose plumbline.yaml turns checks off
   });
 });
 
-describe('handleDeployment, the life of the issues', () => {
+describe('HandleDeployment, the life of the issues', () => {
   const later = (sha: string) => ({
     now: () => new Date(Date.now() + 3_600_000),
     sha,
@@ -823,7 +827,7 @@ describe('handleDeployment, the life of the issues', () => {
   it('pauses between its writes to GitHub unless told not to', async () => {
     const db = await setup();
     let pauses = 0;
-    await handlerOf(db, config, github().fetcher).handleDeployment(5, 7, live, {
+    await handlerOf(db, config, github().fetcher).run(5, 7, live, {
       run: failing(),
       pause: async () => {
         pauses += 1;
@@ -858,7 +862,7 @@ describe('handleDeployment, the life of the issues', () => {
   });
 });
 
-describe('handleDeployment, telling the repository', () => {
+describe('HandleDeployment, telling the repository', () => {
   const asks = { 'plumbline.yaml': 'dispatch: true\n' };
 
   it('sends repository_dispatch events for the live site when the file asks for them', async () => {
@@ -933,7 +937,7 @@ describe('a forced check', () => {
   });
 });
 
-describe('handleDeployment of a preview', () => {
+describe('HandleDeployment of a preview', () => {
   it('checks the address of the deployment and reports it on the commit', async () => {
     const db = await setup();
     const { fetcher, calls } = github();
@@ -1058,7 +1062,7 @@ describe('handleDeployment of a preview', () => {
   });
 });
 
-describe('handleDeployment of a preview, the rules in use', () => {
+describe('HandleDeployment of a preview, the rules in use', () => {
   it('uses the production rules for the live site and the preview rules for the preview', async () => {
     const files = {
       'plumbline.yaml':
@@ -1156,7 +1160,7 @@ describe('handleDeployment of a preview, the rules in use', () => {
   });
 });
 
-describe('handleDeployment, the sites a deployment names', () => {
+describe('HandleDeployment, the sites a deployment names', () => {
   const sitesOf = async (db: Awaited<ReturnType<typeof setup>>) => {
     const domains = await domainRows(db).listDomainsOfRepo(7, 'acme/site');
     return domains
@@ -1350,7 +1354,7 @@ describe('handleDeployment, the sites a deployment names', () => {
   });
 });
 
-describe('handleDeployment of a preview, against the live site', () => {
+describe('HandleDeployment of a preview, against the live site', () => {
   /** A run that finds these checks, each as an error unless it is said to be a warning. */
   const finding =
     (...ids: string[]) =>

@@ -165,7 +165,7 @@ export class ScannerService {
 
   /**
    * What a job is about: jobs with the same key are the same work, so only the
-   * newest is run (see `domain/suite/repositories/pending-scans.ts`). A deployment of a live site
+   * newest is run (see `domain/modules/queue/repository.ts`). A deployment of a live site
    * is the whole repository, a preview is its address, a change of rules is kept
    * apart from deployments so that neither replaces the other.
    */

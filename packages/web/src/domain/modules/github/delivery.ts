@@ -21,13 +21,17 @@
 
 import { sink } from '@/utils/log';
 import type { Delivery, DeploymentDetector } from './sync/detector';
-import type { SuiteService } from '@/domain/suite';
+import type { DeploymentClassifier } from './deployment';
 import type { DeliveryRepository } from './repositories/deliveries';
-import type { ScanJob, ScanQueue, SuiteJob } from '@/domain/modules/queue';
-import type { RepoSwitches } from './ports';
+import type {
+  DeploymentJob,
+  DeploymentJobs,
+  InstallationReads,
+  IssueEvents,
+  RepoSwitches,
+} from './ports';
 import type { GithubRepository } from './repositories/links';
 import type { GithubApiClient } from './api-client';
-import type { GithubSyncService } from './sync/sync';
 import type { Origin } from '@/lib/core';
 
 /** What GitHub's handlers are given for one delivery: its payload, its event and id, and the request. */
@@ -51,33 +55,16 @@ const REREADING_ACTIONS = new Map<string, readonly string[]>([
   ['installation', ['new_permissions_accepted', 'unsuspend', 'created']],
 ]);
 
-/** What the delivery service asks of the suite. */
-export type GithubSuite = Pick<
-  SuiteService,
-  'classifyDeployment' | 'handleIssueEvent' | 'loadConfig'
-> & {
-  /**
-   * Leave a job with the scan queue.
-   *
-   * @param queue - the queue binding
-   * @param job - the job
-   * @returns whether a message was sent
-   */
-  enqueueScan(
-    queue: ScanQueue | undefined,
-    job: Readonly<ScanJob>,
-  ): Promise<boolean>;
-};
-
 /** What the service is made of. */
 export interface GithubDeliveryDependencies {
-  readonly suite: () => GithubSuite;
-  readonly queue: () => Parameters<GithubSuite['enqueueScan']>[0];
+  readonly classifier: DeploymentClassifier;
+  readonly jobs: DeploymentJobs;
+  readonly issueEvents: IssueEvents;
+  readonly rereads: InstallationReads;
   readonly github: GithubRepository;
   readonly disabled: RepoSwitches;
   readonly deliveries: DeliveryRepository;
   readonly deployments: DeploymentDetector;
-  readonly githubReader: GithubSyncService;
   readonly githubApi: GithubApiClient;
   readonly origins: Origin;
   readonly runInBackground: (work: Promise<unknown>) => void;
@@ -136,7 +123,7 @@ export class GithubDeliveryService {
       return;
     }
     const { deliveries, github, disabled, origins } = this.#deps;
-    const deployed = this.#deps.suite().classifyDeployment(delivery);
+    const deployed = this.#deps.classifier.classify(delivery);
     const owner = await github.ownerOfInstallation(installationId);
     const checkable =
       deployed !== null &&
@@ -175,11 +162,11 @@ export class GithubDeliveryService {
     if (installationId === undefined || !githubApi.config) {
       return;
     }
-    await this.#deps
-      .suite()
-      .handleIssueEvent(githubApi.config.slug, delivery, async () =>
-        githubApi.installationClient(installationId),
-      );
+    await this.#deps.issueEvents.handleIssueEvent(
+      githubApi.config.slug,
+      delivery,
+      async () => githubApi.installationClient(installationId),
+    );
   }
 
   /**
@@ -197,7 +184,7 @@ export class GithubDeliveryService {
     ...context
   }: GitHubWebhookCall<Delivery>): Promise<void> {
     const installationId = delivery.installation?.id;
-    const { deployments, githubReader, github, disabled, githubApi, origins } =
+    const { deployments, rereads, github, disabled, githubApi, origins } =
       this.#deps;
     if (installationId === undefined || !githubApi.config) {
       return;
@@ -215,7 +202,7 @@ export class GithubDeliveryService {
       rereadsOnAction ||
       (context.event === 'push' && deployments.touchesWrangler(delivery))
     ) {
-      this.#deps.runInBackground(githubReader.syncAsApp(owner, installationId));
+      this.#deps.runInBackground(rereads.reread(owner, installationId));
     }
     const repo = delivery.repository?.full_name;
     const pushesConfig =
@@ -246,12 +233,9 @@ export class GithubDeliveryService {
    *
    * @param job - what to check
    */
-  async #leaveJob(job: SuiteJob): Promise<void> {
+  async #leaveJob(job: DeploymentJob): Promise<void> {
     try {
-      await this.#deps.suite().enqueueScan(this.#deps.queue(), {
-        kind: 'deployment',
-        ...job,
-      });
+      await this.#deps.jobs.enqueue(job);
     } catch (error) {
       sink.error('suite job not kept', job.deployed.repo, error);
     }

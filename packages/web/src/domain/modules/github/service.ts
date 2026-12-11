@@ -2,29 +2,34 @@
  * @packageDocumentation
  *
  * Everything the GitHub App does for plumbline: talking to GitHub as the app,
- * linking a person's GitHub account, reading a person's repositories and
- * settling their sites, finding where a repository is deployed, and taking in
- * the deliveries GitHub sends. The service needs the suite (to read a
- * repository's configuration and to run the checks of a deployment) and the
- * suite needs the service, so the suite is handed over as a function that is
- * only called once a delivery or a sync arrives.
+ * linking a person's GitHub account, reading a person's repositories, finding
+ * where a repository is deployed, and taking in the deliveries GitHub sends.
+ * What a delivery or a sync does to other subjects (queueing a scan, reading a
+ * configuration file, following an issue, settling sites) comes in through
+ * ports, which are only called once a delivery or a sync arrives.
  */
 
+import { DeploymentClassifier } from './deployment';
 import { DeploymentDetector } from './sync/detector';
 import { GithubApiClient } from './api-client';
 import { GithubDeliveryService } from './delivery';
-import { GithubSignInRepository } from './repositories/sign-in';
 import { GithubRepository } from './repositories/links';
 import { GithubSyncService } from './sync/sync';
 import { RepoName } from './repo-name';
 import { DeliveryRepository } from './repositories/deliveries';
-import { SiteReconciler } from './sync/reconciler';
-import type { SyncAllResult, SyncResult } from './sync/sync';
-import type { GithubSuite } from './delivery';
-import type { RepoSwitches } from './ports';
+import type { InstallationReading } from './sync/sync';
+import type {
+  ConfigReader,
+  DeploymentJobs,
+  HostReader,
+  InstallationReads,
+  IssueEvents,
+  RepoSwitches,
+} from './ports';
+import type { SiteAddressCheck } from './deployment';
 import type { GitHubIdentity } from './api-client';
-import type { Database } from '@/domain/db';
-import type { DomainsService } from '@/domain/modules/domains';
+import type { Database } from '@/lib/cloudflare';
+import type { GitHubClient } from '@/lib/github';
 import type { Origin } from '@/lib/core';
 import type { GitHubConfig } from './config';
 
@@ -35,15 +40,21 @@ export interface GithubDependencies {
   /** Whether a repository's checks are off. */
   readonly disabled: RepoSwitches;
   /** Reads host names. */
-  readonly domains: DomainsService;
+  readonly hosts: HostReader;
+  /** Tells which addresses can be a site. */
+  readonly addresses: SiteAddressCheck;
+  /** Reads a repository's configuration file. */
+  readonly configs: ConfigReader;
   /** The app's settings, or null when GitHub is not set up here. */
   readonly config: GitHubConfig | null;
   /** The `fetch` GitHub is called with. */
   readonly fetcher: typeof fetch;
-  /** The suite, once it has been built. */
-  readonly suite: () => GithubSuite;
-  /** The queue of scan jobs, when the Worker has one. */
-  readonly queue: () => Parameters<GithubSuite['enqueueScan']>[0];
+  /** Leaves the jobs deliveries start. */
+  readonly jobs: DeploymentJobs;
+  /** Follows what people do to the issues of the app. */
+  readonly issueEvents: IssueEvents;
+  /** Reads an installation again when it changed. */
+  readonly rereads: InstallationReads;
   /** Works out this site's origin. */
   readonly origins: Origin;
   /** Runs work after the response has been sent. */
@@ -55,8 +66,7 @@ export class GithubService {
   /** What is known of the person's GitHub link. */
   public readonly links: GithubRepository;
   readonly #api: GithubApiClient;
-  readonly #signIn: GithubSignInRepository;
-  readonly #reconciler: SiteReconciler;
+  readonly #classifier: DeploymentClassifier;
   readonly #detector: DeploymentDetector;
   readonly #sync: GithubSyncService;
   readonly #deliveries: GithubDeliveryService;
@@ -69,28 +79,19 @@ export class GithubService {
    */
   public constructor(deps: GithubDependencies) {
     this.#api = new GithubApiClient(deps.config, deps.fetcher);
-    this.#signIn = new GithubSignInRepository(deps.db);
     this.links = new GithubRepository(deps.db);
-    this.#reconciler = new SiteReconciler(deps.domains.repository);
-    this.#detector = new DeploymentDetector(deps.domains);
-    this.#sync = new GithubSyncService(
-      this.links,
-      deps.domains.repository,
-      this.#reconciler,
-      this.#detector,
-      this.#api,
-      {
-        loadConfig: async (...args) => deps.suite().loadConfig(...args),
-      },
-    );
+    this.#detector = new DeploymentDetector(deps.hosts);
+    this.#classifier = new DeploymentClassifier(deps.addresses);
+    this.#sync = new GithubSyncService(this.#detector, deps.configs);
     this.#deliveries = new GithubDeliveryService({
-      suite: deps.suite,
-      queue: deps.queue,
+      classifier: this.#classifier,
+      jobs: deps.jobs,
+      issueEvents: deps.issueEvents,
+      rereads: deps.rereads,
       github: this.links,
       disabled: deps.disabled,
       deliveries: new DeliveryRepository(deps.db),
       deployments: this.#detector,
-      githubReader: this.#sync,
       githubApi: this.#api,
       origins: deps.origins,
       runInBackground: deps.background,
@@ -160,16 +161,6 @@ export class GithubService {
   }
 
   /**
-   * Whether the person signed in with GitHub, and so has no Google account.
-   *
-   * @param uid - the person's id
-   * @returns whether GitHub is their only sign-in
-   */
-  public async signedInWithGithub(uid: number): Promise<boolean> {
-    return this.#signIn.signedInWithGithub(uid);
-  }
-
-  /**
    * A repository's name as `owner/name`, or null when it cannot be one.
    *
    * @param owner - the owner from the path
@@ -192,69 +183,27 @@ export class GithubService {
   }
 
   /**
-   * Whether a site is one a deployment or the file named, which outranks a fallback.
+   * Read an installation's repositories with a client and find where each is deployed.
    *
-   * @param site - the site
-   * @returns whether it is
-   */
-  public isRealSite(site: Parameters<SiteReconciler['isReal']>[0]): boolean {
-    return this.#reconciler.isReal(site);
-  }
-
-  /**
-   * Bring the person's sites of a repository in line with what is known.
-   *
-   * @param userId - the person's id
-   * @param repo - the repository
-   * @param known - what the sources name
-   * @returns what was added and removed
-   */
-  public async reconcileSites(
-    userId: number,
-    repo: string,
-    known: Parameters<SiteReconciler['reconcile']>[2],
-  ): ReturnType<SiteReconciler['reconcile']> {
-    return this.#reconciler.reconcile(userId, repo, known);
-  }
-
-  /**
-   * Read one installation as the app and store what was found.
-   *
-   * @param userId - the person's id
-   * @param installationId - the installation
-   * @returns what was read
-   */
-  public async syncAsApp(
-    userId: number,
-    installationId: number,
-  ): Promise<SyncResult> {
-    return this.#sync.syncAsApp(userId, installationId);
-  }
-
-  /**
-   * Read an installation's repositories with a client and store what was found.
-   *
-   * @param userId - the person's id
-   * @param installationId - the installation
    * @param api - the installation's client
-   * @returns what was read
+   * @returns every repository listed and what reading each found
    */
-  public async syncInstallation(
-    userId: number,
-    installationId: number,
-    api: Parameters<GithubSyncService['syncInstallation']>[2],
-  ): Promise<SyncResult> {
-    return this.#sync.syncInstallation(userId, installationId, api);
+  public async analyseInstallation(
+    api: GitHubClient,
+  ): Promise<InstallationReading> {
+    return this.#sync.analyseInstallation(api);
   }
 
   /**
-   * Read every installation the person owns. A failing one is skipped, not fatal.
+   * Work out what a `deployment_status` delivery is a deployment of.
    *
-   * @param userId - the person's id
-   * @returns what was read
+   * @param delivery - the delivery
+   * @returns the deployment, or null when it is not one to check
    */
-  public async syncAll(userId: number): Promise<SyncAllResult> {
-    return this.#sync.syncAll(userId);
+  public classifyDeployment(
+    delivery: Parameters<DeploymentClassifier['classify']>[0],
+  ): ReturnType<DeploymentClassifier['classify']> {
+    return this.#classifier.classify(delivery);
   }
 
   /** The webhook secret of the app; none means webhooks are not set up here. */

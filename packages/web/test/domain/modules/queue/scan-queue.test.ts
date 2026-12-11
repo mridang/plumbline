@@ -1,5 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 import { createDatabase } from '@/domain/db';
+import { ScannerService } from '@/domain/modules/scans';
 
 import {
   LEASE_MS,
@@ -51,7 +52,7 @@ const setup = () => {
   };
   const service = new ScanQueueService(
     graphOf(db).queue.pending,
-    graphOf(db).suite,
+    new ScannerService(),
   );
   return { made, db, sent, queue, service };
 };

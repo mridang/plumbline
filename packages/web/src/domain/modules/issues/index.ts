@@ -12,7 +12,7 @@
  *
  * @example
  * ```ts
- * const issues = new IssuesService(db, { checks, comparisons, disabled, github, background });
+ * const issues = new IssuesService(db, { checks, comparisons, github });
  * const actions = await issues.publisher.syncIssues(api, report);
  * const history = await issues.history.issuesOf('acme/site', 'site.test');
  * ```
@@ -47,8 +47,8 @@ export type {
 export { RunDispatcher } from './dispatcher';
 export type { DispatchRun } from './dispatcher';
 export { IssueEventHandler } from './events';
-export { RepoPauser } from './pauser';
-export type { PauseDeps } from './pauser';
+export { DisabledIssueCloser } from './disabled-closer';
+export type { CloseDeps } from './disabled-closer';
 export type {
   Comparison,
   Environment,
@@ -60,7 +60,6 @@ export type {
 export type {
   CheckLookup,
   ComparisonJudge,
-  DisabledRepositories,
   GithubAccess,
   IssueCheck,
   IssuesPorts,

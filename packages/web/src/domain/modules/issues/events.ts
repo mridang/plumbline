@@ -11,30 +11,22 @@
  */
 
 import type { IssueDelivery } from './model';
-import type { DisabledRepositories } from './ports';
 import type { IssueRepository } from './state';
 import type { SuitePublisher } from './publisher';
 import type { GitHubClient } from '@/lib/github';
 
 /** Looks after the issues the app opened when people change them. */
 export class IssueEventHandler {
-  readonly #disabled: DisabledRepositories;
   readonly #suite: IssueRepository;
   readonly #publisher: SuitePublisher;
 
   /**
    * Make the handler.
    *
-   * @param disabled - the repositories whose checks are off
    * @param suite - the stored issues
    * @param publisher - reopens issues
    */
-  public constructor(
-    disabled: DisabledRepositories,
-    suite: IssueRepository,
-    publisher: SuitePublisher,
-  ) {
-    this.#disabled = disabled;
+  public constructor(suite: IssueRepository, publisher: SuitePublisher) {
     this.#suite = suite;
     this.#publisher = publisher;
   }
@@ -51,7 +43,8 @@ export class IssueEventHandler {
 
   /**
    * Whether the app opened an issue of the delivery's repository, and what
-   * became of it. `makeApi` is only called when the app has to answer on GitHub.
+   * became of it. A repository whose checks are off is not asked about here:
+   * the `apply-issue-event` workflow checks that first. `makeApi` is only called when the app has to answer on GitHub.
    *
    * @param slug - the app's slug
    * @param delivery - the delivery
@@ -65,9 +58,6 @@ export class IssueEventHandler {
     const repo = delivery.repository?.full_name;
     const number = delivery.issue?.number;
     if (!repo || number === undefined) {
-      return;
-    }
-    if (await this.#disabled.isRepoDisabled(repo)) {
       return;
     }
     const stored = await this.#suite.issueNumbered(repo, number);

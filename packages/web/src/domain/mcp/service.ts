@@ -24,10 +24,10 @@ import { ToolDomainFinder } from './tools/domain-finder';
 import type { RateLimitDeps } from './request-limits';
 import type { Token } from '@/lib/mcp';
 import type { IdentityService, User } from '@/domain/modules/identity';
+import type { ToolGraph } from './tool-services';
 import type { Database } from '@/domain/db';
 import type { DomainsService } from '@/domain/modules/domains';
 import type { ReportsService } from '@/domain/modules/reports';
-import type { Services } from '@/domain/services';
 
 /** The browser origins of the assistants that connect to us, besides our own. */
 const ASSISTANT_HOSTS: readonly string[] = [
@@ -50,7 +50,7 @@ export interface McpDependencies {
   /** Reads report ids. */
   readonly reports: ReportsService;
   /** The app's services, which the tools reach for when they are called. */
-  readonly graph: () => Services;
+  readonly graph: () => ToolGraph;
 }
 
 /** The MCP endpoint and what its tools answer with. */

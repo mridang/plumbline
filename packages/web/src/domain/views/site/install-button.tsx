@@ -2,7 +2,7 @@
 
 import { buttonClass } from '@/lib/ui';
 
-import { InstallIosHint } from './install-ios-hint';
+import { InstallIosHint } from '../push/install-ios-hint';
 import { useInstallPrompt } from './use-install-prompt';
 import type { ReactElement } from 'react';
 

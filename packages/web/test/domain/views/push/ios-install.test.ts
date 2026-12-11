@@ -6,11 +6,11 @@ import {
   readInstallEnvironment,
   rememberDismissed,
   shouldOfferIosInstall,
-} from '@/domain/views/site/ios-install';
+} from '@/domain/views/push/ios-install';
 import type {
   InstallEnvironment,
   InstallHost,
-} from '@/domain/views/site/ios-install';
+} from '@/domain/views/push/ios-install';
 
 /** Real user-agent strings, as the browsers send them. */
 const AGENTS = {

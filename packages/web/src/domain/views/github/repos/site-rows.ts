@@ -9,9 +9,11 @@
 import { controlOf } from './checks-control';
 import { NO_FILTER, queryOf } from './site-filter';
 import { WORST_FIRST } from './site-state';
-import type { ChecksControl } from './checks-control';
 import type { Filter } from './site-filter';
-import type { RepoStatus, SiteStatus } from '@/domain/workflows';
+import type { SiteRow } from './site-row';
+import type { RepoStatus } from '@/domain/workflows';
+
+export type { SiteRow };
 
 /** Orders names the way the viewer's locale does. */
 const NAME_COLLATOR = new Intl.Collator();
@@ -27,21 +29,6 @@ export function viewOf(value?: string): View {
 /** The dashboard's address for a view and a filter, so a shared link shows the same list. */
 export function dashboardHref(view: View, filter: Filter = NO_FILTER): string {
   return `/dashboard${queryOf(filter, view)}`;
-}
-
-/** One site of the dashboard with what is known about its repository. */
-export interface SiteRow {
-  /** Unique across the table. */
-  readonly key: string;
-  /** The repository, or null for a site added by hand. */
-  readonly repo: string | null;
-  readonly site: SiteStatus;
-  /** How many issues are open for the repository's checks. */
-  readonly openIssues: number;
-  /** Whether checks are turned off for the repository. */
-  readonly paused: boolean;
-  /** What the viewer may do with the repository's checks switch. */
-  readonly control: ChecksControl;
 }
 
 /** What the table can be sorted by. */

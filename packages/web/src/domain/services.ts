@@ -50,20 +50,38 @@ import { Broadcaster, LiveService } from '@/domain/modules/live';
 import { RepositoriesService } from '@/domain/modules/repositories';
 import { McpService } from '@/domain/mcp';
 import { PushService } from '@/domain/modules/push';
-import { PreviewBaseline, ReportsService } from '@/domain/modules/reports';
+import {
+  CheckResults,
+  FindingDiffer,
+  PreviewBaseline,
+  ReportsService,
+  SuiteRunBuilder,
+} from '@/domain/modules/reports';
 import { IssuesService } from '@/domain/modules/issues';
 import {
+  ScannerService,
   ScansService,
   secondsUntilNextRun,
   waitMessage,
 } from '@/domain/modules/scans';
-import { SuiteService } from '@/domain/suite';
 import {
+  ApplyIssueEvent,
+  CheckPreview,
+  CheckSites,
+  CollectScanRun,
   EraseAccountData,
   FindDisabledRepos,
   FindDueSites,
   FindVisibleRepo,
+  HandleDeployment,
+  LinkGithubAccount,
+  PauseRepository,
+  PublishCheckIssues,
+  RunQueuedScan,
   SiteOverview,
+  SyncAccountRepositories,
+  SyncInstallation,
+  SyncRepositoryDeployments,
 } from '@/domain/workflows';
 import { SITE_NAME, SITE_URL } from '@/domain/shell/site';
 import { getDatabase } from '@/domain/db';
@@ -165,11 +183,20 @@ export class Services {
   readonly config: ConfigService;
   readonly queue: QueueService;
   readonly issues: IssuesService;
-  readonly suite: SuiteService;
   readonly identity: IdentityService;
   readonly badges: BadgeService;
   readonly live: LiveService;
   readonly push: PushService;
+  readonly checkSites: CheckSites;
+  readonly handleDeployment: HandleDeployment;
+  readonly runQueuedScan: RunQueuedScan;
+  readonly collectScanRun: CollectScanRun;
+  readonly syncRepositoryDeployments: SyncRepositoryDeployments;
+  readonly syncInstallation: SyncInstallation;
+  readonly syncAccountRepositories: SyncAccountRepositories;
+  readonly applyIssueEvent: ApplyIssueEvent;
+  readonly pauseRepository: PauseRepository;
+  readonly linkGithubAccount: LinkGithubAccount;
   readonly eraseAccountData: EraseAccountData;
   readonly findDueSites: FindDueSites;
   readonly findVisibleRepo: FindVisibleRepo;
@@ -193,6 +220,7 @@ export class Services {
     const scanQueue = env.SCAN_QUEUE
       ? new CloudflareQueue(env.SCAN_QUEUE)
       : undefined;
+    const scanner = new ScannerService();
     const outbound: typeof fetch = identifiedFetch(
       env.fetcher ?? (async (input, init) => fetch(input, init)),
     );
@@ -259,10 +287,7 @@ export class Services {
           (await this.github.links.getLink(userId)) !== undefined,
       },
       onGitHubSignIn: async (appUserId, accessToken) =>
-        this.repositories.access.replaceAccess(
-          appUserId,
-          await this.github.reachableRepositories(accessToken),
-        ),
+        this.linkGithubAccount.run(appUserId, accessToken),
       db,
       config: authSettings(settings),
       origins: appOrigins,
@@ -284,19 +309,28 @@ export class Services {
     this.github = new GithubService({
       db,
       disabled: this.repositories.disabled,
-      domains: this.domains,
+      hosts: { parseHost: (raw) => this.domains.parseHost(raw) },
+      addresses: { parse: (value) => this.config.addresses.parse(value) },
+      configs: {
+        loadConfig: async (...args) => this.config.loader.loadConfig(...args),
+      },
       config: readGitHubConfig(settings),
       fetcher: outbound,
-      suite: () => ({
-        classifyDeployment: (delivery) =>
-          this.suite.classifyDeployment(delivery),
-        handleIssueEvent: async (...args) =>
-          this.suite.handleIssueEvent(...args),
-        loadConfig: async (...args) => this.suite.loadConfig(...args),
-        enqueueScan: async (sender, job) =>
-          this.queue.scans.enqueueScan(sender, job),
-      }),
-      queue: () => scanQueue,
+      jobs: {
+        enqueue: async (job) =>
+          this.queue.scans.enqueueScan(scanQueue, {
+            kind: 'deployment',
+            ...job,
+          }),
+      },
+      issueEvents: {
+        handleIssueEvent: async (slug, delivery, makeApi) =>
+          this.applyIssueEvent.run(slug, delivery, makeApi),
+      },
+      rereads: {
+        reread: async (userId, installationId) =>
+          this.syncInstallation.run(userId, installationId),
+      },
       origins: appOrigins,
       background,
     });
@@ -317,13 +351,13 @@ export class Services {
         touchInstallation: async (installationId, at) =>
           this.github.links.touchInstallation(installationId, at),
         syncAsApp: async (userId, installationId) => {
-          await this.github.syncAsApp(userId, installationId);
+          await this.syncInstallation.run(userId, installationId);
         },
       },
       scanner: {
-        keyOf: (job) => this.suite.keyOf(job),
+        keyOf: (job) => scanner.keyOf(job),
         runJobThrough: async (namespace, name, job) =>
-          this.suite.runJobThrough(namespace, name, job),
+          scanner.runJobThrough(namespace, name, job),
       },
       sender: scanQueue,
     });
@@ -331,14 +365,6 @@ export class Services {
     this.issues = new IssuesService(db, {
       checks: { find: (id) => findCheck(id), has: (id) => isCheckId(id) },
       comparisons: baseline,
-      disabled: {
-        isRepoDisabled: async (repo) =>
-          this.repositories.disabled.isRepoDisabled(repo),
-        disableRepo: async (userId, repo, at) =>
-          this.repositories.disabled.disableRepo(userId, repo, at),
-        stopChecking: async (repo) =>
-          this.repositories.disabled.stopChecking(repo),
-      },
       github: {
         installationOfRepo: async (repo) =>
           this.github.links.installationOfRepo(repo),
@@ -346,17 +372,79 @@ export class Services {
         installationClient: async (installationId) =>
           this.github.installationClient(installationId),
       },
+    });
+    const differ = new FindingDiffer();
+    const runBuilder = new SuiteRunBuilder(this.reports, new CheckResults());
+    this.checkSites = new CheckSites(
+      this.reports.history,
+      this.domains.repository,
+      runBuilder,
+      this.config.parser,
+      this.config.rules,
+      differ,
+      this.issues.report,
+      this.queue.limits,
+    );
+    const { publisher, dispatcher } = this.issues;
+    this.handleDeployment = new HandleDeployment({
+      deployGaps: this.repositories.deployGaps,
+      disabled: this.repositories.disabled,
+      github: this.github,
+      reconciler: this.domains.reconciler,
+      rulesReader: this.config.deploymentRules,
+      publisher,
+      globs: this.config.globs,
+      addresses: this.config.addresses,
+      checkSites: this.checkSites,
+      publishCheckIssues: new PublishCheckIssues({
+        domains: this.domains.repository,
+        publisher,
+        dispatcher,
+      }),
+      checkPreview: new CheckPreview({
+        runs: this.reports.history,
+        domains: this.domains.repository,
+        previewReports: this.reports.previews,
+        domainsService: this.domains,
+        publisher,
+        dispatcher,
+        rules: this.config.rules,
+        baseline,
+        differ,
+      }),
+    });
+    this.runQueuedScan = new RunQueuedScan({
+      disabled: this.repositories.disabled,
+      github: this.github,
+      limits: this.queue.limits,
+      checkSites: this.checkSites,
+      handleDeployment: this.handleDeployment,
+    });
+    this.collectScanRun = new CollectScanRun({ scanner, runBuilder });
+    this.syncRepositoryDeployments = new SyncRepositoryDeployments({
+      github: this.github,
+      domains: this.domains,
+    });
+    this.syncInstallation = new SyncInstallation({
+      github: this.github,
+      sync: this.syncRepositoryDeployments,
+    });
+    this.syncAccountRepositories = new SyncAccountRepositories({
+      github: this.github,
+      installation: this.syncInstallation,
+    });
+    this.applyIssueEvent = new ApplyIssueEvent({
+      disabled: this.repositories.disabled,
+      issues: this.issues,
+    });
+    this.pauseRepository = new PauseRepository({
+      disabled: this.repositories.disabled,
+      issues: this.issues,
       background,
     });
-    this.suite = new SuiteService({
-      domains: this.domains,
-      reports: this.reports,
+    this.linkGithubAccount = new LinkGithubAccount({
       github: this.github,
       repositories: this.repositories,
-      config: this.config,
-      issues: this.issues,
-      baseline,
-      limits: this.queue.limits,
     });
     this.push = new PushService(
       db,

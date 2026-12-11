@@ -162,7 +162,7 @@ export class ProbeScanner extends DurableObject<CloudflareEnv> {
 
   /** Scan `url` and say what the run found. */
   private async scan(graph: Services, url: string): Promise<SuiteRun> {
-    return graph.suite.collectRun(this.startScan(url));
+    return graph.collectScanRun.run(this.startScan(url));
   }
 
   /**
@@ -172,7 +172,7 @@ export class ProbeScanner extends DurableObject<CloudflareEnv> {
    */
   private async perform(job: Readonly<ScanJob>): Promise<void> {
     const graph = this.#graph;
-    await graph.suite.performJob(job, {
+    await graph.runQueuedScan.run(job, {
       env: this.env,
       live: graph.live,
       scan: async (url) => this.scan(graph, url),
