@@ -1,10 +1,10 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { SiteView, sections } from '@/domain/modules/github/views/repos/site-view';
+import { SiteView, sections } from '@/domain/views/github/repos/site-view';
 import { CHECKS } from '@/domain/modules/checks';
-import { htmlAt } from '../../../../../helpers/render';
-import { double } from '../../../../../helpers/double';
-import { testServices } from '../../../../../helpers/graph';
+import { htmlAt } from '../../../../helpers/render';
+import { double } from '../../../../helpers/double';
+import { testServices } from '../../../../helpers/graph';
 import type { Domain } from '@/domain/modules/domains';
 import type { Report, RunSummary } from '@/domain/modules/reports';
 

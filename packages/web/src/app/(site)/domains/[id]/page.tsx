@@ -1,7 +1,7 @@
 import { notFound, redirect } from 'next/navigation';
 import { services } from '@/domain/services';
 
-import { siteHref, SiteView } from '@/domain/modules/github/views';
+import { siteHref, SiteView } from '@/domain/views/github';
 import { RUNS_SHOWN } from '@/domain/views/reports';
 import { Container, PageHeading } from '@/lib/ui';
 import { getDatabase } from '@/domain/db';

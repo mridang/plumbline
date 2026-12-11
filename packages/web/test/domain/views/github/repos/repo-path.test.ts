@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { repoPath } from '@/domain/modules/github/views/repos/repo-path';
+import { repoPath } from '@/domain/views/github/repos/repo-path';
 
 describe('repoPath', () => {
   it('is /repos/{owner}/{name}', () => {

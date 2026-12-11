@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { BadgeMenu } from '@/domain/modules/github/views/repos/badge-menu';
-import { htmlAt } from '../../../../../helpers/render';
+import { BadgeMenu } from '@/domain/views/github/repos/badge-menu';
+import { htmlAt } from '../../../../helpers/render';
 
 describe('BadgeMenu', () => {
   const out = htmlAt(

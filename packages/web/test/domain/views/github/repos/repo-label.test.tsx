@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { RepoLabel, splitRepo } from '@/domain/modules/github/views/repos/repo-label';
-import { html } from '../../../../../helpers/render';
+import { RepoLabel, splitRepo } from '@/domain/views/github/repos/repo-label';
+import { html } from '../../../../helpers/render';
 
 /** Matches owner span. */
 const OWNER_SPAN = /text-muted">acme\/<\/span>/u;

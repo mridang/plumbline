@@ -4,11 +4,11 @@ import {
   CheckForm,
   checksToSend,
   saveChecks,
-} from '@/domain/modules/github/views/repos/check-form';
+} from '@/domain/views/github/repos/check-form';
 import { ProblemError } from '@/domain/modules/http';
-import { recordingFetch } from '../../../../../helpers/recorder';
-import { htmlAt } from '../../../../../helpers/render';
-import type { CheckSection } from '@/domain/modules/github/views/repos/check-form';
+import { recordingFetch } from '../../../../helpers/recorder';
+import { htmlAt } from '../../../../helpers/render';
+import type { CheckSection } from '@/domain/views/github/repos/check-form';
 
 /** Matches the checked CSP checkbox. */
 const CSP_CHECKED_INPUT = /id="check-csp"[^>]* checked="" value="csp"/u;

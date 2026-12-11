@@ -9,7 +9,7 @@
 import { appOrigins } from '@/lib/cloudflare';
 import { Api, ApiError } from '@/lib/api';
 import { services } from '@/domain/services';
-import { NOT_INSTALLER } from '@/domain/modules/github/views';
+import { NOT_INSTALLER } from '@/domain/views/github';
 
 export const dynamic = 'force-dynamic';
 

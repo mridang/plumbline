@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { services } from '@/domain/services';
 
-import { RepoLabel, siteHref } from '@/domain/modules/github/views';
+import { RepoLabel, siteHref } from '@/domain/views/github';
 import {
   Badge,
   Callout,

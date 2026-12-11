@@ -17,7 +17,7 @@ import {
   sortRows,
   StatusFilterBar,
   summaryOf,
-} from '@/domain/modules/github/views';
+} from '@/domain/views/github';
 import {
   ConnectionIndicator,
   EmptyState,
@@ -31,7 +31,7 @@ import {
   applyEvent,
   parseEvent,
 } from '@/domain/modules/live';
-import type { Filter, Sort, View } from '@/domain/modules/github/views';
+import type { Filter, Sort, View } from '@/domain/views/github';
 import type { Connection } from '@/lib/ui';
 import type { ReactElement } from 'react';
 import type { RepoStatus } from '@/domain/modules/live';

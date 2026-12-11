@@ -4,9 +4,9 @@ import {
   ChecksMenuItem,
   ChecksSwitch,
   PAUSE_WARNING,
-} from '@/domain/modules/github/views/repos/checks-switch';
-import { NOT_INSTALLER } from '@/domain/modules/github/views/repos/checks-messages';
-import { htmlAt } from '../../../../../helpers/render';
+} from '@/domain/views/github/repos/checks-switch';
+import { NOT_INSTALLER } from '@/domain/views/github/repos/checks-messages';
+import { htmlAt } from '../../../../helpers/render';
 
 /** Matches aria describedby attribute. */
 const ARIA_DESCRIBEDBY_ATTRIBUTE = /aria-describedby="([^"]+)"/u;

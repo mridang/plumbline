@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { RulesNote } from '@/domain/modules/github/views/repos/rules-note';
-import { html } from '../../../../../helpers/render';
+import { RulesNote } from '@/domain/views/github/repos/rules-note';
+import { html } from '../../../../helpers/render';
 
 describe('RulesNote', () => {
   it('says which checks the results cover and where the rules come from', () => {

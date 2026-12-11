@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { setRepoChecks } from '@/domain/modules/github/views/repos/repo-checks';
+import { setRepoChecks } from '@/domain/views/github/repos/repo-checks';
 
 /** A transport that records what it was asked and answers with `status`. */
 function transport(status = 204) {

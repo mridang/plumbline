@@ -1,7 +1,7 @@
 import { redirect } from 'next/navigation';
 import { services } from '@/domain/services';
 
-import { filterOf, viewOf } from '@/domain/modules/github/views';
+import { filterOf, viewOf } from '@/domain/views/github';
 import { Container, PageHeading } from '@/lib/ui';
 import { getDatabase } from '@/domain/db';
 

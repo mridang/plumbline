@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { SiteCard, SiteCards } from '@/domain/modules/github/views/repos/site-cards';
-import { htmlAt } from '../../../../../helpers/render';
+import { SiteCard, SiteCards } from '@/domain/views/github/repos/site-cards';
+import { htmlAt } from '../../../../helpers/render';
 import type { RepoStatus } from '@/domain/modules/live';
 
 const NOW = Date.parse('2026-01-02T00:00:00.000Z');

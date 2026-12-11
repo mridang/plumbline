@@ -1,8 +1,8 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { NO_FILTER, countsOf } from '@/domain/modules/github/views/repos/site-filter';
-import { StatusFilterBar } from '@/domain/modules/github/views/repos/status-filter-bar';
-import { htmlAt } from '../../../../../helpers/render';
+import { NO_FILTER, countsOf } from '@/domain/views/github/repos/site-filter';
+import { StatusFilterBar } from '@/domain/views/github/repos/status-filter-bar';
+import { htmlAt } from '../../../../helpers/render';
 
 /** Matches the pressed failing filter button. */
 const PRESSED_FAILING_BUTTON =

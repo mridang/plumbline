@@ -4,8 +4,8 @@ import {
   StatusBadge,
   StatusDot,
   worstState,
-} from '@/domain/modules/github/views/repos/site-state';
-import { html } from '../../../../../helpers/render';
+} from '@/domain/views/github/repos/site-state';
+import { html } from '../../../../helpers/render';
 
 describe('worstState', () => {
   it('picks the state that needs the most attention', () => {

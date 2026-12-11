@@ -13,13 +13,13 @@ import {
   toggleStatus,
   togglePaused,
   worstResult,
-} from '@/domain/modules/github/views/repos/site-filter';
+} from '@/domain/views/github/repos/site-filter';
 import {
   clusterRows,
   rowsOf,
   sortRows,
-} from '@/domain/modules/github/views/repos/site-rows';
-import type { Filter } from '@/domain/modules/github/views/repos/site-filter';
+} from '@/domain/views/github/repos/site-rows';
+import type { Filter } from '@/domain/views/github/repos/site-filter';
 import type { RepoStatus, SiteState } from '@/domain/modules/live';
 
 const site = (host: string, state: SiteState) => ({

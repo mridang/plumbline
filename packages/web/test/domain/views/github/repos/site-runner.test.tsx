@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { SiteRunner } from '@/domain/modules/github/views/repos/site-runner';
-import { htmlAt } from '../../../../../helpers/render';
+import { SiteRunner } from '@/domain/views/github/repos/site-runner';
+import { htmlAt } from '../../../../helpers/render';
 
 /** Matches a disabled button. */
 const DISABLED_BUTTON = /<button[^>]*disabled=""/u;

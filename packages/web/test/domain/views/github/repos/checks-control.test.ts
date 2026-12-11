@@ -3,11 +3,11 @@ import { describe, expect, it } from '@jest/globals';
 import {
   controlOf,
   lockedReason,
-} from '@/domain/modules/github/views/repos/checks-control';
+} from '@/domain/views/github/repos/checks-control';
 import {
   NOT_INSTALLER,
   TURNED_OFF_IN_FILE,
-} from '@/domain/modules/github/views/repos/checks-messages';
+} from '@/domain/views/github/repos/checks-messages';
 
 describe('lockedReason', () => {
   it('is null for the installer while the file does not turn checks off', () => {

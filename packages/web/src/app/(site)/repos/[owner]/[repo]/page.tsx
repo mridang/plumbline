@@ -9,7 +9,7 @@ import {
   STATES,
   StatusBadge,
   worstState,
-} from '@/domain/modules/github/views';
+} from '@/domain/views/github';
 import { RUNS_SHOWN } from '@/domain/views/reports';
 import { Callout, Container, Dot, Section, TabList, TabPanel } from '@/lib/ui';
 

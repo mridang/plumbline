@@ -4,8 +4,8 @@ import {
   ResultBadge,
   SiteStanding,
   SiteStateMarker,
-} from '@/domain/modules/github/views/repos/site-status';
-import { htmlAt } from '../../../../../helpers/render';
+} from '@/domain/views/github/repos/site-status';
+import { htmlAt } from '../../../../helpers/render';
 
 describe('SiteStanding', () => {
   it('shows the result as the badge and nothing else for a live site', () => {

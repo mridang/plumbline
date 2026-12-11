@@ -1,8 +1,8 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { DEFAULT_SORT, rowsOf } from '@/domain/modules/github/views/repos/site-rows';
-import { SitesTable } from '@/domain/modules/github/views/repos/sites-table';
-import { htmlAt } from '../../../../../helpers/render';
+import { DEFAULT_SORT, rowsOf } from '@/domain/views/github/repos/site-rows';
+import { SitesTable } from '@/domain/views/github/repos/sites-table';
+import { htmlAt } from '../../../../helpers/render';
 import type { RepoStatus } from '@/domain/modules/live';
 
 /** The clock the page was made with: a day after the first deployment. */

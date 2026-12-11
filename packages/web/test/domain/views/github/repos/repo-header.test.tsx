@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { RepoHeader } from '@/domain/modules/github/views/repos/repo-header';
-import { htmlAt } from '../../../../../helpers/render';
+import { RepoHeader } from '@/domain/views/github/repos/repo-header';
+import { htmlAt } from '../../../../helpers/render';
 
 /** Matches a disabled switch button. */
 const DISABLED_SWITCH_PATTERN =

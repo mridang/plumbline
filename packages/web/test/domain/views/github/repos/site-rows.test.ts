@@ -12,7 +12,7 @@ import {
   rowsOf,
   sortRows,
   viewOf,
-} from '@/domain/modules/github/views/repos/site-rows';
+} from '@/domain/views/github/repos/site-rows';
 import type { RepoStatus, SiteState } from '@/domain/modules/live';
 
 const site = (

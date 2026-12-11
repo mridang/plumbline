@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { siteHref } from '@/domain/modules/github/views/repos/site-href';
+import { siteHref } from '@/domain/views/github/repos/site-href';
 
 describe('siteHref', () => {
   it('names the repository page and the site tab', () => {

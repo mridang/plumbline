@@ -3,8 +3,8 @@ import { describe, expect, it } from '@jest/globals';
 import {
   SiteActions,
   sitePageOf,
-} from '@/domain/modules/github/views/repos/site-actions';
-import { htmlAt } from '../../../../../helpers/render';
+} from '@/domain/views/github/repos/site-actions';
+import { htmlAt } from '../../../../helpers/render';
 
 describe('sitePageOf', () => {
   it('is the site’s tab on its repository’s page', () => {
