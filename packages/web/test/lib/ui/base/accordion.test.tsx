@@ -23,12 +23,12 @@ describe('AccordionItem', () => {
   });
 
   it('draws a rule beneath it, but not under the last item', () => {
-    expect(
-      cssClassesOf(html(<AccordionItem>x</AccordionItem>), 'details'),
-    ).toContain('border-b');
-    expect(
-      cssClassesOf(html(<AccordionItem>x</AccordionItem>), 'details'),
-    ).toContain('last:border-b-0');
+    const classes = cssClassesOf(
+      html(<AccordionItem>x</AccordionItem>),
+      'details',
+    );
+    expect(classes).toContain('border-b');
+    expect(classes).toContain('last:border-b-0');
   });
 
   it('starts open when asked', () => {

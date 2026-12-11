@@ -6,15 +6,17 @@ import { cssClassesOf, html } from '../../../helpers/render';
 describe('Skeleton', () => {
   it('is a bar-toned rounded shape by default, hidden from assistive technology', () => {
     const out = html(<Skeleton />);
-    expect(cssClassesOf(out, 'span')).toContain('bg-ink/10');
-    expect(cssClassesOf(out, 'span')).toContain('rounded-control');
+    const classes = cssClassesOf(out, 'span');
+    expect(classes).toContain('bg-ink/10');
+    expect(classes).toContain('rounded-control');
     expect(out).toContain('aria-hidden="true"');
   });
 
   it('is a lighter block with card corners for a photo or card', () => {
     const out = html(<Skeleton tone="block" />);
-    expect(cssClassesOf(out, 'span')).toContain('bg-ink/5');
-    expect(cssClassesOf(out, 'span')).toContain('rounded-card');
+    const classes = cssClassesOf(out, 'span');
+    expect(classes).toContain('bg-ink/5');
+    expect(classes).toContain('rounded-card');
   });
 
   it('is round for an avatar', () => {

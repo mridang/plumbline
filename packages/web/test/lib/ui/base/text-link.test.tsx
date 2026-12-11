@@ -6,8 +6,9 @@ import { cssClassesOf, html } from '../../../helpers/render';
 describe('TextLink', () => {
   it('is an underlined accent link inside running text by default', () => {
     const out = html(<TextLink href="/terms">terms</TextLink>);
-    expect(cssClassesOf(out, 'a')).toContain('text-accent');
-    expect(cssClassesOf(out, 'a')).toContain('underline');
+    const classes = cssClassesOf(out, 'a');
+    expect(classes).toContain('text-accent');
+    expect(classes).toContain('underline');
     expect(out).toContain('href="/terms"');
   });
 

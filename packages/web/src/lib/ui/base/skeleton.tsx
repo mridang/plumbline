@@ -14,6 +14,17 @@ const CORNERS = {
   circle: 'rounded-full',
 } as const;
 
+/** The rounding of a shape: a bar softens less than a block, unless the corners are set. */
+function roundingOf(
+  corners: keyof typeof CORNERS,
+  tone: keyof typeof TONES,
+): string {
+  if (corners !== 'rounded') {
+    return CORNERS[corners];
+  }
+  return tone === 'bar' ? 'rounded-control' : 'rounded-card';
+}
+
 /**
  * One grey placeholder shape that stands in for content while it loads. Give it
  * the width and height of what it stands for. It is hidden from assistive
@@ -31,12 +42,7 @@ export function Skeleton({
   // eslint-disable-next-line unicorn/no-keyword-prefix -- className is the React prop name
   className?: string;
 }>): ReactElement {
-  const rounding =
-    corners === 'rounded'
-      ? tone === 'bar'
-        ? 'rounded-control'
-        : 'rounded-card'
-      : CORNERS[corners];
+  const rounding = roundingOf(corners, tone);
   return (
     <span
       aria-hidden="true"
@@ -52,7 +58,6 @@ export function Skeleton({
  */
 export function SkeletonFrame({
   label = 'Loading',
-  // eslint-disable-next-line unicorn/no-keyword-prefix -- className is the React prop name
   className: cssClasses,
   children,
 }: Readonly<{
