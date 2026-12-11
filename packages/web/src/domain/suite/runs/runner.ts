@@ -14,6 +14,9 @@ import { sink } from '@/utils/log';
 
 import { FREE_LIMITS } from '../scanning/limits';
 import { SiteUnreachableError } from '../scanning/scanner';
+import type { Deployment } from '../scanning/scanner';
+
+export type { Deployment };
 import type { Limits, PlanLimits } from '../scanning/limits';
 import type { SuiteConfig } from '../config/parser';
 import type { SuiteRunBuilder, SuiteRun } from './run-builder';
@@ -52,18 +55,6 @@ export interface DeploymentStatus {
     readonly full_name?: string;
     readonly default_branch?: string;
   };
-}
-
-/** A successful deployment worth checking. */
-export interface Deployment {
-  /** The live site, or a preview of a branch or pull request. */
-  readonly environment: 'production' | 'preview';
-  /** The name of the deployment environment as GitHub has it (`production`, `prd_foo`, `Preview`). */
-  readonly name: string;
-  readonly repo: string;
-  readonly sha: string | null;
-  /** The address the deployment says it can be reached at, when it says. */
-  readonly url: string | null;
 }
 
 /** What a run of one site came to. */
