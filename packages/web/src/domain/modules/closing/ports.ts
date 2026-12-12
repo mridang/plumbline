@@ -63,16 +63,6 @@ export interface CloserWords {
    *
    */
   replacedComment(): string;
-  /**
-   * The comment on an issue the app leaves closed.
-   *
-   */
-  leftClosedComment(check: string): string;
-  /**
-   * The comment on an issue the app reopened.
-   *
-   */
-  reopenedComment(check: string, host: string): string;
 }
 
 /** What GitHub calls tell a closing: a gone issue, a refusal, and a comment. */

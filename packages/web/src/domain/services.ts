@@ -81,7 +81,9 @@ import {
   IssueSignature,
   SuitePublisher,
 } from '@/domain/modules/publishing';
+import { CheckRunPublisher } from '@/domain/modules/checkruns';
 import { GitHubCalls, IssueCloser } from '@/domain/modules/closing';
+import { IssueReopener } from '@/domain/modules/reopening';
 import { CheckSyncer } from '@/domain/modules/tracking';
 import { FollowingService } from '@/domain/modules/following';
 import { RunDispatcher } from '@/domain/modules/dispatching';
@@ -675,10 +677,16 @@ function issuePartsOf(
     origins,
     fingerprint,
   );
+  const reopener = new IssueReopener(issues.state, wording, errors);
   const dispatching = new RunDispatcher(wording);
   const following = new FollowingService(
     issues.state,
-    publishing,
+    {
+      reopenIssue: async (api, input) => reopener.reopenIssue(api, input),
+      closeUndeployed: async (api, input) =>
+        publishing.closeUndeployed(api, input),
+      pauseBetweenWrites: async () => publishing.pauseBetweenWrites(),
+    },
     issuesGithub(graph),
   );
   return { issues, wording, publishing, dispatching, following };
@@ -720,7 +728,7 @@ function previewChecker(
     domains: graph.domains.repository,
     previewReports: graph.previews,
     domainsService: graph.domains,
-    publisher: graph.publishing,
+    checkRuns: new CheckRunPublisher(graph.wording),
     dispatcher: graph.dispatching,
     rules: graph.levels,
     baseline,

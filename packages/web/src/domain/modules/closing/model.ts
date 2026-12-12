@@ -2,8 +2,8 @@
  * @packageDocumentation
  *
  * What closing an issue works with: why it is closed, what a closing needs to
- * know about the run that closes it, the stored issue it closes, the limit on
- * reopening, and the calls to GitHub that tell a gone issue from a refusal.
+ * know about the run that closes it, the stored issue it closes, and the calls
+ * to GitHub that tell a gone issue from a refusal.
  * The shapes of the run and of the store are declared here as this module
  * reads them. The store, the words and the origin lookup come in through ports.
  */
@@ -90,21 +90,6 @@ export interface UndeployedInput {
   /** Why the issues are closed; `undeployed` when not given. */
   readonly reason?: 'undeployed' | 'disabled' | 'config';
 }
-
-/** The issue a person closed, to reopen while its problem is still there. */
-export interface ReopenInput {
-  /** The repository. */
-  readonly repo: string;
-  /** The host the issue is about. */
-  readonly host: string;
-  /** The check the issue is about. */
-  readonly check: string;
-  /** The stored issue. */
-  readonly issue: Readonly<StoredIssue>;
-}
-
-/** The number of times the app reopens an issue a person closed, before it leaves it closed. */
-export const MAX_REOPENS = 3;
 
 /** Reads the errors of GitHub calls and comments on issues. */
 export class GitHubCalls {

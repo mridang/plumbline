@@ -2,7 +2,7 @@
  * @packageDocumentation
  *
  * What putting a run on GitHub works with: the limits it keeps to, the report
- * of a run of a live site or of a preview, and what it did about each check.
+ * of a run of a live site, and what it did about each check.
  * The shapes of what a run found and of the issues kept for it are declared
  * here as this module reads them; the wording and the store of issues are
  * other modules, reached through ports.
@@ -58,19 +58,6 @@ export interface RunReport {
   readonly comparison?: Comparison;
 }
 
-/** How a check run ends. */
-export type Conclusion = 'success' | 'failure' | 'neutral';
-
-/** What a check run shows. */
-export interface CheckRunOutput {
-  /** The title. */
-  readonly title: string;
-  /** The short summary. */
-  readonly summary: string;
-  /** The full text. */
-  readonly text: string;
-}
-
 /** Why the issue of a check is closed. */
 export type CloseReason =
   'fixed' | 'off' | 'level' | 'removed' | 'undeployed' | 'disabled' | 'config';
@@ -90,9 +77,6 @@ export interface StoredIssue {
 
 /** The label put on the issues the app opens. */
 export const ISSUE_LABEL = 'plumbline';
-
-/** The name the check run is shown under. */
-export const CHECK_NAME = 'Plumbline';
 
 /** The most issues one run opens, for all of a repository's sites together. */
 export const MAX_NEW_ISSUES = 20;
@@ -146,14 +130,6 @@ export interface CloseContext {
   readonly source: string | null;
   readonly origin: () => Promise<string>;
   readonly pause: () => Promise<void>;
-}
-
-/** A run of a preview, with what is needed to report it. */
-export interface PreviewReport extends RunReport {
-  readonly repo: string;
-  readonly sha: string;
-  /** The id of the stored report; the check's own id for it. */
-  readonly reportId?: string;
 }
 
 /** Keeps the answer of a lookup so that it is made once however often it is asked for. */

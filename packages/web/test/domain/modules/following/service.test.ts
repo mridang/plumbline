@@ -1,13 +1,10 @@
 import { describe, expect, it } from '@jest/globals';
 import { services } from '@/domain/services';
 import { createDatabase } from '@/domain/db';
-import {
-  DisabledIssueCloser,
-  IssueEventHandler,
-} from '@/domain/modules/following/service';
+import { DisabledIssueCloser } from '@/domain/modules/following/service';
 import { MAX_REOPENS } from '@/domain/modules/publishing';
 import { GithubApiClient, GitHubSettings } from '@/domain/modules/client';
-import { publisherOf } from '../../../helpers/suite-parts';
+import { issuePublisherOf } from '../../../helpers/suite-parts';
 import { github, said } from '../../../helpers/fake-github';
 import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
 import { sqliteD1 } from '../../../helpers/db/sqlite-d1';
@@ -19,8 +16,7 @@ import type { IssueState } from '@/domain/modules/issues';
 /** A handler over a fresh database, built the way the suite builds it. */
 const botHandler = () => {
   const db = createDatabase(sqliteD1(...APP_MIGRATIONS).d1);
-  const graph = services(db);
-  return new IssueEventHandler(graph.issues.state, publisherOf(db));
+  return services(db).following.events;
 };
 
 const SLUG = 'plumbline-test';
@@ -319,7 +315,7 @@ const closerOf = (
       installationClient: async (installationId: number) =>
         api.installationClient(installationId),
     },
-    publisherOf(db),
+    issuePublisherOf(db),
   );
 };
 

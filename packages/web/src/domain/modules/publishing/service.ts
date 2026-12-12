@@ -6,17 +6,15 @@
  * edited when what it finds changes, closed when the problem is gone or the
  * rules stop asking for the check, and reopened if a person closes it while the
  * problem is still there. The closing and the tracking of an issue are the
- * closing and tracking modules, reached through ports. A preview gets a check
- * run on the commit it was built from, which GitHub shows on the pull request.
+ * closing and tracking modules, reached through ports.
  */
 
 import { sink } from '@/utils/log';
-import { CHECK_NAME, MAX_NEW_ISSUES, WRITE_PAUSE_MS } from './model';
+import { MAX_NEW_ISSUES, WRITE_PAUSE_MS } from './model';
 import type {
   CloseContext,
   IssueAction,
   IssueBudget,
-  PreviewReport,
   SiteReport,
   StoredFinding,
 } from './model';
@@ -245,56 +243,5 @@ export class SuitePublisher {
     ...args: Parameters<IssueCloserPort['closeUndeployed']>
   ): Promise<void> {
     await this.#closer.closeUndeployed(...args);
-  }
-
-  /**
-   * Reopens, with a comment, the issue a person closed while its problem is still
-   * there; false when the limit is reached.
-   *
-   */
-  public async reopenIssue(
-    ...args: Parameters<IssueCloserPort['reopenIssue']>
-  ): Promise<boolean> {
-    return this.#closer.reopenIssue(...args);
-  }
-
-  /**
-   * Reports a run of a preview as a finished check on the commit it was built from.
-   *
-   */
-  public async publishCheckRun(
-    api: GitHubClient,
-    report: Readonly<PreviewReport>,
-  ): Promise<void> {
-    await api.createCheckRun(report.repo, {
-      name: CHECK_NAME,
-      head_sha: report.sha,
-      conclusion: this.#report.conclusionOfReport(report),
-      details_url: report.reportUrl ?? report.url,
-      ...(report.reportId ? { external_id: report.reportId } : {}),
-      output: this.#report.checkRunOutput(report),
-    });
-  }
-
-  /**
-   * Reports that a preview could not be reached, so the missing check is explained.
-   *
-   */
-  public async publishUnreachable(
-    api: GitHubClient,
-    repo: string,
-    sha: string,
-    url: string,
-  ): Promise<void> {
-    await api.createCheckRun(repo, {
-      name: CHECK_NAME,
-      head_sha: sha,
-      conclusion: 'neutral',
-      details_url: url,
-      output: {
-        title: 'The preview could not be reached',
-        summary: `Plumbline could not fetch ${url}, so nothing was checked. A preview that is protected by a login cannot be checked.`,
-      },
-    });
   }
 }

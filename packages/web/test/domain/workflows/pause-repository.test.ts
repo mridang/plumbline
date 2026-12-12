@@ -5,7 +5,7 @@ import { createDatabase } from '@/domain/db';
 import { GithubApiClient, GitHubSettings } from '@/domain/modules/client';
 import { FollowingService } from '@/domain/modules/following';
 import { PauseRepository } from '@/domain/workflows';
-import { publisherOf } from '../../helpers/suite-parts';
+import { issuePublisherOf } from '../../helpers/suite-parts';
 
 import { APP_MIGRATIONS } from '../../helpers/db/migrations';
 import { sqliteD1 } from '../../helpers/db/sqlite-d1';
@@ -61,7 +61,7 @@ const pauseOf = (
   const api = new GithubApiClient(config, fetcher);
   return new PauseRepository({
     disabled: graph.repositories.disabled,
-    following: new FollowingService(graph.issues.state, publisherOf(db), {
+    following: new FollowingService(graph.issues.state, issuePublisherOf(db), {
       installationOfRepo: async (repo: string) =>
         graph.github.links.installationOfRepo(repo),
       isConfigured: () => api.config !== null,

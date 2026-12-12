@@ -10,14 +10,11 @@
 
 import type { GitHubClient } from '@/lib/github';
 import type {
-  CheckRunOutput,
   CloseContext,
   CloseReason,
-  Conclusion,
   IssueAction,
   IssueBudget,
   IssueLevel,
-  RunReport,
   SiteReport,
   StoredFinding,
   StoredIssue,
@@ -64,20 +61,8 @@ export interface IssueStore {
   ): Promise<{ number: number; state: string } | undefined>;
 }
 
-/** Writes the words of a check run and of a run's findings. */
+/** Writes the words of a run's findings and of the issues kept for them. */
 export interface IssueWords {
-  /**
-   * How a run ends.
-   *
-   */
-  conclusionOfReport(
-    report: Readonly<Pick<RunReport, 'findings' | 'comparison'>>,
-  ): Conclusion;
-  /**
-   * What the check run of a report shows.
-   *
-   */
-  checkRunOutput(report: Readonly<RunReport>): CheckRunOutput;
   /**
    * The findings that open (and keep open) an issue at a level.
    *
@@ -128,19 +113,6 @@ export interface IssueCloserPort {
       reason?: 'undeployed' | 'disabled' | 'config';
     }>,
   ): Promise<void>;
-  /**
-   * Reopens the issue a person closed while its problem is still there.
-   *
-   */
-  reopenIssue(
-    api: GitHubClient,
-    input: Readonly<{
-      repo: string;
-      host: string;
-      check: string;
-      issue: Readonly<StoredIssue>;
-    }>,
-  ): Promise<boolean>;
   /**
    * Why an open issue of a check that reports nothing now is closed.
    *

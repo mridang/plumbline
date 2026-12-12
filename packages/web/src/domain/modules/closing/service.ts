@@ -3,10 +3,9 @@
  *
  * Closing the issues of a site. An issue is closed when its problem is fixed,
  * when its check is turned off or removed, or when the repository no longer
- * deploys the site, and a comment says why. A person who closes an issue while
- * the problem is still there gets it reopened, a few times at most. A closing
- * that GitHub refuses stops the run, and an issue that is gone is only
- * forgotten.
+ * deploys the site, and a comment says why. Reopening an issue a person closed
+ * is the reopening module. A closing that GitHub refuses stops the run, and an
+ * issue that is gone is only forgotten.
  *
  * @example
  * ```ts
@@ -16,13 +15,11 @@
  */
 
 import { sink } from '@/utils/log';
-import { MAX_REOPENS } from './model';
 import type { GitHubClient } from '@/lib/github';
 import type {
   CloseContext,
   CloseReason,
   ClosingRun,
-  ReopenInput,
   StoredIssue,
   UndeployedInput,
 } from './model';
@@ -34,7 +31,7 @@ import type {
   ReasonChecks,
 } from './ports';
 
-/** Closes and reopens the issues of the app. */
+/** Closes the issues of the app. */
 export class IssueCloser {
   readonly #suite: CloserStore;
   readonly #report: CloserWords;
@@ -206,48 +203,6 @@ export class IssueCloser {
         sink.error('issue retire failed', repo, legacy.host, error);
       }
     }
-  }
-
-  /**
-   * Reopens, with a comment, the issue a person closed while its problem is still
-   * there. Once the issue has been reopened {@link MAX_REOPENS} times it is left
-   * closed and marked dismissed, and that is said on it.
-   *
-   */
-  public async reopenIssue(
-    api: GitHubClient,
-    input: Readonly<ReopenInput>,
-  ): Promise<boolean> {
-    const { repo, host, check, issue } = input;
-    if (issue.reopens >= MAX_REOPENS) {
-      await this.#suite.saveIssue(repo, host, check, {
-        ...issue,
-        state: 'dismissed',
-      });
-      await this.#errors.say(
-        api,
-        repo,
-        issue.number,
-        this.#report.leftClosedComment(check),
-      );
-      return false;
-    }
-    await api.editIssue(repo, issue.number, {
-      state: 'open',
-      state_reason: 'reopened',
-    });
-    await this.#suite.saveIssue(repo, host, check, {
-      ...issue,
-      state: 'open',
-      reopens: issue.reopens + 1,
-    });
-    await this.#errors.say(
-      api,
-      repo,
-      issue.number,
-      this.#report.reopenedComment(check, host),
-    );
-    return true;
   }
 
   /**

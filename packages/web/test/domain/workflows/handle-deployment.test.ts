@@ -16,6 +16,7 @@ import {
 import { PlanLimits } from '@/domain/modules/limits';
 import { RunDispatcher } from '@/domain/modules/dispatching';
 import { RunReportWriter } from '@/domain/modules/wording';
+import { CheckRunPublisher } from '@/domain/modules/checkruns';
 import { GitHubCalls, IssueCloser } from '@/domain/modules/closing';
 import {
   IssueOrigin,
@@ -217,7 +218,7 @@ const handlerOf = (
       domains: repos.domains,
       previewReports: repos.previewReports,
       domainsService: graph.domains,
-      publisher,
+      checkRuns: new CheckRunPublisher(writer),
       dispatcher,
       rules,
       baseline,
