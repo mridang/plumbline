@@ -27,7 +27,7 @@ import type {
 } from '@/domain/modules/findings';
 import type { PreviewReportRepository } from '@/domain/modules/previews';
 import type { RunDispatcher } from '@/domain/modules/dispatching';
-import type { SuitePublisher } from '@/domain/modules/publishing';
+import type { CheckRunPublisher } from '@/domain/modules/checkruns';
 import type { DeploymentRules } from '@/domain/modules/loader';
 import type { RuleEngine } from '@/domain/modules/levels';
 import type { RunDeps } from './check-sites';
@@ -38,7 +38,7 @@ export interface CheckPreviewDependencies {
   readonly domains: DomainRepository;
   readonly previewReports: PreviewReportRepository;
   readonly domainsService: Pick<DomainsService, 'parseHost'>;
-  readonly publisher: SuitePublisher;
+  readonly checkRuns: CheckRunPublisher;
   readonly dispatcher: RunDispatcher;
   readonly rules: RuleEngine;
   readonly baseline: PreviewBaseline;
@@ -142,7 +142,7 @@ export class CheckPreview {
         return outcome.checks;
       } catch (error) {
         sink.error('preview run failed', repo, url, error);
-        await this.#d.publisher
+        await this.#d.checkRuns
           .publishUnreachable(api, repo, sha, url)
           .catch((failure: unknown) => sink.error('check run failed', failure));
         return null;
@@ -175,7 +175,7 @@ export class CheckPreview {
       findings,
     });
     try {
-      await this.#d.publisher.publishCheckRun(api, {
+      await this.#d.checkRuns.publishCheckRun(api, {
         repo,
         sha,
         url,

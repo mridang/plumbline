@@ -76,7 +76,15 @@ import { FindingDiffer, PreviewBaseline } from '@/domain/modules/findings';
 import { CheckResults, SuiteRunBuilder } from '@/domain/modules/outcomes';
 import { IssuesService } from '@/domain/modules/issues';
 import { RunReportWriter } from '@/domain/modules/wording';
-import { SuitePublisher } from '@/domain/modules/publishing';
+import {
+  IssueOrigin,
+  IssueSignature,
+  SuitePublisher,
+} from '@/domain/modules/publishing';
+import { CheckRunPublisher } from '@/domain/modules/checkruns';
+import { GitHubCalls, IssueCloser } from '@/domain/modules/closing';
+import { IssueReopener } from '@/domain/modules/reopening';
+import { CheckSyncer } from '@/domain/modules/tracking';
 import { FollowingService } from '@/domain/modules/following';
 import { RunDispatcher } from '@/domain/modules/dispatching';
 import { ScannerService, ScansService } from '@/domain/modules/scans';
@@ -654,11 +662,31 @@ function issuePartsOf(
   };
   const issues = new IssuesService(db);
   const wording = new RunReportWriter(baseline, checkLookup);
-  const publishing = new SuitePublisher(issues.state, wording, checkLookup);
+  const errors = new GitHubCalls();
+  const origins = new IssueOrigin();
+  const fingerprint = new IssueSignature();
+  const closer = new IssueCloser(issues.state, wording, errors, origins);
+  const syncer = new CheckSyncer(issues.state, wording, errors, fingerprint);
+  const publishing = new SuitePublisher(
+    issues.state,
+    wording,
+    checkLookup,
+    closer,
+    syncer,
+    errors,
+    origins,
+    fingerprint,
+  );
+  const reopener = new IssueReopener(issues.state, wording, errors);
   const dispatching = new RunDispatcher(wording);
   const following = new FollowingService(
     issues.state,
-    publishing,
+    {
+      reopenIssue: async (api, input) => reopener.reopenIssue(api, input),
+      closeUndeployed: async (api, input) =>
+        publishing.closeUndeployed(api, input),
+      pauseBetweenWrites: async () => publishing.pauseBetweenWrites(),
+    },
     issuesGithub(graph),
   );
   return { issues, wording, publishing, dispatching, following };
@@ -700,7 +728,7 @@ function previewChecker(
     domains: graph.domains.repository,
     previewReports: graph.previews,
     domainsService: graph.domains,
-    publisher: graph.publishing,
+    checkRuns: new CheckRunPublisher(graph.wording),
     dispatcher: graph.dispatching,
     rules: graph.levels,
     baseline,
