@@ -25,7 +25,7 @@ import type {
   PreviewBaseline,
   RunFinding,
 } from '@/domain/modules/findings';
-import type { PreviewReportRepository } from '@/domain/modules/previews';
+import type { PreviewsService } from '@/domain/modules/previews';
 import type { RunDispatcher } from '@/domain/modules/dispatching';
 import type { CheckRunPublisher } from '@/domain/modules/checkruns';
 import type { DeploymentRules } from '@/domain/modules/loader';
@@ -36,7 +36,7 @@ import type { RunDeps } from './check-sites';
 export interface CheckPreviewDependencies {
   readonly runs: RunHistoryRepository;
   readonly domains: DomainRepository;
-  readonly previewReports: PreviewReportRepository;
+  readonly previewReports: PreviewsService;
   readonly domainsService: Pick<DomainsService, 'parseHost'>;
   readonly checkRuns: CheckRunPublisher;
   readonly dispatcher: RunDispatcher;
@@ -86,7 +86,7 @@ export class CheckPreview {
    */
   async #keepReport(
     appUrl: string | undefined,
-    report: Parameters<PreviewReportRepository['savePreviewReport']>[0],
+    report: Parameters<PreviewsService['savePreviewReport']>[0],
   ): Promise<{ reportId?: string; reportUrl?: string; dataUrl?: string }> {
     if (!appUrl) {
       return {};

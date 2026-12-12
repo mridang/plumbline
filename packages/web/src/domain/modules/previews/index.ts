@@ -22,6 +22,7 @@
  * ```
  */
 
+export { PreviewsService } from './service';
 export { PreviewReportRepository } from './repository';
 export { KEEP_DAYS } from './model';
 export type { PreviewFinding, PreviewReportRow } from './model';
