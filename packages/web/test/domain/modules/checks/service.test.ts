@@ -24,7 +24,7 @@ const ruleSets = new RuleSets();
 
 /** An object with each key present and set to `undefined`. */
 const unset = <K extends string>(...keys: K[]): Record<K, undefined> =>
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the test reads this value as Record<K, undefined>, which the values it was built from or the checks around it establish
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- Object.fromEntries returns a loose record, typed here with every key undefined
   Object.fromEntries(keys.map((key) => [key, undefined])) as Record<
     K,
     undefined

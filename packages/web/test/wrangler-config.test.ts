@@ -36,7 +36,7 @@ interface Wrangler {
 }
 
 const config = double<Wrangler>(
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-argument -- the parsed wrangler.jsonc is any, and the tests read it as the Wrangler shape they list
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-argument -- the TypeScript config reader types the parsed wrangler.jsonc as any
   ts.parseConfigFileTextToJson(
     'wrangler.jsonc',
     await readFile(path.join(PACKAGE, 'wrangler.jsonc'), 'utf8'),

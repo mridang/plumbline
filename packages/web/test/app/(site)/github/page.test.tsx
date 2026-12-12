@@ -18,14 +18,13 @@ const { default: GitHubPage, metadata } =
   await import('@/app/(site)/github/page');
 
 let db: Database;
-let restore: () => void;
+let restore: (() => void) | undefined;
 let raw: ReturnType<typeof sqliteD1>['raw'];
 /** The Cookie header of the signed-in caller, or null for nobody. */
 let cookie: string | null;
 
 /** Install the Worker environment with `env`. */
 async function setUp(env: Record<string, unknown>): Promise<void> {
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- restore is assigned on the first call, and TypeScript types the let as always set
   restore?.();
   const made = sqliteD1(...APP_MIGRATIONS);
   raw = made.raw;
@@ -42,7 +41,7 @@ beforeEach(async () => {
   await setUp(GITHUB_ENV);
 });
 
-afterEach(() => restore());
+afterEach(() => restore?.());
 
 /** The search params Next hands the page, as a promise. */
 async function searchParamsOf(

@@ -71,7 +71,10 @@ import { McpService } from '@/domain/mcp';
 import { PushService } from '@/domain/modules/push';
 import { ReportsService } from '@/domain/modules/reports';
 import { ReportIntake } from '@/domain/modules/intake';
-import { PreviewReportRepository } from '@/domain/modules/previews';
+import {
+  PreviewReportRepository,
+  PreviewsService,
+} from '@/domain/modules/previews';
 import { FindingDiffer, PreviewBaseline } from '@/domain/modules/findings';
 import { CheckResults, SuiteRunBuilder } from '@/domain/modules/outcomes';
 import { IssuesService } from '@/domain/modules/issues';
@@ -266,7 +269,7 @@ export class Services {
   readonly domains: DomainsService;
   readonly intake: ReportIntake;
   readonly reports: ReportsService;
-  readonly previews: PreviewReportRepository;
+  readonly previews: PreviewsService;
   readonly github: GithubService;
   readonly client: GithubApiClient;
   readonly detector: DeploymentDetector;
@@ -352,7 +355,7 @@ export class Services {
       },
       db,
     );
-    this.previews = new PreviewReportRepository(db);
+    this.previews = new PreviewsService(new PreviewReportRepository(db));
     this.findDueSites = new FindDueSites(db);
     const identity = identityParts(this, db, settings, outbound);
     this.identity = identity.identity;

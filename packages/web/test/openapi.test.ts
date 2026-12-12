@@ -35,7 +35,7 @@ interface Operation {
   responses: Record<string, Json>;
 }
 
-// eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- JSON.parse returns any, and the test reads openapi.json as the document type its checks below describe
+// eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the checks below read openapi.json as this document shape
 const document = JSON.parse(
   await readFile(path.join(PACKAGE, 'openapi.json'), 'utf8'),
 ) as {
@@ -131,7 +131,7 @@ const registered = async (): Promise<
           path: pathname,
           method,
 
-          // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the route module's exports are looked up by method name, and the table above lists only the methods it exports as handlers
+          // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the export was checked to be a function above
           handler: module[method] as Handler,
         });
       }
@@ -139,6 +139,9 @@ const registered = async (): Promise<
   }
   return found;
 };
+
+const isObject = (value: unknown): value is object =>
+  typeof value === 'object' && value !== null;
 
 /** A schema with its `$ref` followed. */
 const resolve = (schema: Json | undefined): Json | undefined => {
@@ -225,13 +228,12 @@ describe('openapi.json and the route files', () => {
           continue;
         }
 
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- a response's content is a JSON object when present, as the schema checks around it require
-        const content = response(value)['content'] as Json | undefined;
-        expect([key, code, Object.keys(content ?? {})]).toEqual([
+        const content: unknown = response(value)['content'];
+        expect([
           key,
           code,
-          ['application/problem+json'],
-        ]);
+          Object.keys(isObject(content) ? content : {}),
+        ]).toEqual([key, code, ['application/problem+json']]);
       }
     }
   });
@@ -253,9 +255,8 @@ describe('openapi.json and the route files', () => {
           walk(item, `${where}[${at}]`);
         }
       } else if (value && typeof value === 'object') {
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the value was just checked to be a JSON object by the guard above
-        const record = value as Json;
-        const properties = record['properties'];
+        const properties: unknown =
+          'properties' in value ? value.properties : undefined;
         const names =
           properties && typeof properties === 'object'
             ? Object.keys(properties)
@@ -265,7 +266,7 @@ describe('openapi.json and the route files', () => {
             .filter((name) => !SNAKE_CASE_NAME.test(name))
             .map((name) => `${where}.${name}`),
         );
-        for (const [name, child] of Object.entries(record)) {
+        for (const [name, child] of Object.entries(value)) {
           walk(child, `${where}.${name}`);
         }
       } else {

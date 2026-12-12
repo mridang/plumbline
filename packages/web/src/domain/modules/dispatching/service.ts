@@ -85,19 +85,25 @@ export class RunDispatcher {
     run: Readonly<DispatchRun>,
   ): Promise<void> {
     const payload = this.payloadOf(run);
-    // eslint-disable-next-line functional/no-loop-statements -- events go out in order, and the first failure stops the rest
-    for (const event of this.eventsFor(run)) {
-      try {
-        await api.dispatchEvent(run.repo, event, payload);
-      } catch (error) {
-        const hint =
-          error instanceof GitHubError &&
-          (error.status === 403 || error.status === 404)
-            ? ' (the app needs the Contents permission set to read and write)'
-            : '';
-        sink.error(`dispatch failed for ${run.repo}${hint}`, event, error);
-        return;
-      }
-    }
+    await this.eventsFor(run).reduce<Promise<boolean>>(
+      async (previous, event) => {
+        if (await previous) {
+          return true;
+        }
+        try {
+          await api.dispatchEvent(run.repo, event, payload);
+          return false;
+        } catch (error) {
+          const hint =
+            error instanceof GitHubError &&
+            (error.status === 403 || error.status === 404)
+              ? ' (the app needs the Contents permission set to read and write)'
+              : '';
+          sink.error(`dispatch failed for ${run.repo}${hint}`, event, error);
+          return true;
+        }
+      },
+      Promise.resolve(false),
+    );
   }
 }

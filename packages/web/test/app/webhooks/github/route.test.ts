@@ -288,11 +288,8 @@ describe('POST /webhooks/github, deployment_status', () => {
         .select({ job: pendingScans.job })
         .from(pendingScans);
       expect(waiting).toHaveLength(1);
-      expect(
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- JSON.parse returns any, and the test reads the parsed text as the shape its fixture wrote
-        (JSON.parse(waiting[0]?.job ?? '{}') as { deployed: { sha: string } })
-          .deployed.sha,
-      ).toBe('def');
+      const sent: unknown = JSON.parse(waiting[0]?.job ?? '{}');
+      expect(sent).toMatchObject({ deployed: { sha: 'def' } });
     });
 
     it('leaves one job for a delivery GitHub sends again', async () => {

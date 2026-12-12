@@ -245,7 +245,7 @@ describe('sendFollowUpMessage', () => {
   it('sends a ui/message as the person when the host takes it', async () => {
     const received: unknown[] = [];
     const { app } = await session((bridge) => {
-      // eslint-disable-next-line unicorn/prefer-add-event-listener -- the bridge's addEventListener only takes void notification handlers; onmessage is the request handler that must return the host's result
+      // eslint-disable-next-line unicorn/prefer-add-event-listener -- onmessage is the request handler, which must return the host result
       bridge.onmessage = async (params) => {
         received.push(params);
         return {};
@@ -275,7 +275,7 @@ describe('sendFollowUpMessage', () => {
     const prompts: string[] = [];
     const received: unknown[] = [];
     const { app } = await session((bridge) => {
-      // eslint-disable-next-line unicorn/prefer-add-event-listener -- the bridge's addEventListener only takes void notification handlers; onmessage is the request handler that must return the host's result
+      // eslint-disable-next-line unicorn/prefer-add-event-listener -- onmessage is the request handler, which must return the host result
       bridge.onmessage = async (params) => {
         received.push(params);
         return {};
@@ -294,7 +294,7 @@ describe('sendFollowUpMessage', () => {
   it('falls through to ui/message when ChatGPT’s route throws', async () => {
     const received: unknown[] = [];
     const { app } = await session((bridge) => {
-      // eslint-disable-next-line unicorn/prefer-add-event-listener -- the bridge's addEventListener only takes void notification handlers; onmessage is the request handler that must return the host's result
+      // eslint-disable-next-line unicorn/prefer-add-event-listener -- onmessage is the request handler, which must return the host result
       bridge.onmessage = async (params) => {
         received.push(params);
         return {};
@@ -311,7 +311,7 @@ describe('sendFollowUpMessage', () => {
 
   it('reports false when the host refuses the message or there is no route', async () => {
     const { app } = await session((bridge) => {
-      // eslint-disable-next-line unicorn/prefer-add-event-listener -- the bridge's addEventListener only takes void notification handlers; onmessage is the request handler that must return the host's result
+      // eslint-disable-next-line unicorn/prefer-add-event-listener -- onmessage is the request handler, which must return the host result
       bridge.onmessage = async () => ({ isError: true });
     });
     expect(await sendFollowUpMessage(app, undefined, 'hello')).toBe(false);

@@ -42,6 +42,19 @@ export interface QueuedScanWork {
   readonly scan: (url: string) => Promise<SuiteRun>;
 }
 
+/** The real failure a scan reported while a job runs, read once the job has run. */
+class Failure {
+  #error: Error | undefined;
+
+  record(error: Error): void {
+    this.#error = error;
+  }
+
+  get(): Error | undefined {
+    return this.#error;
+  }
+}
+
 /** Runs queued scan jobs. */
 export class RunQueuedScan {
   readonly #d: RunQueuedScanDependencies;
@@ -67,17 +80,17 @@ export class RunQueuedScan {
     job: Readonly<ScanJob>,
     work: Readonly<QueuedScanWork>,
   ): Promise<void> {
-    // eslint-disable-next-line functional/no-let -- set by the `run` callback while the job runs, read after it
-    let trouble: Error | undefined;
+    const failure = new Failure();
     const run = async (url: string): Promise<SuiteRun> => {
       try {
         return await work.scan(url);
       } catch (error) {
         if (!(error instanceof SiteUnreachableError)) {
-          trouble =
+          failure.record(
             error instanceof Error
               ? error
-              : new Error('The scan failed.', { cause: error });
+              : new Error('The scan failed.', { cause: error }),
+          );
         }
         throw error;
       }
@@ -112,6 +125,7 @@ export class RunQueuedScan {
         ...(job.force ? { force: true } : {}),
       });
     }
+    const trouble = failure.get();
     if (trouble) {
       throw trouble;
     }

@@ -142,8 +142,6 @@ export class SuitePublisher {
       origin,
       pause,
     };
-    const actions = new Map<string, IssueAction>();
-
     const legacy = await this.#suite.legacyIssueOf(repo, host);
     if (legacy) {
       await this.#closer.retireLegacy(context, legacy);
@@ -154,61 +152,70 @@ export class SuitePublisher {
     const stored = await this.#suite.issuesOfHost(repo, host);
     const notRunChecks = new Set(notRun);
 
-    // eslint-disable-next-line functional/no-loop-statements -- checks are synced one after another, and a throttled GitHub stops the rest
-    for (const [check, found] of reported) {
-      try {
-        // eslint-disable-next-line functional/immutable-data -- the result map is filled as each check settles
-        actions.set(
-          check,
-          await this.#syncer.syncCheck(
-            context,
-            report,
-            budget,
-            check,
-            found,
-            stored.get(check),
-            now,
-          ),
-        );
-      } catch (error) {
-        if (this.#errors.isThrottled(error)) {
-          throw error;
+    const synced = await [...reported].reduce<Promise<[string, IssueAction][]>>(
+      async (previous, [check, found]) => {
+        const entries = await previous;
+        try {
+          return [
+            ...entries,
+            [
+              check,
+              await this.#syncer.syncCheck(
+                context,
+                report,
+                budget,
+                check,
+                found,
+                stored.get(check),
+                now,
+              ),
+            ],
+          ];
+        } catch (error) {
+          if (this.#errors.isThrottled(error)) {
+            throw error;
+          }
+          sink.error('issue sync failed', repo, host, check, error);
+          return entries;
         }
-        sink.error('issue sync failed', repo, host, check, error);
-      }
-    }
+      },
+      Promise.resolve([]),
+    );
 
-    // eslint-disable-next-line functional/no-loop-statements -- issues are closed one after another, and a throttled GitHub stops the rest
-    for (const [check, issue] of stored) {
-      if (
-        issue.state !== 'open' ||
-        reported.has(check) ||
-        notRunChecks.has(check)
-      ) {
-        continue;
-      }
-      try {
-        await this.#closer.closeIssue(
-          context,
-          check,
-          issue,
-          this.#closer.reasonToClose(
-            this.#checks,
-            check,
-            report,
-            all.has(check),
-          ),
-        );
-        // eslint-disable-next-line functional/immutable-data -- the result map is filled as each issue is closed
-        actions.set(check, 'closed');
-      } catch (error) {
-        if (this.#errors.isThrottled(error)) {
-          throw error;
+    const actions = await [...stored].reduce<Promise<[string, IssueAction][]>>(
+      async (previous, [check, issue]) => {
+        const entries = await previous;
+        if (
+          issue.state !== 'open' ||
+          reported.has(check) ||
+          notRunChecks.has(check)
+        ) {
+          return entries;
         }
-        sink.error('issue close failed', repo, host, check, error);
-      }
-    }
-    return actions;
+        try {
+          await this.#closer.closeIssue(
+            context,
+            check,
+            issue,
+            this.#closer.reasonToClose(
+              this.#checks,
+              check,
+              report,
+              all.has(check),
+            ),
+          );
+          return [...entries, [check, 'closed']];
+        } catch (error) {
+          if (this.#errors.isThrottled(error)) {
+            throw error;
+          }
+          sink.error('issue close failed', repo, host, check, error);
+          return entries;
+        }
+      },
+      Promise.resolve(synced),
+    );
+    return new Map(actions);
   }
 
   /**

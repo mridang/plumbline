@@ -75,15 +75,10 @@ describe('publishCheckRun', () => {
     const { api, requests } = github();
     await publisher.publishCheckRun(api, { ...preview, findings: [error] });
 
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the test reads this value as { title: string; summary: string; }, which the values it was built from or the checks around it establish
-    const output = requests[0]?.body['output'] as {
-      title: string;
-      summary: string;
-    };
-    expect(output.title).toBe(
-      '1 error, 0 warnings and 0 hints on pr-3.site.test',
-    );
-    expect(output.summary).toContain('no viewport');
+    expect(requests[0]?.body['output']).toMatchObject({
+      title: '1 error, 0 warnings and 0 hints on pr-3.site.test',
+      summary: expect.stringContaining('no viewport'),
+    });
   });
 });
 

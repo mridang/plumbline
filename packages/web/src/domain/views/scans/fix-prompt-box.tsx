@@ -11,6 +11,11 @@ import type { PromptScan } from './fix-prompt';
 /** How long "Copied" stays on the button before it goes back to "Copy". */
 const CONFIRMATION_MS = 1600;
 
+/** The clipboard, which browsers leave undefined without a secure context. */
+function clipboardOf(): Clipboard | undefined {
+  return navigator.clipboard;
+}
+
 /**
  * A prompt to paste into a coding assistant to have the scan's problems fixed,
  * in a large read-only box with a Copy button. Draws nothing when nothing
@@ -50,11 +55,12 @@ export function FixPromptBox({
         <Button
           variant="accent"
           onClick={() => {
-            // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- navigator.clipboard is undefined on pages served without a secure context, although the DOM lib types it as always present
-            void navigator.clipboard?.writeText(prompt).then(() => {
-              setCopied(true);
-              return setTimeout(() => setCopied(false), CONFIRMATION_MS);
-            });
+            void clipboardOf()
+              ?.writeText(prompt)
+              .then(() => {
+                setCopied(true);
+                return setTimeout(() => setCopied(false), CONFIRMATION_MS);
+              });
           }}
         >
           {copied ? <CheckIcon size="sm" /> : <CopyIcon size="sm" />}

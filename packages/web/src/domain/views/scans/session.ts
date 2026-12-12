@@ -48,6 +48,19 @@ async function startScan(
   return response.json<{ id: string }>();
 }
 
+/** A flag set from a callback while the stream is read, read once it has ended. */
+export class Latch {
+  #set = false;
+
+  set(): void {
+    this.#set = true;
+  }
+
+  isSet(): boolean {
+    return this.#set;
+  }
+}
+
 /**
  * Scan `input`: tell `callbacks` about the checks as the server finishes
  * them, and resolve once every one has. Rejects with a {@link ProblemError}
@@ -69,14 +82,13 @@ export async function runScan(
     throw new ProblemError('The scan stopped.');
   }
   const chosen = only === undefined ? undefined : new Set(only);
-  // eslint-disable-next-line functional/no-let -- set from the callback that reads each line of the stream
-  let started = false;
+  const started = new Latch();
   await readScan(response.body, (line) => {
     if (line.type === 'unreachable') {
       throw new ProblemError(line.detail);
     }
     if (line.type === 'ready') {
-      started = true;
+      started.set();
       callbacks.onStart({
         finalUrl: line.finalUrl,
         status: line.status,
@@ -94,8 +106,7 @@ export async function runScan(
     }
   });
 
-  // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- the callback that sets this runs before the stream ends, but TypeScript cannot see the assignment, so the guard keeps a scan that never started from reading an absent value
-  if (!started) {
+  if (!started.isSet()) {
     throw new ProblemError('The scan stopped.');
   }
 }
