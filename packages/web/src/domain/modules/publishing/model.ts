@@ -71,27 +71,6 @@ export interface CheckRunOutput {
   readonly text: string;
 }
 
-/** What the issue of one check is written from. */
-export interface CheckIssueInput {
-  readonly repo: string;
-  readonly host: string;
-  readonly url: string;
-  readonly sha: string | null;
-  readonly check: string;
-  readonly findings: readonly StoredFinding[];
-  readonly source: string | null;
-  readonly problems?: readonly string[];
-  readonly pageUrl?: string;
-}
-
-/** The title and body of an issue. */
-export interface CheckIssueText {
-  /** The title. */
-  readonly title: string;
-  /** The body. */
-  readonly body: string;
-}
-
 /** Why the issue of a check is closed. */
 export type CloseReason =
   'fixed' | 'off' | 'level' | 'removed' | 'undeployed' | 'disabled' | 'config';

@@ -16,7 +16,14 @@ import {
 import { PlanLimits } from '@/domain/modules/limits';
 import { RunDispatcher } from '@/domain/modules/dispatching';
 import { RunReportWriter } from '@/domain/modules/wording';
-import { MAX_NEW_ISSUES, SuitePublisher } from '@/domain/modules/publishing';
+import { GitHubCalls, IssueCloser } from '@/domain/modules/closing';
+import {
+  IssueOrigin,
+  IssueSignature,
+  MAX_NEW_ISSUES,
+  SuitePublisher,
+} from '@/domain/modules/publishing';
+import { CheckSyncer } from '@/domain/modules/tracking';
 import { Services, services } from '@/domain/services';
 import { createDatabase } from '@/domain/db';
 
@@ -164,7 +171,19 @@ const handlerOf = (
   const addresses = new SiteAddressParser(graph.domains, graph.detector);
   const suiteConfig = new SuiteConfig(addresses, configCatalogue);
   const writer = new RunReportWriter(baseline, checkLookup);
-  const publisher = new SuitePublisher(repos.suite, writer, checkLookup);
+  const errors = new GitHubCalls();
+  const origins = new IssueOrigin();
+  const fingerprint = new IssueSignature();
+  const publisher = new SuitePublisher(
+    repos.suite,
+    writer,
+    checkLookup,
+    new IssueCloser(repos.suite, writer, errors, origins),
+    new CheckSyncer(repos.suite, writer, errors, fingerprint),
+    errors,
+    origins,
+    fingerprint,
+  );
   const dispatcher = new RunDispatcher(writer);
   return new HandleDeployment({
     deployGaps: repos.deployGaps,
