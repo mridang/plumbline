@@ -123,9 +123,6 @@ export function reduceViewState<T>(
       if (action.outcome.kind === 'data') {
         return { phase: 'ready', data: action.outcome.data };
       }
-      // A View that already shows its data keeps it when a later result is only
-      // a note, or has another shape (the answer to a tool call the View made
-      // itself can reach it as a result too); only an error replaces the data.
       if (state.phase === 'ready' && !action.outcome.isError) {
         return state;
       }

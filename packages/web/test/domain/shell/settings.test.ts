@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { ModelError } from '@/lib/core';
-import { GitHubSettings } from '@/domain/modules/github';
+import { GitHubSettings } from '@/domain/modules/client';
 import { AppSettings, settingsOf } from '@/domain/shell/settings';
 
 const gitHubSettings = new GitHubSettings();

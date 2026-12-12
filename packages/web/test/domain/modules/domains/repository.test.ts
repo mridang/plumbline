@@ -507,8 +507,6 @@ describe('migration 0012_registry_domains', () => {
       (file) => intl.compareText(file, '0012_registry_domains.sql') < 0,
     );
     const { raw } = sqliteDatabase(...before);
-    // The database is as it was before the migration, so the rows are written
-    // with the columns it had then.
     raw.exec(
       `INSERT INTO domains (id, user_id, host, repo, created_at, updated_at) VALUES
         ('1', 1, 'www.npmjs.com', 'o/lib', 't', 't'),

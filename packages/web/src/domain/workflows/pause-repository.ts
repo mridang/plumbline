@@ -7,7 +7,7 @@
  * an issue, a check run or a notification.
  */
 
-import type { CloseDeps, IssuesService } from '@/domain/modules/issues';
+import type { CloseDeps, FollowingService } from '@/domain/modules/following';
 import type { DisabledRepository } from '@/domain/modules/repositories';
 
 /** What turning checks off can be given in place of the real thing, for tests. */
@@ -21,7 +21,7 @@ export interface PauseRepositoryDependencies {
   /** Which repositories are off, and turning them off. */
   readonly disabled: Pick<DisabledRepository, 'disableRepo' | 'stopChecking'>;
   /** Closes the issues of a repository that is off. */
-  readonly issues: Pick<IssuesService, 'disabledCloser'>;
+  readonly following: Pick<FollowingService, 'disabledCloser'>;
   /** Runs work after the response has been sent. */
   readonly background: (work: Promise<unknown>) => void;
 }
@@ -62,7 +62,7 @@ export class PauseRepository {
     await this.#d.disabled.stopChecking(repo);
     if (changed) {
       this.#d.background(
-        this.#d.issues.disabledCloser.closeIssuesOfDisabled(repo, deps),
+        this.#d.following.disabledCloser.closeIssuesOfDisabled(repo, deps),
       );
     }
   }

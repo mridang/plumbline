@@ -21,7 +21,7 @@ const domains = new Api<UidContext>({
   origin: (request) => appOrigins.of(request),
   auth: {
     authenticate: async (request) => ({
-      uid: await services().identity.liveUid(request),
+      uid: await services().guards.api.liveUid(request),
     }),
   },
 }).on('GET', {

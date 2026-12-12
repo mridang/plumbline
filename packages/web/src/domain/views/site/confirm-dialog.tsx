@@ -38,7 +38,6 @@ export function ConfirmDialog({
 }>): ReactElement {
   const cancel = useRef<HTMLButtonElement>(null);
 
-  // Move focus to Cancel (the safe choice) once the dialog is showing.
   useEffect(() => {
     if (open) {
       cancel.current?.focus();

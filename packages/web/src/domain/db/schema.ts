@@ -28,8 +28,8 @@ export {
   githubInstallations,
   githubLinks,
   githubRepos,
-  webhookDeliveries,
 } from '../modules/github/schema';
+export { webhookDeliveries } from '../modules/webhooks/schema';
 export { liveEvents } from '../modules/live/schema';
 export {
   configDisabledRepos,

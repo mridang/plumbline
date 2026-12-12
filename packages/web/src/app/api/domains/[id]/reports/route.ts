@@ -31,7 +31,7 @@ const reports = new Api<DomainContext>({
   origin: (request) => appOrigins.of(request),
   auth: {
     authenticate: async (request, params) => ({
-      uid: await services().identity.liveUid(request),
+      uid: await services().guards.api.liveUid(request),
       domainId: params['id'] ?? '',
     }),
   },

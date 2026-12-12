@@ -59,7 +59,6 @@ export const SLOW_PROBE_MS = 3000;
 
 /** What a probe request is about, for a log: the route and the host, port and path it names. */
 export function aboutRequest(path: string, body: string): string {
-  // For a batch, the first item stands for it.
   const fields = Object.fromEntries(
     (body.split('--\n', 1)[0] ?? '')
       .split('\n')
@@ -195,7 +194,6 @@ export class ProbeScanner extends DurableObject<CloudflareEnv> {
         { status: 500 },
       );
     } finally {
-      // Free the container's place for the next job.
       await this.ctx.container
         ?.setInactivityTimeout(AFTER_JOB_IDLE_MS)
         .catch(() => undefined);
@@ -223,8 +221,6 @@ export class ProbeScanner extends DurableObject<CloudflareEnv> {
     if (!container.running) {
       container.start({ enableInternet: true });
     }
-    // Every request renews the idle time, so a scan that goes on for a while
-    // is never cut short by the timeout set when the container started.
     await container.setInactivityTimeout(IDLE_MS);
     const port = container.getTcpPort(PORT);
     const deadline = Date.now() + START_TIMEOUT_MS;
@@ -236,7 +232,7 @@ export class ProbeScanner extends DurableObject<CloudflareEnv> {
           break;
         }
       } catch {
-        // Not listening yet.
+        // the probe is not up yet; try again until the deadline
       }
       if (Date.now() > deadline) {
         return new Response('The probe did not start.', { status: 503 });

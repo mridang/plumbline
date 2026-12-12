@@ -21,9 +21,6 @@ function beforeTheMove(): DatabaseSync {
   }
   const seed = (sql: string, ...values: readonly SQLInputValue[]) =>
     raw.prepare(sql).run(...values);
-  // A Google person; a GitHub-only person; two more Google people who share
-  // the first one's address (one of them GitHub-only with a real address); and
-  // a Google person who linked a GitHub account.
   seed(
     "INSERT INTO users (id, google_sub, email, name, picture, session_epoch, created_at, updated_at) VALUES (1, 'g-alice', 'Alice@Example.com', 'Alice', 'https://x/a.png', 0, '2026-01-01T10:00:00.123Z', '2026-01-02')",
   );

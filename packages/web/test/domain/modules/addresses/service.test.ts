@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { DeploymentDetector } from '@/domain/modules/github';
+import { DeploymentDetector } from '@/domain/modules/detector';
 import { SiteAddressParser } from '@/domain/modules/addresses/service';
 import { HTTP_SCHEME } from '../../../helpers/data.js';
 import { testServices } from '../../../helpers/graph';

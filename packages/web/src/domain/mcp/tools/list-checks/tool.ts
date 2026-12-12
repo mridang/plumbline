@@ -73,7 +73,6 @@ export class ListChecksTool extends McpTool<
           .toLowerCase()
           .includes(query),
     );
-    // Not limitArg: it caps every tool at 50, and a page of checks may hold more.
     const asked = toolArgs.numberArg(args['limit']);
     const limit = Math.min(
       asked === undefined

@@ -47,7 +47,6 @@ const COUNT_TONE: Readonly<Record<Status, Tone>> = {
 /** The line under the heading: the status, and how far along or how long it took. */
 export function progressLine(scan: Readonly<Scan>): string {
   if (scan.savedAt !== undefined) {
-    // Written out the same on the server and in the browser, whatever the time zone.
     return `${intl.countOf(scan.total, 'check')} · scanned ${intl.formatTimestamp(scan.savedAt)} UTC`;
   }
   const status = scan.status === undefined ? '' : `HTTP ${scan.status} · `;
@@ -81,7 +80,6 @@ export function ScanResults({
   const [filter, setFilter] = useState<Filter>(
     counts.failed + counts.warned > 0 ? 'problems' : 'all',
   );
-  // What the person opened or closed by hand; the rest start as `openByDefault` says.
   const [overrides, setOverrides] = useState<OpenOverrides>({});
   const sections = sectionsOf(scan.hints, filter);
   const shown = sections.flatMap((section) => section.hints);

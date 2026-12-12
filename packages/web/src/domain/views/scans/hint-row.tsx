@@ -269,8 +269,6 @@ export function HintRow({
       className="group"
       open={open}
       onToggle={(event) => {
-        // Opening or closing it from the code fires this too: only a change
-        // the person made is news.
         const isOpen = event.currentTarget.open;
         if (isOpen !== open) {
           onToggle?.(isOpen);

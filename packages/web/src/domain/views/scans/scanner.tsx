@@ -48,8 +48,6 @@ export function useScan({ only, onFinished }: ScanRequest = {}): ScanRun {
     }
     setState({ kind: 'starting', domain: trimmed });
     const startedAt = Date.now();
-    // The scan as it builds up, kept here as well so the finished one can be
-    // handed on without waiting for a render.
     // eslint-disable-next-line functional/no-let -- updated by the callbacks of the running scan
     let current: Scan | undefined;
     const show = (scan: Scan): void => {
@@ -146,7 +144,6 @@ export function Scanner({
 
   const scan = async (value: string): Promise<void> => {
     if (value.trim() !== '') {
-      // The address carries the domain, so a result can be shared or reloaded.
       const url = new URL(globalThis.location.href);
       url.searchParams.set('domain', value.trim());
       globalThis.history.replaceState(null, '', url);
@@ -161,7 +158,6 @@ export function Scanner({
     // eslint-disable-next-line functional/immutable-data -- a ref is written by assignment
     started.current = true;
     const given = new URLSearchParams(globalThis.location.search).get('domain');
-    // A shared link starts its scan by submitting the form, as a click would.
     if (given && input.current) {
       // eslint-disable-next-line functional/immutable-data -- sets the value of the form field itself
       input.current.value = given;

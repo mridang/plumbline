@@ -68,9 +68,6 @@ export function SiteRunner({
 }>): ReactElement {
   const router = useRouter();
   const [saving, setSaving] = useState<Saving>({ kind: 'idle' });
-  // The moment the site may be run again: after the last run the server knows
-  // of, or after the one this page has just saved, whichever is later. `now`
-  // moves on every second while there is a wait.
   const [savedUntil, setSavedUntil] = useState(0);
   const until = Math.max(savedUntil, manualRunLimit.nextRunAt(lastRunAt));
   const [now, setNow] = useState(() => Date.now());

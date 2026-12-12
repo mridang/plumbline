@@ -23,7 +23,7 @@ import { SiteUnreachableError } from '@/domain/modules/scans';
 import type { Limits, PlanLimits } from '@/domain/modules/limits';
 import type { SuiteConfig } from '@/domain/modules/config';
 import type { Level, RuleEngine } from '@/domain/modules/levels';
-import type { RunReportWriter } from '@/domain/modules/issues';
+import type { RunReportWriter } from '@/domain/modules/wording';
 import type { DomainRepository } from '@/domain/modules/domains';
 import type {
   RunHistoryRepository,
@@ -213,8 +213,6 @@ export class CheckSites {
       },
       now().toISOString(),
     );
-    // So the scheduled re-check can find the sites that are due without
-    // reading every stored run.
     await this.#domains.markCheckedAt(userId, site.host, now().toISOString());
     await deps.live?.finished(userId, where, {
       before,

@@ -1,35 +1,53 @@
 /**
  * @packageDocumentation
  *
- * Who is signed in and who may call (identity's service): Better Auth's instance, the session of a
- * request, signing in with a provider, and the guards of the routes that
- * change something. Everything else of sign-in is kept private to this
- * package.
+ * Signing people in and out and the OAuth server of the MCP endpoint.
+ * {@link IdentityService} is what the app calls: it answers Better Auth's
+ * requests, starts a sign-in with Google or GitHub, rewrites the callbacks
+ * registered with the providers, reads the session a request stands for and
+ * shows a person their account. {@link BetterAuth} builds the library's
+ * instance once, from the app's settings and tables; {@link ClientMetadataClient}
+ * fetches the metadata documents of the assistants that connect, refusing
+ * anything but a small answer from a public HTTPS address. After a GitHub
+ * sign-in the repositories the person can reach are read again, through a
+ * port, and a failure there never undoes the sign-in.
  */
 
+import { NextResponse } from 'next/server';
 import { sink } from '@/utils/log';
-import { ApiAuth } from './guards/api-auth';
-import { BetterAuth } from './better-auth';
-import { ClientMetadataClient } from './client-metadata';
-import { RequestGuard } from './guards/request-guard';
-import { ReturnPathPolicy } from './guards/return-path';
-import { LegacyPaths } from './legacy-paths';
-import { SessionService } from './session';
-import { SignInService, SignInCallback } from './sign-in';
-import { UserRepository } from './repository';
-import { Account } from './account';
-import { SignInProviders } from './providers';
-import type { GithubLinkLookup } from './ports';
-import type { Signed } from './session';
-import type { Caller } from './guards/request-guard';
-import type { Auth, AuthConfig } from './better-auth';
-import type { Auth as ApiCaller } from './guards/api-auth';
+import { OAuth } from '@/lib/oauth';
+import { isPublicWebUrl } from '@/utils/url';
+import {
+  GITHUB_CALLBACK,
+  GOOGLE_CALLBACK,
+  LANDING_PATH,
+  LegacyPaths,
+  MCP_PATH,
+  McpScopes,
+  ReturnPathPolicy,
+  SCOPE_READ,
+  SCOPE_WRITE,
+  SIGN_IN_FAILED_PATH,
+  SignInCallback,
+  USER_FIELDS,
+} from './model';
+import {
+  UserRepository,
+  SignInProviders,
+  AccountStateRepository,
+  ConnectionRepository,
+} from './repository';
+import { authTables } from './schema';
+import type { Auth, AuthConfig, ConnectedApp, UserResource } from './model';
+import type { User, StoredConnectedApp } from './repository';
+import type { AuthSession, GithubLinkLookup } from './ports';
 import type { Database } from '@/lib/cloudflare';
-import type { User } from './repository';
 import type { Origin } from '@/lib/core';
-import type { NextResponse } from 'next/server';
+import type { ClientMetadataResourceFetch } from '@better-auth/oauth-provider';
 
+/** Retargets a request that arrived on a legacy OAuth path. */
 const legacyPaths = new LegacyPaths();
+/** Rewrites a provider's callback for Better Auth. */
 const signInCallback = new SignInCallback();
 
 /** What sign-in is built from. */
@@ -51,7 +69,7 @@ export interface IdentityDependencies {
   ) => Promise<void>;
 }
 
-/** Sign-in, sessions, the guards of the REST API and the OAuth server's instance. */
+/** Sign-in with Google and GitHub, the OAuth server's instance and the person's own account. */
 export class IdentityService {
   /** The app's own users. */
   public readonly users: UserRepository;
@@ -60,9 +78,6 @@ export class IdentityService {
   /** Which providers a person signed in with. */
   public readonly providers: SignInProviders;
   readonly #better: BetterAuth;
-  readonly #sessions: SessionService;
-  readonly #guard: RequestGuard;
-  readonly #api: ApiAuth;
   readonly #signIn: SignInService;
   readonly #onGitHubSignIn: IdentityDependencies['onGitHubSignIn'];
 
@@ -82,9 +97,6 @@ export class IdentityService {
       this.users,
       new ClientMetadataClient(deps.fetcher),
     );
-    this.#sessions = new SessionService(this.#better, this.users);
-    this.#guard = new RequestGuard(this.#sessions, deps.origins);
-    this.#api = new ApiAuth(this.#sessions, deps.origins);
     this.#signIn = new SignInService(
       this.#better,
       deps.origins,
@@ -195,107 +207,20 @@ export class IdentityService {
   }
 
   /**
-   * Who is signed in, from the session cookie alone.
+   * The session the headers' cookies stand for.
    *
    * @param headers - the request's headers
    * @param live - whether to confirm with the database that the session has not been ended
-   * @returns who is signed in
+   * @returns the session, or null when nobody is signed in
    */
-  public async signedIn(
+  public async session(
     headers: Headers,
-    live = false,
-  ): Promise<Signed | null> {
-    return this.#sessions.signedIn(headers, live);
-  }
-
-  /**
-   * The user for a request, or null when not signed in or the session was ended.
-   *
-   * @param headers - the request's headers
-   * @returns the user
-   */
-  public async currentUser(headers: Headers): Promise<User | null> {
-    return this.#sessions.currentUser(headers);
-  }
-
-  /**
-   * The signed-in user's id from the session alone, with no database read.
-   *
-   * @param headers - the request's headers
-   * @returns the id
-   */
-  public async sessionUid(headers: Headers): Promise<number | null> {
-    return this.#sessions.sessionUid(headers);
-  }
-
-  /**
-   * Like {@link IdentityService.sessionUid}, but also confirms the session has not been ended.
-   *
-   * @param headers - the request's headers
-   * @returns the id
-   */
-  public async liveSessionUid(headers: Headers): Promise<number | null> {
-    return this.#sessions.liveSessionUid(headers);
-  }
-
-  /**
-   * The id of the person calling the REST API.
-   *
-   * @param request - the request
-   * @returns the id
-   */
-  public async liveUid(request: Request): Promise<number> {
-    return this.#api.liveUid(request);
-  }
-
-  /**
-   * The person calling the REST API.
-   *
-   * @param request - the request
-   * @returns the user
-   */
-  public async user(request: Request): Promise<User> {
-    return this.#api.user(request);
-  }
-
-  /**
-   * The id of the caller, or the response to send back instead.
-   *
-   * @param request - the request
-   * @returns the id or the refusal
-   */
-  public async requireLiveUid(request: Request): Promise<ApiCaller<number>> {
-    return this.#api.requireLiveUid(request);
-  }
-
-  /**
-   * The caller, or the response to send back instead.
-   *
-   * @param request - the request
-   * @returns the user or the refusal
-   */
-  public async requireUser(request: Request): Promise<ApiCaller<User>> {
-    return this.#api.requireUser(request);
-  }
-
-  /**
-   * The signed-in caller of a route that changes something, or the refusal.
-   *
-   * @param request - the request
-   * @returns the caller or the refusal
-   */
-  public async requireSignedIn(request: Request): Promise<Caller> {
-    return this.#guard.requireSignedIn(request);
-  }
-
-  /**
-   * The refusal of a request that comes from another site, if it does.
-   *
-   * @param request - the request
-   * @returns the refusal, or undefined
-   */
-  public crossSiteRefusal(request: Request): NextResponse | undefined {
-    return this.#guard.crossSiteRefusal(request);
+    live: boolean,
+  ): Promise<AuthSession | null> {
+    return this.#better.instance.api.getSession({
+      headers,
+      query: { disableCookieCache: live },
+    });
   }
 
   /**
@@ -313,4 +238,300 @@ export class IdentityService {
   ): Promise<NextResponse> {
     return this.#signIn.start(request, provider, landing);
   }
+}
+
+/** The scopes and resource of the MCP endpoint. */
+const mcpScopes = new McpScopes();
+
+/**
+ * The OAuth configuration of this app, from its sign-in settings and its users.
+ *
+ * @param db - the database
+ * @param config - what sign-in is set up with
+ * @param users - the app's own users, made on a person's first sign-in
+ * @param metadata - reads the metadata documents of connecting apps
+ * @returns the instance
+ */
+function build(
+  db: Database,
+  config: Readonly<AuthConfig>,
+  users: UserRepository,
+  metadata: ClientMetadataClient,
+): Auth {
+  const google = {
+    ...config.google,
+    redirectURI: `${config.site.url}${GOOGLE_CALLBACK}`,
+  };
+  const github = config.github
+    ? { ...config.github, redirectURI: `${config.site.url}${GITHUB_CALLBACK}` }
+    : undefined;
+  return new OAuth({
+    name: config.site.name,
+    baseUrl: config.site.url,
+    secret: config.secret,
+    database: db,
+    schema: authTables,
+    providers: {
+      google,
+      ...(github ? { github } : {}),
+    },
+    trustedProviders: ['google', 'github'],
+    scopes: ['openid', SCOPE_READ, SCOPE_WRITE],
+    resource: mcpScopes.mcpResource(config.site.url),
+    dynamicClientRegistration: true,
+    pages: { login: '/login', consent: '/oauth/consent' },
+    clientMetadata: {
+      fetchResource: metadata.fetchResource,
+      profile: 'mcp-2026-07-28',
+    },
+    userFields: USER_FIELDS,
+    onSignUp: async (created) => {
+      const { id } = await users.claimUser({
+        email: created.email,
+        name: created.name,
+        picture: created.image ?? undefined,
+      });
+      return { appUserId: id };
+    },
+  }).instance;
+}
+
+/** Sign-in, sessions and the OAuth server, all from Better Auth. */
+export class BetterAuth {
+  readonly #db: Database;
+  readonly #config: AuthConfig;
+  readonly #users: UserRepository;
+  readonly #metadata: ClientMetadataClient;
+  #built: Auth | undefined;
+
+  /**
+   * Make the service.
+   *
+   * @param db - the database
+   * @param config - what sign-in is set up with
+   * @param users - the app's own users
+   * @param metadata - reads the metadata documents of connecting apps
+   */
+  public constructor(
+    db: Database,
+    config: Readonly<AuthConfig>,
+    users: UserRepository,
+    metadata: ClientMetadataClient,
+  ) {
+    this.#db = db;
+    this.#config = config;
+    this.#users = users;
+    this.#metadata = metadata;
+  }
+
+  /** The Better Auth instance, built the first time it is asked for. */
+  public get instance(): Auth {
+    this.#built ??= build(this.#db, this.#config, this.#users, this.#metadata);
+    return this.#built;
+  }
+
+  /**
+   * The headers of `source` that a route response should carry: its cookies.
+   * Better Auth answers an API call with `Set-Cookie` headers, and the route
+   * that made the call puts them on the response it sends.
+   *
+   * @param source - the library's response
+   * @returns headers holding only the cookies
+   */
+  public cookiesOf(source: Response): Headers {
+    const headers = new Headers(source.headers);
+    headers.delete('content-type');
+    headers.delete('content-length');
+    return headers;
+  }
+}
+
+/** Starts sign-ins with Google and GitHub. */
+export class SignInService {
+  readonly #auth: BetterAuth;
+  readonly #origins: Origin;
+  readonly #returnPaths: ReturnPathPolicy;
+
+  /**
+   * Make the service.
+   *
+   * @param auth - Better Auth
+   * @param origins - works out this site's origin
+   * @param returnPaths - keeps a return path on this site
+   */
+  public constructor(
+    auth: BetterAuth,
+    origins: Origin,
+    returnPaths: ReturnPathPolicy,
+  ) {
+    this.#auth = auth;
+    this.#origins = origins;
+    this.#returnPaths = returnPaths;
+  }
+
+  /**
+   * Start a sign-in with a provider and redirect to its page.
+   *
+   * @param request - the request to the sign-in route
+   * @param provider - who to sign in with
+   * @param landing - where to land when the request names no `returnTo`
+   * @returns the redirect, with the library's cookies
+   */
+  public async start(
+    request: Request,
+    provider: 'google' | 'github',
+    landing = LANDING_PATH,
+  ): Promise<NextResponse> {
+    const origin = this.#origins.of(request);
+    const params = new URL(request.url).searchParams;
+    const oauthQuery = params.get('oauth_query');
+    try {
+      const answer = await this.#auth.instance.api.signInSocial({
+        body: {
+          provider,
+          callbackURL:
+            this.#returnPaths.sanitise(params.get('returnTo')) ?? landing,
+          errorCallbackURL: SIGN_IN_FAILED_PATH,
+          ...(oauthQuery ? { oauth_query: oauthQuery } : {}),
+        },
+        headers: request.headers,
+        asResponse: true,
+      });
+      const answered: unknown = await answer.json();
+      const url =
+        typeof answered === 'object' && answered !== null && 'url' in answered
+          ? answered.url
+          : undefined;
+      if (typeof url !== 'string') {
+        return NextResponse.redirect(`${origin}${SIGN_IN_FAILED_PATH}`);
+      }
+      return NextResponse.redirect(url, {
+        headers: this.#auth.cookiesOf(answer),
+      });
+    } catch {
+      return NextResponse.redirect(`${origin}${SIGN_IN_FAILED_PATH}`);
+    }
+  }
+}
+
+/** Presents a person and their connected apps. */
+export class Account {
+  /** What is connected to a person's account. */
+  public readonly state: AccountStateRepository;
+  /** The assistants a person has approved. */
+  public readonly connections: ConnectionRepository;
+
+  /**
+   * Make the service.
+   *
+   * @param db - the database
+   * @param github - whether a person has linked GitHub
+   */
+  public constructor(db: Database, github: GithubLinkLookup) {
+    this.state = new AccountStateRepository(db, github);
+    this.connections = new ConnectionRepository(db);
+  }
+
+  /**
+   * Tidy up after a person's account was deleted: nothing to do here.
+   *
+   * @param _user - the person whose account was deleted
+   */
+  public afterDeleted(_user: Readonly<User>): void {}
+
+  /**
+   * The resource for a user row.
+   *
+   * @param user - the row
+   * @returns the resource
+   */
+  public userResource(user: Readonly<User>): UserResource {
+    return {
+      email: user.email,
+      ...(user.name ? { name: user.name } : {}),
+      ...(user.picture ? { picture: user.picture } : {}),
+      created_at: user.created_at,
+    };
+  }
+
+  /**
+   * The REST resource for a stored connected app.
+   *
+   * @param app - the stored app
+   * @returns the resource
+   */
+  public connectedAppResource(app: Readonly<StoredConnectedApp>): ConnectedApp {
+    return {
+      id: app.id,
+      name: app.name,
+      scopes: app.scopes,
+      installs: 1,
+      ...(app.uri ? { uri: app.uri, domain: new URL(app.uri).hostname } : {}),
+      ...(app.logo ? { logo_uri: app.logo } : {}),
+      ...(app.connectedAt
+        ? { connected_at: app.connectedAt.toISOString() }
+        : {}),
+    };
+  }
+
+  /**
+   * The address to give an assistant, for a site at `origin`.
+   *
+   * @param origin - the site's origin
+   * @returns the MCP address
+   */
+  public mcpUrl(origin: string): string {
+    return origin.endsWith('/')
+      ? this.mcpUrl(origin.slice(0, -1))
+      : `${origin}${MCP_PATH}`;
+  }
+}
+
+/** The most a metadata document may weigh. */
+const MAX_BYTES = 65_536;
+
+/** How long to wait for a document. */
+const TIMEOUT_MS = 5000;
+
+/** Fetches the metadata documents of apps that connect to the OAuth server. */
+export class ClientMetadataClient {
+  readonly #fetcher: typeof fetch;
+
+  /**
+   * Make the client.
+   *
+   * @param fetcher - the `fetch` to ask with
+   */
+  public constructor(fetcher: typeof fetch) {
+    this.#fetcher = fetcher;
+  }
+
+  /**
+   * Fetch a metadata document or key set for the OAuth server.
+   *
+   * @param input - the document's address
+   * @param init - request options from the library
+   * @returns the answer, with its body limited to {@link MAX_BYTES}
+   */
+  public readonly fetchResource: ClientMetadataResourceFetch = async (
+    input,
+    init,
+  ) => {
+    const url = new URL(input instanceof Request ? input.url : input);
+    if (url.protocol !== 'https:' || !isPublicWebUrl(url.href)) {
+      return new Response(null, { status: 400 });
+    }
+    const response = await this.#fetcher(url, {
+      ...init,
+      redirect: 'manual',
+      signal: AbortSignal.timeout(TIMEOUT_MS),
+    });
+    const body = await response.arrayBuffer();
+    return body.byteLength > MAX_BYTES
+      ? new Response(null, { status: 502 })
+      : new Response(body, {
+          status: response.status,
+          headers: response.headers,
+        });
+  };
 }

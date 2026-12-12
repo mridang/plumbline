@@ -21,7 +21,7 @@ const resumes = new SseResume();
 
 /** Stream the person's events, resuming after the position the client last saw. */
 export async function GET(request: Request): Promise<Response> {
-  const auth = await services().identity.requireLiveUid(request);
+  const auth = await services().guards.api.requireLiveUid(request);
   if (!auth.ok) {
     return auth.response;
   }

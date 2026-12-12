@@ -11,7 +11,7 @@ import {
   OverlayModel,
   SuiteConfig,
 } from '@/domain/modules/config';
-import { DeploymentDetector } from '@/domain/modules/github';
+import { DeploymentDetector } from '@/domain/modules/detector';
 import { SiteAddressParser } from '@/domain/modules/addresses';
 import { EXAMPLES, SCHEMA_PATH } from '@/domain/modules/jsonschema/model';
 import { ConfigSchema } from '@/domain/modules/jsonschema/service';

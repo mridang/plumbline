@@ -154,8 +154,6 @@ export async function enablePush(host: PushHost): Promise<BrowserSubscription> {
       method: 'POST',
       headers: { 'Content-Type': 'application/json' },
       credentials: 'same-origin',
-      // Only what the API takes: a browser's own JSON also carries a
-      // camel-cased `expirationTime`.
       body: JSON.stringify(wireOf(subscription)),
     }),
   );
@@ -200,8 +198,6 @@ export async function sendTest(host: PushHost): Promise<void> {
 export function browserHost(): PushHost {
   return {
     manager: async () => {
-      // Development registers no worker, and `ready` would then never settle.
-
       const { serviceWorker } = globalThis.navigator;
       if (!(await serviceWorker.getRegistration())) {
         await serviceWorker.register(WORKER_URL, { scope: '/' });

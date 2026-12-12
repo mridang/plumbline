@@ -15,7 +15,7 @@ export async function signOut(
   try {
     await transport('/api/sessions/self', { method: 'DELETE' });
   } catch {
-    // Nothing to do about it here: the front page below shows what is true.
+    // the page still goes home when the request fails
   }
   goTo('/');
 }

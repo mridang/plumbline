@@ -150,7 +150,6 @@ export function SitesTable({
   now: number;
 }>): ReactElement {
   const clustered = clusterRows(rows);
-  // A repository's later sites leave out its name and its issues, which are the repository's.
   const continues = (index: number): boolean =>
     index > 0 &&
     clustered[index]!.repo !== null &&

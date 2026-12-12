@@ -90,7 +90,7 @@ export async function runScan(
     ) {
       callbacks.onOutcome(line.outcome);
     } else {
-      // Other lines, and outcomes this run did not choose, are not shown.
+      // other lines carry nothing for the callbacks
     }
   });
 

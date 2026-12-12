@@ -100,9 +100,7 @@ export function useWidgetData<T>(
 
   const { app, error } = useApp({
     appInfo: { name: appName, version: '0.1.0' },
-    // The spec requires a View to declare every display mode it can lay out.
     capabilities: { availableDisplayModes: [...SUPPORTED_DISPLAY_MODES] },
-    // Handlers go in before the handshake so the first notification is not missed.
     onAppCreated: (created) =>
       attachHostListeners(created, {
         dispatch,
@@ -112,9 +110,6 @@ export function useWidgetData<T>(
       }),
   });
 
-  // Theme and CSS variables follow the host, including later theme changes.
-  // The host's font CSS is deliberately not applied: loading fonts would need an
-  // origin in the CSP, and the Views declare none.
   useHostStyleVariables(app, app?.getHostContext());
 
   useEffect(() => {
@@ -138,7 +133,6 @@ export function useWidgetData<T>(
     }
   }, [error]);
 
-  // Never leave the View on a loading placeholder for good.
   const pending = isPending(state);
   useEffect(() => {
     const timer = pending
@@ -147,9 +141,6 @@ export function useWidgetData<T>(
     return () => clearTimeout(timer);
   }, [pending]);
 
-  // ChatGPT keeps the tool output and display mode on `window.openai` too; read
-  // them once and follow its change events, so a card still renders if the
-  // standard notifications never arrive.
   useEffect(() => {
     const apply = (globals: OpenAiGlobals | undefined) => {
       if (globals?.toolOutput) {
@@ -183,7 +174,6 @@ export function useWidgetData<T>(
     if (mode === 'fullscreen') {
       dispatchLayout({ type: 'host-mode', mode });
     } else {
-      // The host declined (or did not answer): grow in place, with a way back.
       dispatchLayout({ type: 'expand-locally' });
     }
   }, [app]);
@@ -193,7 +183,6 @@ export function useWidgetData<T>(
     if (hostMode === 'fullscreen') {
       const mode = await requestMode(app, getOpenAi(), 'inline');
       if (mode === undefined) {
-        // Still fullscreen and Back cannot change that: say where the way out is.
         dispatchLayout({ type: 'collapse-refused' });
       } else {
         dispatchLayout({ type: 'host-mode', mode });

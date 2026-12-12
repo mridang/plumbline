@@ -98,7 +98,6 @@ export function fixPrompt(
     ? `the project in this repository (${repository})`
     : 'this project';
   const sections = sectionsOf(scan.hints, 'problems');
-  // Checks are numbered across sections: each section starts after the ones before it.
   const starts = sections.map((_, index) =>
     sections
       .slice(0, index)

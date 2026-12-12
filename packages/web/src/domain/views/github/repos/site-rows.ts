@@ -110,7 +110,6 @@ export function sortRows(
         return NAME_COLLATOR.compare(nameOf(a), nameOf(b));
       }
       case 'deployed': {
-        // Most recent first when ascending, as people read "latest".
         return timeOf(b.site.deployed_at) - timeOf(a.site.deployed_at);
       }
       case 'checked': {
@@ -170,7 +169,6 @@ export function clusterRows(rows: readonly SiteRow[]): SiteRow[] {
     if (row.repo === null) {
       return [row];
     }
-    // The repository's rows are placed with its first row.
     return rows.findIndex((other) => other.repo === row.repo) === index
       ? rows.filter((other) => other.repo === row.repo)
       : [];

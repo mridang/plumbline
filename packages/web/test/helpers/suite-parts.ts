@@ -1,9 +1,10 @@
 import { CheckCatalogue } from '@/domain/modules/checks';
 import { GlobMatcher } from '@/domain/modules/globs';
-import { RunReportWriter } from '@/domain/modules/issues';
+import { RunReportWriter } from '@/domain/modules/wording';
 import { PreviewBaseline } from '@/domain/modules/findings';
 import { graphOf } from './graph';
-import type { CheckLookup, SuitePublisher } from '@/domain/modules/issues';
+import type { CheckLookup } from '@/domain/modules/wording';
+import type { SuitePublisher } from '@/domain/modules/publishing';
 import type { Database } from '@/domain/db';
 
 const checkCatalogue = new CheckCatalogue();
@@ -33,5 +34,5 @@ export function reportWriter(): RunReportWriter {
  * @returns the publisher
  */
 export function publisherOf(db: Database): SuitePublisher {
-  return graphOf(db).issues.publisher;
+  return graphOf(db).publishing;
 }

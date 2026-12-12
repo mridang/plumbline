@@ -10,7 +10,7 @@ import { z } from 'zod';
 
 import { GitHubProvider, Webhook } from '@/lib/webhooks';
 import { services } from '@/domain/services';
-import type { Delivery, GitHubWebhookCall } from '@/domain/modules/github';
+import type { Delivery, GitHubWebhookCall } from '@/domain/modules/webhooks';
 import type { WebhookCaller } from '@/lib/webhooks';
 
 /**
@@ -42,7 +42,7 @@ const DeliveryPayload = z.custom<Delivery>();
 
 /** GitHub's webhook for the app: the signature of every delivery is checked, then its event picks the handler. */
 const githubWebhook = new Webhook({
-  auth: new GitHubProvider(() => services().github.webhookSecret, {
+  auth: new GitHubProvider(() => services().webhooks.secret, {
     installation: DeliveryPayload,
     deployment_status: DeliveryPayload,
     issues: DeliveryPayload,
@@ -50,19 +50,19 @@ const githubWebhook = new Webhook({
 })
   .on('installation', {
     handle: async ({ input, caller, request }) =>
-      services().github.installation(callOf(input, caller, request)),
+      services().webhooks.installation(callOf(input, caller, request)),
   })
   .on('deployment_status', {
     handle: async ({ input, caller, request }) =>
-      services().github.deploymentStatus(callOf(input, caller, request)),
+      services().webhooks.deploymentStatus(callOf(input, caller, request)),
   })
   .on('issues', {
     handle: async ({ input, caller, request }) =>
-      services().github.issues(callOf(input, caller, request)),
+      services().webhooks.issues(callOf(input, caller, request)),
   })
   .otherwise(DeliveryPayload, {
     handle: async ({ input, caller, request }) =>
-      services().github.other(callOf(input, caller, request)),
+      services().webhooks.other(callOf(input, caller, request)),
   });
 
 export const { POST } = githubWebhook.handlers();

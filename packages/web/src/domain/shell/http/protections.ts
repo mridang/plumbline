@@ -121,8 +121,6 @@ export const APP_SHELL = WebShell.configure<
     security: { contact: SECURITY_CONTACT, policy: SECURITY_POLICY_URL },
     documents: SITE_DOCUMENTS,
   },
-  // The Worker's own environment, not the app's request context: the shell
-  // answers before the app runs, where there is no context to read.
   health: {
     database: (env) => Boolean(env.DB),
     check: async () => appHealth.check(),

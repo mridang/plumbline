@@ -632,7 +632,7 @@ export default [
     files: [
       'test/domain/mcp/http.test.ts',
       'test/domain/workflows/handle-deployment.test.ts',
-      'test/domain/modules/issues/publisher.test.ts',
+      'test/domain/modules/publishing/service.test.ts',
     ],
     rules: { 'sonarjs/max-lines': 'off' },
   },

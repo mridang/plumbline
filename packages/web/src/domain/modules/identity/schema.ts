@@ -32,6 +32,7 @@ export const users = sqliteTable(
   (table) => [index('idx_users_email').on(sql`lower(${table.email})`)],
 );
 
+/** Better Auth's record of a person who signed in, with the link `app_user_id` to the app's own `users` row. */
 export const user = sqliteTable('user', {
   id: text('id').primaryKey(),
   name: text('name').notNull(),
@@ -43,6 +44,7 @@ export const user = sqliteTable('user', {
   appUserId: integer('app_user_id'),
 });
 
+/** A signed-in browser session, kept by Better Auth. */
 export const session = sqliteTable(
   'session',
   {
@@ -60,6 +62,7 @@ export const session = sqliteTable(
   (table) => [index('idx_session_user_id').on(table.userId)],
 );
 
+/** A provider account (Google or GitHub) linked to a Better Auth user, with the tokens the provider gave. */
 export const account = sqliteTable(
   'account',
   {
@@ -89,6 +92,7 @@ export const account = sqliteTable(
   ],
 );
 
+/** A one-time value Better Auth asks a person to prove, such as a state or a code. */
 export const verification = sqliteTable(
   'verification',
   {
@@ -102,6 +106,7 @@ export const verification = sqliteTable(
   (table) => [index('idx_verification_identifier').on(table.identifier)],
 );
 
+/** The signing keys of the OAuth server, whose public half is published. */
 export const jwks = sqliteTable('jwks', {
   id: text('id').primaryKey(),
   publicKey: text('public_key').notNull(),
@@ -112,6 +117,7 @@ export const jwks = sqliteTable('jwks', {
   crv: text('crv'),
 });
 
+/** An application registered with the OAuth server, such as an assistant that connected to the MCP endpoint. */
 export const oauthClient = sqliteTable(
   'oauth_client',
   {
@@ -160,6 +166,7 @@ export const oauthClient = sqliteTable(
   (table) => [index('idx_oauth_client_user_id').on(table.userId)],
 );
 
+/** A protected resource the OAuth server issues tokens for. */
 export const oauthResource = sqliteTable('oauth_resource', {
   id: text('id').primaryKey(),
   identifier: text('identifier').notNull().unique(),
@@ -180,6 +187,7 @@ export const oauthResource = sqliteTable('oauth_resource', {
   metadata: text('metadata'),
 });
 
+/** Which resources a registered application may ask tokens for. */
 export const oauthClientResource = sqliteTable(
   'oauth_client_resource',
   {
@@ -199,6 +207,7 @@ export const oauthClientResource = sqliteTable(
   ],
 );
 
+/** A refresh token the OAuth server issued to an application on behalf of a person. */
 export const oauthRefreshToken = sqliteTable(
   'oauth_refresh_token',
   {
@@ -239,6 +248,7 @@ export const oauthRefreshToken = sqliteTable(
   ],
 );
 
+/** An access token the OAuth server issued, linked to the refresh token it came from. */
 export const oauthAccessToken = sqliteTable(
   'oauth_access_token',
   {
@@ -275,6 +285,7 @@ export const oauthAccessToken = sqliteTable(
   ],
 );
 
+/** What a person approved for an application: one row for each connected assistant. */
 export const oauthConsent = sqliteTable(
   'oauth_consent',
   {
@@ -296,6 +307,7 @@ export const oauthConsent = sqliteTable(
   ],
 );
 
+/** A client assertion the OAuth server has seen, kept so a signed assertion is not replayed. */
 export const oauthClientAssertion = sqliteTable('oauth_client_assertion', {
   id: text('id').primaryKey(),
   expiresAt: integer('expires_at', { mode: 'timestamp_ms' }).notNull(),

@@ -1,117 +1,76 @@
 /**
  * @packageDocumentation
  *
- * What the GitHub module needs from outside it. The composition root satisfies
- * each port with an object built from another module's service.
+ * What the GitHub module needs from outside it: the client that talks to
+ * GitHub as the App and as a signed-in person. The composition root satisfies
+ * the port with the client module's service, so this module imports no other
+ * module.
  */
 
 import type { GitHubClient } from '@/lib/github';
-import type { Deployment } from './deployment';
 
-/** Whether a repository's checks are turned off, which its deliveries must respect. */
-export interface RepoSwitches {
-  /**
-   * Whether checks are off for the repository, by the switch or by its file.
-   *
-   * @param repo - the repository's full name
-   * @returns true when they are off
-   */
-  isRepoDisabled(repo: string): Promise<boolean>;
-  /**
-   * Whether a person turned the repository's checks off with the switch.
-   *
-   * @param repo - the repository's full name
-   * @returns true when the switch is off
-   */
-  isRepoSwitchedOff(repo: string): Promise<boolean>;
+/** The GitHub App's settings, as far as the rest of the app reads them. */
+export interface AppConfig {
+  /** The app's numeric id. */
+  readonly appId: string;
+  /** The app's URL name, as in `github.com/apps/<slug>`. */
+  readonly slug: string;
+  /** The app's OAuth client id. */
+  readonly clientId: string;
+  /** The app's OAuth client secret. */
+  readonly clientSecret: string;
+  /** The app's private key. */
+  readonly privateKey: string;
+  /** The secret GitHub signs webhook deliveries with. */
+  readonly webhookSecret: string;
 }
 
-/** Reads the host out of an address or a route pattern. */
-export interface HostReader {
+/** Who a GitHub person is, and where the app is installed for them. */
+export interface GithubIdentity {
+  readonly id: number;
+  readonly login: string;
+  readonly name: string | null;
+  readonly picture: string | null;
+  readonly installations: readonly {
+    readonly id: number;
+    readonly account: string;
+  }[];
+}
+
+/** Talks to GitHub as the app and as a signed-in person. */
+export interface GithubApi {
+  /** The app's settings, or null when GitHub is not set up here. */
+  readonly config: AppConfig | null;
   /**
-   * The public host a text names, or why it names none.
+   * A client that acts as the app on one installation.
    *
-   * @param raw - the text
-   * @returns the host
-   */
-  parseHost(
-    raw: string,
-  ): { readonly ok: true; readonly value: string } | { readonly ok: false };
-}
-
-/** Reads a repository's configuration file. */
-export interface ConfigReader {
-  /**
-   * The sites the repository's file at `ref` declares.
-   *
-   * @param api - the GitHub client
-   * @param repo - the repository's full name
-   * @param ref - the branch or commit
-   * @returns the file's sites, or null when the file could not be read
-   */
-  loadConfig(
-    api: GitHubClient,
-    repo: string,
-    ref: string,
-  ): Promise<{
-    readonly loaded: { readonly sites: readonly string[] } | null;
-    readonly unreadable: string | null;
-  }>;
-}
-
-/** What a deployment leaves for the scan queue. */
-export interface DeploymentJob {
-  readonly installationId: number;
-  readonly userId: number;
-  readonly deployed: Deployment;
-  /** The app's public origin, for the link in a check to its report. */
-  readonly appUrl?: string;
-  /** Check even a commit that was checked before (the rules changed). */
-  readonly force?: boolean;
-}
-
-/** Leaves the jobs deliveries start. */
-export interface DeploymentJobs {
-  /**
-   * Leave a job with the scan queue.
-   *
-   * @param job - what to check
-   * @returns whether a message was sent
-   */
-  enqueue(job: DeploymentJob): Promise<boolean>;
-}
-
-/** The parts of an `issues` delivery the issue events read. */
-export interface IssueDeliveryFields {
-  readonly action?: string;
-  readonly repository?: { readonly full_name?: string };
-  readonly issue?: { readonly number?: number };
-  readonly sender?: { readonly login?: string };
-}
-
-/** What people do to the issues the app opened. */
-export interface IssueEvents {
-  /**
-   * Follow what a person did to an issue of the app.
-   *
-   * @param slug - the app's slug
-   * @param delivery - the delivery
-   * @param makeApi - makes the GitHub client
-   */
-  handleIssueEvent(
-    slug: string,
-    delivery: Readonly<IssueDeliveryFields>,
-    makeApi: () => Promise<GitHubClient>,
-  ): Promise<void>;
-}
-
-/** Reads an installation again when it changed. */
-export interface InstallationReads {
-  /**
-   * Read one installation as the app and store what was found.
-   *
-   * @param userId - the person who owns it
    * @param installationId - the installation
+   * @returns the client
    */
-  reread(userId: number, installationId: number): Promise<void>;
+  installationClient(installationId: number): Promise<GitHubClient>;
+  /**
+   * Trade the code GitHub sent back for the person's token.
+   *
+   * @param code - the code
+   * @returns the token
+   */
+  userToken(code: string): Promise<string>;
+  /**
+   * Who the person behind a token is.
+   *
+   * @param token - the person's token
+   * @returns their identity
+   */
+  identify(token: string): Promise<GithubIdentity>;
+  /**
+   * The repositories of some installations that the person can reach.
+   *
+   * @param token - the person's token
+   * @param installations - the installations to read
+   * @returns the full names of the repositories
+   */
+  accessibleRepositories(
+    token: string,
+    installations: readonly { readonly id: number }[],
+  ): Promise<string[]>;
 }

@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { GithubApiClient, GitHubSettings } from '@/domain/modules/github';
+import { GithubApiClient, GitHubSettings } from '@/domain/modules/client';
 import { FindingDiffer, PreviewBaseline } from '@/domain/modules/findings';
 import { CheckResults, SuiteRunBuilder } from '@/domain/modules/outcomes';
 import { CheckSites } from '@/domain/workflows/check-sites';
@@ -14,12 +14,9 @@ import {
   RepoConfigLoader,
 } from '@/domain/modules/loader';
 import { PlanLimits } from '@/domain/modules/limits';
-import {
-  MAX_NEW_ISSUES,
-  RunDispatcher,
-  RunReportWriter,
-  SuitePublisher,
-} from '@/domain/modules/issues';
+import { RunDispatcher } from '@/domain/modules/dispatching';
+import { RunReportWriter } from '@/domain/modules/wording';
+import { MAX_NEW_ISSUES, SuitePublisher } from '@/domain/modules/publishing';
 import { Services, services } from '@/domain/services';
 import { createDatabase } from '@/domain/db';
 
@@ -30,13 +27,14 @@ import { HandleDeployment } from '@/domain/workflows/handle-deployment';
 import { RULE_SETS, configCatalogue } from '../../helpers/config';
 import { APP_MIGRATIONS } from '../../helpers/db/migrations';
 import { sqliteD1 } from '../../helpers/db/sqlite-d1';
-import { GITHUB_ENV } from '../modules/github/github-test-kit';
+import { GITHUB_ENV } from '../../helpers/github';
 import { captureLogs } from '../../helpers/logs';
 import { graphOf } from '../../helpers/graph';
 import { checkLookup } from '../../helpers/suite-parts';
 import type { RunDeps } from '@/domain/workflows/check-sites';
 import type { SuiteRun } from '@/domain/modules/outcomes';
-import type { Deployment, GitHubConfig } from '@/domain/modules/github';
+import type { Deployment } from '@/domain/modules/detector';
+import type { GitHubConfig } from '@/domain/modules/client';
 
 const gitHubSettings = new GitHubSettings();
 
@@ -163,7 +161,7 @@ const handlerOf = (
   const differ = new FindingDiffer();
   const rules = new RuleEngine(configCatalogue);
   const baseline = new PreviewBaseline(globs);
-  const addresses = new SiteAddressParser(graph.domains, graph.github);
+  const addresses = new SiteAddressParser(graph.domains, graph.detector);
   const suiteConfig = new SuiteConfig(addresses, configCatalogue);
   const writer = new RunReportWriter(baseline, checkLookup);
   const publisher = new SuitePublisher(repos.suite, writer, checkLookup);

@@ -89,8 +89,6 @@ function offerNow(): boolean {
  */
 export function InstallIosHint(): ReactElement | null {
   const offered = useSyncExternalStore(subscribe, offerNow, () => false);
-  // The person has just pressed Hide: go away now, without waiting on storage
-  // (which may not exist) to say so.
   const [hidden, setHidden] = useState(false);
   if (!offered || hidden) {
     return null;

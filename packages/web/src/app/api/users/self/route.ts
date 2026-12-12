@@ -24,7 +24,7 @@ const userSelf = new Api<{ readonly user: User }>({
   origin: (request) => appOrigins.of(request),
   auth: {
     authenticate: async (request) => ({
-      user: await services().identity.user(request),
+      user: await services().guards.api.user(request),
     }),
   },
 }).on('GET', {
@@ -43,7 +43,7 @@ const deleteAccount = new Api<null>({
   auth: { authenticate: () => null },
 }).on('DELETE', {
   handle: async ({ request }) => {
-    const auth = await services().identity.requireUser(request);
+    const auth = await services().guards.api.requireUser(request);
     if (!auth.ok) {
       return auth.response;
     }

@@ -12,7 +12,7 @@ import { NextResponse } from 'next/server';
 import { services } from '@/domain/services';
 
 import { appOrigins } from '@/lib/cloudflare';
-import { SameOriginPolicy } from '@/domain/modules/identity';
+import { SameOriginPolicy } from '@/domain/modules/guards';
 import { SCOPE_WRITE } from '@/domain/mcp';
 
 export async function POST(request: Request): Promise<Response> {
