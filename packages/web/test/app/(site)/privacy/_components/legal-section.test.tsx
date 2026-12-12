@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { BRAND_NAME } from '@/domain/brand';
+import { BRAND_NAME } from '@/domain/shell/brand';
 import {
   LegalCode,
   LegalItem,

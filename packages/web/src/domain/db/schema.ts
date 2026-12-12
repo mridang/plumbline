@@ -22,25 +22,26 @@ export {
   user,
   users,
   verification,
-} from '../auth/schema';
-export { domains } from '../domains/schema';
+} from '../modules/identity/schema';
+export { domains } from '../modules/domains/schema';
+export {
+  githubInstallations,
+  githubLinks,
+  githubRepos,
+  webhookDeliveries,
+} from '../modules/github/schema';
+export { liveEvents } from '../modules/live/schema';
 export {
   configDisabledRepos,
   deployUrlGaps,
   disabledRepos,
-  githubInstallations,
-  githubLinks,
-  githubRepos,
-} from '../github/schema';
-export { liveEvents, userRepositories } from '../live/schema';
-export { pushSubscriptions } from '../push/schema';
-export { reports } from '../reports/schema';
+  userRepositories,
+} from '../modules/repositories/schema';
+export { pushSubscriptions } from '../modules/push/schema';
+export { previewReports, reports, suiteRuns } from '../modules/reports/schema';
+export { pendingScans } from '../modules/queue/schema';
 export {
-  pendingScans,
-  previewReports,
   suiteCheckIssues,
   suiteIssueHistory,
   suiteIssues,
-  suiteRuns,
-  webhookDeliveries,
-} from '../suite/schema';
+} from '../modules/issues/schema';

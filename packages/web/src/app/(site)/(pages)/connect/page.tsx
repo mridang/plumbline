@@ -2,7 +2,7 @@ import { redirect } from 'next/navigation';
 import { services } from '@/domain/services';
 import { appOrigins } from '@/lib/cloudflare';
 
-import { getCurrentUser, getRequestHeaders } from '@/domain/session';
+import { getCurrentUser, getRequestHeaders } from '@/domain/shell/session';
 import {
   Card,
   Container,
@@ -79,9 +79,8 @@ export default async function ConnectPage(): Promise<ReactElement> {
     redirect(`/auth/login?returnTo=${encodeURIComponent('/connect')}`);
   }
   const origin = appOrigins.ofHeaders(await getRequestHeaders());
-  const { assistants } = await services().account.state.connectionState(
-    user.id,
-  );
+  const { assistants } =
+    await services().identity.account.state.connectionState(user.id);
 
   return (
     <>
@@ -96,7 +95,7 @@ export default async function ConnectPage(): Promise<ReactElement> {
         <div className="mt-8 max-w-2xl">
           <p className="mb-2 text-sm font-semibold">MCP server address</p>
           <CopyField
-            value={services().account.mcpUrl(origin)}
+            value={services().identity.account.mcpUrl(origin)}
             label="MCP server address"
           />
         </div>

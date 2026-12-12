@@ -13,7 +13,9 @@ export const dynamic = 'force-dynamic';
 /** The API of the subscriptions collection. */
 const subscriptions = new Api<number>({
   origin: (request) => appOrigins.of(request),
-  auth: { authenticate: async (request) => services().auth.liveUid(request) },
+  auth: {
+    authenticate: async (request) => services().identity.liveUid(request),
+  },
 }).on('POST', {
   input: (body) => services().push.check(body),
   body: {

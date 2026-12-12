@@ -1,12 +1,12 @@
-import { structuredData } from '@/domain/seo';
+import { structuredData } from '@/domain/shell/seo';
 import {
   Coverage,
   FinalCta,
   Hero,
   HowItWorks,
   WaysIn,
-} from '@/domain/site/views';
-import { CHECKS, SECTIONS, checksPerSection } from '@/domain/checks';
+} from '@/domain/views/site';
+import { CHECKS, SECTIONS, checksPerSection } from '@/domain/modules/checks';
 import type { ReactElement } from 'react';
 
 /**

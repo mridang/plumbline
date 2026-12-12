@@ -1,4 +1,4 @@
-import { ServiceWorker, ThemeScript } from '@/domain/site/views';
+import { ServiceWorker, ThemeScript } from '@/domain/views/site';
 
 import { BODY_CLASS, HTML_ATTRIBUTES, HTML_CLASS } from '@/app/_fonts';
 import { siteMetadata, siteViewport } from '@/app/_metadata';

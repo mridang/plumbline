@@ -5,7 +5,7 @@ import {
   GoogleIcon,
   Heading,
 } from '@/lib/ui';
-import { CenteredCard } from '@/domain/site/views';
+import { CenteredCard } from '@/domain/views/site';
 import { services } from '@/domain/services';
 import type { ReactElement } from 'react';
 import type { Metadata } from 'next';

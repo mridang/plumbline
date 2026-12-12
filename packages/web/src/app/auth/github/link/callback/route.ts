@@ -12,10 +12,8 @@ import { services } from '@/domain/services';
 import { sink } from '@/utils/log';
 import { appOrigins } from '@/lib/cloudflare';
 
-import { getDatabase } from '@/domain/db';
-
-import { GITHUB_PATH, GITHUB_STATE_COOKIE } from '@/domain/github';
-import { getCurrentUser } from '@/domain/session';
+import { GITHUB_PATH, GITHUB_STATE_COOKIE } from '@/domain/modules/github';
+import { getCurrentUser } from '@/domain/shell/session';
 import type { NextRequest } from 'next/server';
 
 /** Back to the GitHub page with the one-time cookie cleared. */
@@ -48,16 +46,15 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   if (!code) {
     return back(origin, 'code');
   }
-  const db = getDatabase();
   try {
     const token = await github.userToken(code);
     const identity = await github.identify(token);
-    if (!(await services(db).github.links.linkAccount(user.id, identity))) {
+    if (!(await services().github.links.linkAccount(user.id, identity))) {
       return back(origin, 'taken');
     }
     // eslint-disable-next-line functional/no-loop-statements -- installations are saved one after another, in order
     for (const installation of identity.installations) {
-      await services(db).github.links.saveInstallation(
+      await services().github.links.saveInstallation(
         user.id,
         installation.id,
         installation.account,
@@ -65,7 +62,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     }
     // What the person can reach is read now, so the dashboard shows them
     // the sites of every repository they can see, not only their own.
-    await services(db).live.access.replaceAccess(
+    await services().repositories.access.replaceAccess(
       user.id,
       await github.accessibleRepositories(token, identity.installations),
     );
@@ -76,7 +73,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
   // Read now, not in the background: the person lands on /github straight
   // after this, and the list must already be there. A failing installation
   // is skipped inside syncAll, so this cannot fail the connection.
-  const synced = await services(db).github.syncAll(user.id);
+  const synced = await services().syncAccountRepositories.run(user.id);
   return back(
     origin,
     synced.failures.length > 0 && synced.repositories === 0 ? 'read' : null,

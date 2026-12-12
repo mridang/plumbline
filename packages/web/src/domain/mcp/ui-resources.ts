@@ -17,7 +17,7 @@
  *   empty. Declaring more would only widen what a host has to trust.
  */
 
-import { SITE_URL } from '@/domain/site';
+import { SITE_URL } from '@/domain/shell/site';
 import {
   contentHash,
   html as reportHtml,

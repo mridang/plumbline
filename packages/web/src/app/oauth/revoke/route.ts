@@ -5,7 +5,7 @@
  * Better Auth ends the grant; this route only hands the request over.
  */
 
-import { legacyPreflight } from '@/domain/auth';
+import { legacyPreflight } from '@/domain/modules/identity';
 import { services } from '@/domain/services';
 
 /**
@@ -15,7 +15,7 @@ import { services } from '@/domain/services';
  * @returns Better Auth's answer
  */
 export const POST = async (request: Request): Promise<Response> =>
-  services().auth.forward(request, '/oauth2/revoke');
+  services().identity.forward(request, '/oauth2/revoke');
 
 /** The CORS preflight of the revocation endpoint. */
 export const OPTIONS = (): Response => legacyPreflight();

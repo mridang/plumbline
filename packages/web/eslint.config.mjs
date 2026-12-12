@@ -4,101 +4,117 @@ import { includeIgnoreFile } from '@eslint/compat';
 import mridangPlugin from '@mridang/eslint-defaults';
 import drizzle from 'eslint-plugin-drizzle';
 
-/** The layers whose directories are packages, each with an `index.ts` barrel. */
-const PACKAGE_LAYERS = ['domain', 'lib', 'utils'];
+/** The directory names under `dir` (relative to this file), sorted. */
+async function directoriesOf(dir) {
+  const entries = await readdir(new URL(dir, import.meta.url), {
+    withFileTypes: true,
+  });
+  return entries
+    .filter((item) => item.isDirectory())
+    .map((item) => item.name)
+    .toSorted();
+}
+
+/** The library and utility packages, each with an `index.ts` barrel. */
+const PACKAGES = {
+  lib: await directoriesOf('src/lib'),
+  utils: await directoriesOf('src/utils'),
+};
+
+/** The domain modules, each in `src/domain/modules/<name>/` behind a barrel. */
+const MODULES = await directoriesOf('src/domain/modules');
 
 /**
- * The names of every package: each layer's directories under `src/`.
- *
- * @returns {Promise<Record<string, string[]>>} the directory names of each layer
+ * The workflows that are documented read models: they join tables of several
+ * modules in one query that cannot change without a schema change, so they may
+ * import the database and the combined schema. They still import no module's
+ * repository. See `plumbline-exceptions.md` and `AGENTS.md`.
  */
-async function packagesOf() {
-  const layers = await Promise.all(
-    PACKAGE_LAYERS.map(async (layer) => {
-      const entries = await readdir(new URL(`src/${layer}`, import.meta.url), {
-        withFileTypes: true,
-      });
-      return [
-        layer,
-        entries.filter((entry) => entry.isDirectory()).map((dir) => dir.name),
-      ];
-    }),
+const READ_MODELS = [
+  'src/domain/workflows/erase-account-data.ts',
+  'src/domain/workflows/find-disabled-repos.ts',
+  'src/domain/workflows/find-due-sites.ts',
+  'src/domain/workflows/find-visible-repo.ts',
+  'src/domain/workflows/read-site-overview.ts',
+];
+
+/**
+ * The other files that may import the database client or the combined schema:
+ * the composition root, the Worker entry and Durable Objects, the shell's
+ * rate-limit store (it picks where the counters live) and the MCP service (it
+ * reads the signed-in user's row).
+ */
+const DATABASE_USERS = [
+  'src/domain/services.ts',
+  'src/domain/worker-extras.ts',
+  'src/domain/worker/**',
+  'src/domain/shell/limits.ts',
+  'src/domain/mcp/service.ts',
+];
+
+/** The group names of one `no-restricted-imports` entry, with its message. */
+const entry = (group, message) => ({ group, message });
+
+/** Patterns that hold for the files of a lib or util package or of any code. */
+const libraryDeep = (own) =>
+  ['lib', 'utils'].map((layer) =>
+    entry(
+      [
+        `@/${layer}/*/*`,
+        `@/${layer}/*/*/*`,
+        ...(own?.startsWith(`${layer}/`) ? [`!@/${own}/**`] : []),
+      ],
+      'Import a package through its index.ts (for example `@/lib/api`), not through one of its files.',
+    ),
   );
-  return Object.fromEntries(layers);
-}
 
-/** The directory names of every package, by layer. */
-const PACKAGES = await packagesOf();
-
-/**
- * The one file of a package that other packages may import: the database's
- * `schema.ts`, which re-exports the tables every area owns, for the few queries
- * that join across areas. An area's own `schema.ts`, `repository.ts` and
- * `repositories/` are not importable from outside the area.
- */
-const SHARED_SCHEMA = '!@/domain/db/schema';
-
-/**
- * The `no-restricted-imports` patterns for code that is not part of a package:
- * a package is imported through its barrel (`@/domain/suite`), never through
- * one of its files (`@/domain/suite/config/rules`). The package's own files and
- * its mirrored tests are the only ones that may reach inside it, so the
- * repositories and tables of an area (`repository.ts`, `repositories/`,
- * `schema.ts`) are reachable only from that area, apart from {@link SHARED_SCHEMA}.
- *
- * A package's views are the one folder of a package that is reached from outside
- * it: `@/domain/<name>/views` is its barrel, and nothing reaches into the views
- * folder past that barrel.
- *
- * @param {string | null} own - the package the files belong to, as `layer/name`
- * @param {string[]} layering - the import groups the layer forbids besides
- * @param {{ forbidViews?: boolean }} [options] - `forbidViews` stops the files
- *   (services and the rest of a package) from importing any package's views
- * @returns {object} the rule's options
- */
-function packageBoundaries(own, layering, { forbidViews = false } = {}) {
-  const message =
-    'Import a package through its index.ts (for example `@/domain/suite`), not through one of its files.';
-  const deep = PACKAGE_LAYERS.map((layer) => ({
-    group: [
-      `@/${layer}/*/*`,
-      `@/${layer}/*/*/*`,
-      ...(layer === 'domain' ? ['!@/domain/*/views'] : []),
-      ...(own?.startsWith(`${layer}/`) ? [`!@/${own}/**`] : []),
-      ...(layer === 'domain' ? [SHARED_SCHEMA] : []),
+/** A module is imported through its barrel `@/domain/modules/<m>`, never a file. */
+const moduleDeep = (own) =>
+  entry(
+    [
+      '@/domain/modules/*/*',
+      '@/domain/modules/*/*/*',
+      ...(own ? [`!@/domain/modules/${own}/**`] : []),
     ],
-    message,
-  }));
-  const views = forbidViews
-    ? [
-        {
-          // `dist/views` is the bundled MCP app pages, which a tool serves as a
-          // resource; it is not one of the packages' React views.
-          group: [
-            '@/domain/*/views',
-            '**/views',
-            '!**/dist/views',
-            '!**/dist/views/**',
-          ],
-          message:
-            'Services never import views: a view is reached from pages and other views only.',
-        },
-      ]
-    : [];
-  return {
-    patterns: [
-      ...deep,
-      ...views,
-      ...layering.map((group) => ({
-        group: [group],
-        message: `This layer must not import ${group}.`,
-      })),
-    ],
-  };
-}
+    'Import a module through its index.ts (for example `@/domain/modules/scans`), not through one of its files.',
+  );
 
-/** Which layers a layer may not import: the app is above the domain, the domain above lib. */
-const LAYERING = { domain: ['@/app/**'], lib: ['@/app/**', '@/domain/**'] };
+/** Nothing under `src/domain` or `src/lib` imports the pages and routes. */
+const NO_APP = entry(
+  ['@/app/**'],
+  'Pages and routes sit above the domain: nothing in src/domain or src/lib imports `@/app`.',
+);
+
+/** Services, modules and workflows never import a view. */
+const NO_VIEWS = entry(
+  // `dist/views` is the bundled MCP app pages, which a tool serves as a
+  // resource; it is not one of the React views.
+  [
+    '@/domain/views',
+    '@/domain/views/**',
+    '**/views',
+    '!**/dist/views',
+    '!**/dist/views/**',
+  ],
+  'Services, modules and workflows never import views: a view is reached from pages and other views only.',
+);
+
+/** The database client and combined schema are for the composition root only. */
+const NO_DATABASE = entry(
+  ['@/domain/db', '@/domain/db/**'],
+  'Only services.ts, the read-model workflows, the Worker files and tests import `@/domain/db`; ask a module service instead.',
+);
+
+/** A workflow holds no table or query: it calls module services. */
+const NO_REPOSITORIES = entry(
+  ['**/repository', '**/repositories/**', '**/schema'],
+  'A workflow imports no repository or table; call the module service. Documented read models are the only exception.',
+);
+
+/** The `no-restricted-imports` options for a list of pattern entries. */
+const restrict = (...entries) => ({
+  patterns: entries.flat(),
+});
 
 /**
  * The libraries that may import `lib/endpoint`, the shared request pipeline.
@@ -280,26 +296,191 @@ export default [
     },
   },
   {
-    // Boundaries. Packages expose only what their index.ts exports, so the
-    // rest of the app imports a package through it and never through one of
-    // its files; and `lib/` knows nothing of the domain, nor the domain of the
-    // pages and routes that call it. Each package's own files and its mirrored
-    // tests may reach inside it, and nothing else may.
+    // Boundaries. Everything imports a lib or util package, and a domain module,
+    // through its barrel, never through one of its files; nothing but the
+    // composition root, the Worker files and the documented read models reaches
+    // the database; and the pages and routes sit above the domain. The blocks
+    // below narrow this for each part of `src/domain`. Each block lists every
+    // pattern for its files, because a later block replaces an earlier one.
     files: ['**/*.ts', '**/*.tsx', '**/*.mts'],
-    rules: { 'no-restricted-imports': ['error', packageBoundaries(null, [])] },
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        restrict(libraryDeep(null), moduleDeep(null)),
+      ],
+    },
   },
-  ...['domain', 'lib'].map((layer) => ({
+  {
+    // The pages and routes call services, workflows and views; they never read
+    // the database themselves.
+    files: ['src/app/**/*.ts', 'src/app/**/*.tsx'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        restrict(libraryDeep(null), moduleDeep(null), NO_DATABASE),
+      ],
+    },
+  },
+  {
+    // The rest of `src/domain` (services.ts, shell, mcp, worker, db, auth).
+    files: ['src/domain/**/*.ts', 'src/domain/**/*.tsx'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        restrict(
+          libraryDeep(null),
+          moduleDeep(null),
+          NO_APP,
+          NO_VIEWS,
+          NO_DATABASE,
+        ),
+      ],
+    },
+  },
+  {
+    // The files that may import the database: the composition root, the Worker
+    // entry and objects, the rate-limit store and the MCP service.
+    files: DATABASE_USERS,
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        restrict(libraryDeep(null), moduleDeep(null), NO_APP, NO_VIEWS),
+      ],
+    },
+  },
+  {
+    // Views import module barrels, workflows, the shell and lib/utils. They
+    // reach no repository or table (`moduleDeep`, `NO_DATABASE`), and modules
+    // and workflows never import them.
+    files: ['src/domain/views/**/*.ts', 'src/domain/views/**/*.tsx'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        restrict(libraryDeep(null), moduleDeep(null), NO_APP, NO_DATABASE),
+      ],
+    },
+  },
+  {
+    // Workflows call module services. They hold no repository, table or
+    // database import, and they import no page or view.
+    files: ['src/domain/workflows/**/*.ts'],
+    ignores: READ_MODELS,
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        restrict(
+          libraryDeep(null),
+          moduleDeep(null),
+          NO_APP,
+          NO_VIEWS,
+          NO_DATABASE,
+          NO_REPOSITORIES,
+        ),
+      ],
+    },
+  },
+  {
+    // The documented read models: one query over the tables of several modules.
+    // They may import the database and the combined schema, and no module's
+    // repository.
+    files: READ_MODELS,
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        restrict(
+          libraryDeep(null),
+          moduleDeep(null),
+          NO_APP,
+          NO_VIEWS,
+          entry(
+            ['**/repository', '**/repositories/**'],
+            'A read model reads the combined schema, not another module repository.',
+          ),
+        ),
+      ],
+    },
+  },
+  {
+    // The MCP endpoint is a documented exception to the layering: it sits
+    // beside the workflows and imports module barrels, workflows and services.
+    // No module imports it (see the module blocks).
+    files: ['src/domain/mcp/**/*.ts', 'src/domain/mcp/**/*.tsx'],
+    ignores: ['src/domain/mcp/service.ts'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        restrict(libraryDeep(null), moduleDeep(null), NO_APP, NO_DATABASE),
+      ],
+    },
+  },
+  {
+    // `lib/` knows nothing of the domain or of the pages and routes.
+    files: ['src/lib/**/*.ts', 'src/lib/**/*.tsx'],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        restrict(
+          libraryDeep(null),
+          entry(
+            ['@/app/**', '@/domain/**'],
+            'lib must not import the app or the domain.',
+          ),
+        ),
+      ],
+    },
+  },
+  // Each domain module imports its own files, `@/lib` and `@/utils`, and
+  // nothing else of the app: no other module, workflow, view, shell, mcp,
+  // services, database or page. What it needs from elsewhere is a port.
+  ...MODULES.map((name) => ({
     files: [
-      `src/${layer}/*.ts`,
-      `src/${layer}/**/*.ts`,
-      `src/${layer}/**/*.tsx`,
+      `src/domain/modules/${name}/**/*.ts`,
+      `src/domain/modules/${name}/**/*.tsx`,
     ],
     rules: {
       'no-restricted-imports': [
         'error',
-        packageBoundaries(null, LAYERING[layer], {
-          forbidViews: layer === 'domain',
-        }),
+        restrict(
+          libraryDeep(null),
+          entry(
+            [
+              ...MODULES.filter((other) => other !== name).flatMap((other) => [
+                `@/domain/modules/${other}`,
+                `@/domain/modules/${other}/**`,
+              ]),
+              '@/domain/modules',
+              '@/domain/workflows',
+              '@/domain/workflows/**',
+              '@/domain/views',
+              '@/domain/views/**',
+              '@/domain/shell',
+              '@/domain/shell/**',
+              '@/domain/mcp',
+              '@/domain/mcp/**',
+              '@/domain/services',
+              '@/domain/db',
+              '@/domain/db/**',
+              '@/domain/auth/**',
+              '@/domain/worker/**',
+              '@/domain/worker-extras',
+              '@/app/**',
+            ],
+            'A module imports only its own files, @/lib and @/utils; what it needs from another module is a port in its ports.ts.',
+          ),
+        ),
+      ],
+    },
+  })),
+  // A module's mirrored tests may import its files.
+  ...MODULES.map((name) => ({
+    files: [
+      `test/domain/modules/${name}/**/*.ts`,
+      `test/domain/modules/${name}/**/*.tsx`,
+    ],
+    rules: {
+      'no-restricted-imports': [
+        'error',
+        restrict(libraryDeep(null), moduleDeep(name)),
       ],
     },
   })),
@@ -369,54 +550,31 @@ export default [
       ],
     },
   },
-  ...PACKAGE_LAYERS.flatMap((layer) =>
+  // A lib or util package's own files, and its mirrored tests, may reach inside it.
+  ...['lib', 'utils'].flatMap((layer) =>
     PACKAGES[layer].flatMap((name) => [
-      // A domain package's views may import services and other views; everything
-      // else in the package (its services included) may not import a view.
-      ...(layer === 'domain'
-        ? [
-            {
-              files: [
-                `src/${layer}/${name}/**/*.ts`,
-                `src/${layer}/${name}/**/*.tsx`,
-              ],
-              ignores: [`src/${layer}/${name}/views/**`],
-              rules: {
-                'no-restricted-imports': [
-                  'error',
-                  packageBoundaries(`${layer}/${name}`, LAYERING[layer], {
-                    forbidViews: true,
-                  }),
-                ],
-              },
-            },
-            {
-              files: [
-                `src/${layer}/${name}/views/**/*.ts`,
-                `src/${layer}/${name}/views/**/*.tsx`,
-              ],
-              rules: {
-                'no-restricted-imports': [
-                  'error',
-                  packageBoundaries(`${layer}/${name}`, LAYERING[layer]),
-                ],
-              },
-            },
-          ]
-        : [
-            {
-              files: [
-                `src/${layer}/${name}/**/*.ts`,
-                `src/${layer}/${name}/**/*.tsx`,
-              ],
-              rules: {
-                'no-restricted-imports': [
-                  'error',
-                  packageBoundaries(`${layer}/${name}`, LAYERING[layer] ?? []),
-                ],
-              },
-            },
-          ]),
+      {
+        files: [
+          `src/${layer}/${name}/**/*.ts`,
+          `src/${layer}/${name}/**/*.tsx`,
+        ],
+        rules: {
+          'no-restricted-imports': [
+            'error',
+            restrict(
+              libraryDeep(`${layer}/${name}`),
+              ...(layer === 'lib'
+                ? [
+                    entry(
+                      ['@/app/**', '@/domain/**'],
+                      'lib must not import the app or the domain.',
+                    ),
+                  ]
+                : []),
+            ),
+          ],
+        },
+      },
       {
         files: [
           `test/${layer}/${name}/**/*.ts`,
@@ -425,7 +583,7 @@ export default [
         rules: {
           'no-restricted-imports': [
             'error',
-            packageBoundaries(`${layer}/${name}`, []),
+            restrict(libraryDeep(`${layer}/${name}`)),
           ],
         },
       },
@@ -433,23 +591,20 @@ export default [
   ),
   {
     // The Worker's entry additions export the Durable Objects by name. They
-    // are kept out of the packages' barrels so that nothing built for the
-    // pages imports `cloudflare:workers`, so this one file reaches them by
-    // their module.
+    // are kept out of the barrels so that nothing built for the pages imports
+    // `cloudflare:workers`, so this one file reaches `UserHub` by its module.
     files: ['src/domain/worker-extras.ts'],
     rules: {
       'no-restricted-imports': [
         'error',
-        {
-          patterns: [
-            {
-              regex:
-                '^@/domain/(?!(?:live/hub/user-hub|suite/scanning/probe)$)[^/]+/.+',
-              message: 'Import a package through its index.ts.',
-            },
-            { group: ['@/lib/*/*', '@/utils/*/*', '@/app/**'] },
-          ],
-        },
+        restrict(
+          libraryDeep(null),
+          {
+            regex: '^@/domain/modules/(?!live/hub/user-hub$)[^/]+/.+',
+            message: 'Import a module through its index.ts.',
+          },
+          NO_APP,
+        ),
       ],
     },
   },
@@ -457,8 +612,8 @@ export default [
     // Large data or adapter file kept as one module.
     files: [
       'test/domain/mcp/http.test.ts',
-      'test/domain/suite/runs/handler.test.ts',
-      'test/domain/suite/issues/publisher.test.ts',
+      'test/domain/workflows/handle-deployment.test.ts',
+      'test/domain/modules/issues/publisher.test.ts',
     ],
     rules: { 'sonarjs/max-lines': 'off' },
   },

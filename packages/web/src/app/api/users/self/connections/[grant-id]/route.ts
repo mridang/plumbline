@@ -21,14 +21,14 @@ const connection = new Api<GrantContext>({
   origin: (request) => appOrigins.of(request),
   auth: {
     authenticate: async (request, params) => ({
-      uid: await services().auth.liveUid(request),
+      uid: await services().identity.liveUid(request),
       consentId: params['grant-id'] ?? '',
     }),
   },
 }).on('DELETE', {
   handle: async ({ caller }) => {
     if (
-      !(await services().account.connections.revokeConnectedApp(
+      !(await services().identity.account.connections.revokeConnectedApp(
         caller.uid,
         caller.consentId,
       ))

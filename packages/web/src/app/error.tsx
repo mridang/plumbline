@@ -1,9 +1,9 @@
 'use client';
 
-import { BarePage, MessagePage } from '@/domain/site/views';
+import { BarePage, MessagePage } from '@/domain/views/site';
 import { Button, ButtonLink } from '@/lib/ui';
 
-import { ERROR_REASSURANCE } from '@/domain/brand';
+import { ERROR_REASSURANCE } from '@/domain/shell/brand';
 import type { ReactElement } from 'react';
 
 /**

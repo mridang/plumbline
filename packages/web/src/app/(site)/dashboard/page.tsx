@@ -1,12 +1,11 @@
 import { redirect } from 'next/navigation';
 import { services } from '@/domain/services';
 
-import { filterOf, viewOf } from '@/domain/github/views';
+import { filterOf, viewOf } from '@/domain/views/github';
 import { Container, PageHeading } from '@/lib/ui';
-import { getDatabase } from '@/domain/db';
 
 import { systemClock } from '@/utils/clock';
-import { getCurrentUser } from '@/domain/session';
+import { getCurrentUser } from '@/domain/shell/session';
 
 import { LiveOverview } from './_components/live-overview';
 import type { ReactElement } from 'react';
@@ -36,13 +35,12 @@ export default async function DashboardPage({
   }
   const { view, status, paused } = await searchParams;
   const filter = filterOf({ status, paused });
-  const db = getDatabase();
-  const [repos, pausedRepos, manageable, fileOff] = await Promise.all([
-    services(db).live.repository.overviewOf(user.id),
-    services(db).github.disabled.disabledRepos(user.id),
-    services(db).github.disabled.manageableRepos(user.id),
-    services(db).github.disabled.fileDisabledRepos(user.id),
-  ]);
+  const [repos, { disabled: pausedRepos, byFile: fileOff }, manageable] =
+    await Promise.all([
+      services().siteOverview.of(user.id),
+      services().findDisabledRepos.of(user.id),
+      services().github.links.manageableRepos(user.id),
+    ]);
   const pausedList = [...pausedRepos].toSorted(
     (a, b) => Number(a > b) - Number(a < b),
   );

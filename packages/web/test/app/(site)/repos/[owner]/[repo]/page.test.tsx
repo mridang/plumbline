@@ -75,7 +75,7 @@ async function page(
 
 describe('RepoPage, a deployment with no address', () => {
   it('says which environment reports none and how to fix it', async () => {
-    await graphOf(db).github.deployGaps.noteGap('acme/site', 'prd_foo');
+    await graphOf(db).repositories.deployGaps.noteGap('acme/site', 'prd_foo');
     const html = await page();
     expect(html).toContain(
       'The prd_foo deployment of this repository reports no address.',
@@ -85,17 +85,20 @@ describe('RepoPage, a deployment with no address', () => {
   });
 
   it('names every environment when there are several', async () => {
-    await graphOf(db).github.deployGaps.noteGap('acme/site', 'prd_foo');
-    await graphOf(db).github.deployGaps.noteGap('acme/site', 'micro_svc');
+    await graphOf(db).repositories.deployGaps.noteGap('acme/site', 'prd_foo');
+    await graphOf(db).repositories.deployGaps.noteGap('acme/site', 'micro_svc');
     expect(await page()).toContain(
       'The micro_svc, prd_foo deployments of this repository report no address.',
     );
   });
 
   it('says nothing once the environment reports an address, or for another repository', async () => {
-    await graphOf(db).github.deployGaps.noteGap('acme/site', 'prd_foo');
-    await graphOf(db).github.deployGaps.noteGap('acme/other', 'production');
-    await graphOf(db).github.deployGaps.clearGap('acme/site', 'prd_foo');
+    await graphOf(db).repositories.deployGaps.noteGap('acme/site', 'prd_foo');
+    await graphOf(db).repositories.deployGaps.noteGap(
+      'acme/other',
+      'production',
+    );
+    await graphOf(db).repositories.deployGaps.clearGap('acme/site', 'prd_foo');
     expect(await page()).not.toContain('reports no address');
   });
 });
@@ -197,7 +200,7 @@ describe('RepoPage', () => {
       'theirs.example.com',
       'acme/site',
     );
-    await graphOf(db).live.access.replaceAccess(1, ['acme/site']);
+    await graphOf(db).repositories.access.replaceAccess(1, ['acme/site']);
     const out = await page();
     expect(out).toContain('Other sites of this repository');
     expect(out).toContain('theirs.example.com');
@@ -210,7 +213,7 @@ describe('RepoPage', () => {
       'theirs.example.com',
       'acme/site',
     );
-    await graphOf(db).live.access.replaceAccess(1, ['acme/site']);
+    await graphOf(db).repositories.access.replaceAccess(1, ['acme/site']);
     const out = await page();
     expect(out).toContain('site.example.com');
     expect(out).not.toContain('aria-label="theirs.example.com"');

@@ -48,9 +48,9 @@
     "html_handling": "none",
     "not_found_handling": "none",
   },
-  // The re-check (src/domain/suite/scheduled.ts) of the sites found through
+  // The re-check (src/domain/modules/queue/trigger.ts) of the sites found through
   // GitHub that have not been checked for six hours. The account is on the Workers
-  // Paid plan (WORKERS_PLAN below, src/domain/suite/limits.ts), so each trigger
+  // Paid plan (WORKERS_PLAN below, src/domain/modules/queue/limits.ts), so each trigger
   // takes a bigger batch and it fires every ten minutes.
   "triggers": { "crons": ["*/10 * * * *"] },
   "d1_databases": [
@@ -195,7 +195,7 @@
       "max_instances": 10,
     },
   ],
-  // The scan queue (src/domain/suite/queue.ts). The GitHub webhook and the cron
+  // The scan queue (src/domain/modules/queue/scan-queue.ts). The GitHub webhook and the cron
   // trigger only send a message; this Worker's consumer runs each job in a
   // scanner object of its own, with a probe container of its own. Create both queues once (wrangler queues
   // create plumbline-scans; plumbline-scans-dlq): see README.md.
@@ -211,7 +211,7 @@
         // QUEUE_SCAN_CONCURRENCY: jobs running at the same time, each in its
         // own container. 8 + the 2 page-scan objects = max_instances (10).
         "max_concurrency": 8,
-        // Retries wait 30 s, 60 s, 120 s ... (domain/suite/queue.ts), then the
+        // Retries wait 30 s, 60 s, 120 s ... (domain/modules/queue/scan-queue.ts), then the
         // message goes to the dead-letter queue, which is logged; the job
         // itself stays in D1 and is sent again by the cron sweep.
         "max_retries": 5,

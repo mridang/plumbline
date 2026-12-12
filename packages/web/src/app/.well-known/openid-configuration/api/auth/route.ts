@@ -12,7 +12,7 @@ import { services } from '@/domain/services';
 const CORS = { 'Access-Control-Allow-Origin': '*' };
 
 export const GET = async (request: Request): Promise<Response> =>
-  oauthProviderOpenIdConfigMetadata(services().auth.instance, {
+  oauthProviderOpenIdConfigMetadata(services().identity.instance, {
     headers: CORS,
   })(request);
 

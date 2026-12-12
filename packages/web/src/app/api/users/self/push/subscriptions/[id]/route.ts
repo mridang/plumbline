@@ -21,7 +21,7 @@ const subscription = new Api<SubscriptionContext>({
   origin: (request) => appOrigins.of(request),
   auth: {
     authenticate: async (request, params) => ({
-      uid: await services().auth.liveUid(request),
+      uid: await services().identity.liveUid(request),
       id: params['id'],
     }),
   },

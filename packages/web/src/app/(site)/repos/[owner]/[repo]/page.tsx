@@ -9,16 +9,15 @@ import {
   STATES,
   StatusBadge,
   worstState,
-} from '@/domain/github/views';
-import { RUNS_SHOWN } from '@/domain/reports/views';
+} from '@/domain/views/github';
+import { RUNS_SHOWN } from '@/domain/views/reports';
 import { Callout, Container, Dot, Section, TabList, TabPanel } from '@/lib/ui';
 
-import { getDatabase } from '@/domain/db';
-import { runAsReport } from '@/domain/reports';
+import { runAsReport } from '@/domain/modules/reports';
 
 import { systemClock } from '@/utils/clock';
-import { getCurrentUser } from '@/domain/session';
-import { SITE_URL } from '@/domain/site';
+import { getCurrentUser } from '@/domain/shell/session';
+import { SITE_URL } from '@/domain/shell/site';
 import type { ReactElement } from 'react';
 import type { Metadata } from 'next';
 
@@ -58,15 +57,14 @@ export default async function RepoPage({
   if (repo === null) {
     notFound();
   }
-  const db = getDatabase();
   // Only this repository's sites are read, and the pause flags and the
   // viewer's permission are asked for in the same round trip.
   const [overview, paused, fileOff, canManage, gaps] = await Promise.all([
-    services(db).live.repository.overviewOf(user.id, systemClock.nowMs(), repo),
-    services(db).github.disabled.isRepoDisabled(repo),
-    services(db).github.disabled.isRepoFileDisabled(repo),
-    services(db).github.disabled.canManageRepo(user.id, repo),
-    services(db).github.deployGaps.listGaps(repo),
+    services().siteOverview.of(user.id, systemClock.nowMs(), repo),
+    services().repositories.disabled.isRepoDisabled(repo),
+    services().repositories.disabled.isRepoFileDisabled(repo),
+    services().repositories.disabled.canManageRepo(user.id, repo),
+    services().repositories.deployGaps.listGaps(repo),
   ]);
   const entry = overview.find((r) => r.repo === repo);
   if (!entry) {
@@ -75,18 +73,18 @@ export default async function RepoPage({
   const mine = entry.sites.filter((site) => site.mine);
   const current = mine.find((site) => site.host === pickedSite) ?? mine[0];
   const domain = current
-    ? await services(db).domains.repository.getDomain(user.id, current.id)
+    ? await services().domains.repository.getDomain(user.id, current.id)
     : undefined;
   const loaded = domain
     ? await (async () => {
         const [reports, runs, issues] = await Promise.all([
-          services(db).reports.records.listReports(user.id, domain.id, 1),
-          services(db).reports.runs.listRuns(
+          services().reports.records.listReports(user.id, domain.id, 1),
+          services().reports.runs.listRuns(
             user.id,
             { domainId: domain.id, host: domain.host },
             RUNS_SHOWN,
           ),
-          services(db).suite.issueHistory.issuesOf(repo, domain.host),
+          services().issues.history.issuesOf(repo, domain.host),
         ]);
         // The report asked for, else the newest run that kept one.
         const wanted =
@@ -94,7 +92,7 @@ export default async function RepoPage({
             ? picked
             : runs.find((run) => run.openable)?.id;
         const run = wanted
-          ? await services(db).reports.runs.getRun(
+          ? await services().reports.runs.getRun(
               user.id,
               { domainId: domain.id, host: domain.host },
               wanted,
@@ -106,15 +104,12 @@ export default async function RepoPage({
           issues,
           shown: run
             ? runAsReport(run, domain.id)
-            : await services(db).reports.records.latestReport(
-                user.id,
-                domain.id,
-              ),
+            : await services().reports.records.latestReport(user.id, domain.id),
         };
       })()
     : undefined;
   const others = entry.sites.filter((site) => !site.mine);
-  const badgeImage = await services(db).badges.path(repo);
+  const badgeImage = await services().badges.path(repo);
   const badgeMarkdown = `[![Plumbline](${SITE_URL}${badgeImage})](${SITE_URL}${repoPath(repo)})`;
   const overall = worstState(entry.sites.map((site) => site.state));
   const now = systemClock.nowMs();
@@ -178,7 +173,7 @@ export default async function RepoPage({
                   runs={loaded.runs}
                   issues={loaded.issues}
                   shown={loaded.shown}
-                  reports={services(db).reports}
+                  reports={services().reports}
                   view={settings ? 'settings' : 'results'}
                   hrefFor={(runId) =>
                     siteHref(repo, domain.host, { report: runId })

@@ -2,7 +2,7 @@
 
 import { buttonClass } from '@/lib/ui';
 
-import { BRAND_NAME, ERROR_REASSURANCE } from '@/domain/brand';
+import { BRAND_NAME, ERROR_REASSURANCE } from '@/domain/shell/brand';
 import type { ReactElement } from 'react';
 import './globals.css';
 

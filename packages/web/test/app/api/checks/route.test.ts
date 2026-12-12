@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { GET } from '@/app/api/checks/route';
-import { CHECKS, checksInGroup } from '@/domain/checks';
+import { CHECKS, checksInGroup } from '@/domain/modules/checks';
 
 /** A GET of the list with the given query. */
 const list = async (query = '') =>

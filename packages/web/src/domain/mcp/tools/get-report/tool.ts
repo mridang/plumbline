@@ -23,7 +23,7 @@ import type {
   ToolResult,
 } from '@/lib/mcp';
 import type { ToolContent, ToolContext } from '../../tool-context';
-import type { Domain } from '@/domain/domains';
+import type { Domain } from '@/domain/modules/domains';
 
 export class GetReportTool extends DomainTool<'get_report'> {
   readonly name = 'get_report';

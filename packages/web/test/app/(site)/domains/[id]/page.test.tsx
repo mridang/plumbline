@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 import { createDatabase } from '@/domain/db';
 
-import { CHECKS } from '@/domain/checks';
+import { CHECKS } from '@/domain/modules/checks';
 import { NOT_FOUND, redirectedTo } from '../../../../helpers/redirect';
 import { AUTH_ENV, pageSession, signUp } from '../../../../helpers/session';
 
@@ -12,7 +12,7 @@ import {
 } from '../../../../helpers/db/sqlite-d1';
 import { htmlAt } from '../../../../helpers/render';
 import { graphOf } from '../../../../helpers/graph';
-import type { Domain } from '@/domain/domains';
+import type { Domain } from '@/domain/modules/domains';
 import type { Database } from '@/domain/db';
 import type { ReactElement } from 'react';
 

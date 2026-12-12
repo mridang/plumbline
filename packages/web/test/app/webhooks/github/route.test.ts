@@ -17,7 +17,7 @@ import {
   GITHUB_ENV,
   FakeGitHub,
   signed,
-} from '../../../domain/github/github-test-kit';
+} from '../../../domain/modules/github/github-test-kit';
 import { captureLogs } from '../../../helpers/logs';
 import { graphOf } from '../../../helpers/graph';
 
@@ -256,7 +256,7 @@ describe('POST /webhooks/github, deployment_status', () => {
 
     it('drops the delivery of a repository whose checks are off, and takes it again once they are on', async () => {
       const db = createDatabase(made.d1);
-      await services(db).github.disabled.disableRepo(7, 'acme/site');
+      await services(db).repositories.disabled.disableRepo(7, 'acme/site');
       const res = await deliver(
         'deployment_status',
         deployment(),
@@ -265,15 +265,15 @@ describe('POST /webhooks/github, deployment_status', () => {
       );
       expect(res.status).toBe(202);
       expect(jobs).toEqual([]);
-      await services(db).github.disabled.enableRepo('acme/site');
+      await services(db).repositories.disabled.enableRepo('acme/site');
       await deliver('deployment_status', deployment(), undefined, 'off-1');
       expect(jobs).toHaveLength(1);
     });
 
     it('drops a deployment of a repository whose file turns checks off', async () => {
-      await services(createDatabase(made.d1)).github.disabled.disableRepoByFile(
-        'acme/site',
-      );
+      await services(
+        createDatabase(made.d1),
+      ).repositories.disabled.disableRepoByFile('acme/site');
       await deliver('deployment_status', deployment());
       expect(jobs).toEqual([]);
     });
@@ -406,7 +406,7 @@ describe('POST /webhooks/github, installation and configuration push', () => {
     });
 
     it('leaves nothing for a repository whose checks are off', async () => {
-      await services(createDatabase(made.d1)).github.disabled.disableRepo(
+      await services(createDatabase(made.d1)).repositories.disabled.disableRepo(
         7,
         'acme/site',
       );
@@ -415,9 +415,9 @@ describe('POST /webhooks/github, installation and configuration push', () => {
     });
 
     it('still leaves a job for a repository whose file turns checks off, to see whether the flag changed', async () => {
-      await services(createDatabase(made.d1)).github.disabled.disableRepoByFile(
-        'acme/site',
-      );
+      await services(
+        createDatabase(made.d1),
+      ).repositories.disabled.disableRepoByFile('acme/site');
       await deliver('push', push());
       expect(jobs).toHaveLength(1);
     });
@@ -461,7 +461,7 @@ describe('POST /webhooks/github, issues', () => {
         'https://api.github.com/repos/acme/site/issues/12': () =>
           Response.json({ id: 12, number: 12, state: 'open' }),
       });
-      await services(createDatabase(made.d1)).suite.state.saveIssue(
+      await services(createDatabase(made.d1)).issues.state.saveIssue(
         'acme/site',
         'site.test',
         'seo-viewport',
@@ -470,7 +470,7 @@ describe('POST /webhooks/github, issues', () => {
     });
 
     const stored = async () =>
-      services(createDatabase(made.d1)).suite.state.issueOf(
+      services(createDatabase(made.d1)).issues.state.issueOf(
         'acme/site',
         'site.test',
         'seo-viewport',
@@ -492,7 +492,7 @@ describe('POST /webhooks/github, issues', () => {
     });
 
     it('notes an issue a person reopened', async () => {
-      await services(createDatabase(made.d1)).suite.state.saveIssue(
+      await services(createDatabase(made.d1)).issues.state.saveIssue(
         'acme/site',
         'site.test',
         'seo-viewport',

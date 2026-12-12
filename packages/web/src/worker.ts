@@ -27,7 +27,7 @@
  */
 
 import openNextHandler from '../.open-next/worker.js';
-import { WorkerServer } from './domain/http/worker-server';
+import { WorkerServer } from './domain/shell/http/worker-server';
 import extraHandlers from './domain/worker-extras';
 
 export * from './domain/worker-extras';

@@ -1,14 +1,14 @@
 import { notFound } from 'next/navigation';
 
 import { pageMetadata } from '@/app/_metadata';
-import { ChecksShell, setTitle, SetView } from '@/domain/checks/views';
+import { ChecksShell, setTitle, SetView } from '@/domain/views/checks';
 import {
   parseView,
   setOfSegments,
   setPath,
   RULE_SET_DEFS,
-} from '@/domain/checks';
-import type { SearchParams } from '@/domain/checks';
+} from '@/domain/modules/checks';
+import type { SearchParams } from '@/domain/modules/checks';
 import type { ReactElement } from 'react';
 import type { Metadata } from 'next';
 

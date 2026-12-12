@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 import { Services } from '@/domain/services';
 
-import { CHECKS, checksInGroup } from '@/domain/checks';
+import { CHECKS, checksInGroup } from '@/domain/modules/checks';
 
 import { callTool } from '@/domain/mcp/tool-calls';
 
@@ -9,7 +9,7 @@ import { APP_MIGRATIONS } from '../../../../helpers/db/migrations';
 import { sqliteDatabase } from '../../../../helpers/db/sqlite-db';
 import { double } from '../../../../helpers/double';
 import { graphOf } from '../../../../helpers/graph';
-import type { User } from '@/domain/auth';
+import type { User } from '@/domain/modules/identity';
 import type { Database } from '@/domain/db';
 import type { ToolResult } from '@/lib/mcp';
 import type { ToolContent } from '@/domain/mcp/tool-context';

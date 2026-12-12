@@ -12,13 +12,13 @@ import { z } from 'zod';
 import { Model } from '@/lib/core';
 
 import { runtime } from '@/lib/cloudflare';
-import { rateStore } from '@/domain/limits';
+import { rateStore } from '@/domain/shell/limits';
 import { errorMessage, logError } from '@/utils/log';
 import { RateLimiter } from '@/utils/limit';
 import { systemClock } from '@/utils/clock';
 import type { RateLimit, RateLimitStore } from '@/utils/limit';
 import type { Clock } from '@/utils/clock';
-import type { User } from '@/domain/db';
+import type { User } from '@/domain/modules/identity';
 
 /** The largest request body, in bytes. An import page is the biggest legitimate message and fits easily. */
 export const MAX_BODY_BYTES = 1_048_576;

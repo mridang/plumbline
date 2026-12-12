@@ -13,7 +13,7 @@ import { double } from '../../helpers/double';
 import { captureLogs } from '../../helpers/logs';
 import { graphOf } from '../../helpers/graph';
 import type { ToolResult } from '@/lib/mcp';
-import type { User } from '@/domain/db';
+import type { User } from '@/domain/modules/identity';
 import type { ToolServices } from '@/domain/mcp/tool-services';
 import type { ToolContent } from '@/domain/mcp/tool-context';
 

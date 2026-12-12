@@ -1,7 +1,7 @@
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
 import { DELETE } from '@/app/api/sessions/self/route';
-import { getCurrentUser } from '@/domain/session';
+import { getCurrentUser } from '@/domain/shell/session';
 import { APP_MIGRATIONS } from '../../../../helpers/db/migrations';
 import {
   installCloudflareContext,

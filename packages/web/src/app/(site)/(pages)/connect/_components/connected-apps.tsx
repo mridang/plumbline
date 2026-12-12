@@ -3,9 +3,9 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { Button, Card, PlugIcon } from '@/lib/ui';
-import { accessLabel } from '@/domain/account';
+import { accessLabel } from '@/domain/modules/identity';
 import { intl } from '@/utils/intl';
-import type { ConnectedApp } from '@/domain/account';
+import type { ConnectedApp } from '@/domain/modules/identity';
 import type { ReactElement } from 'react';
 
 /** Whether a value has the members of a {@link ConnectedApp} that this list shows. */

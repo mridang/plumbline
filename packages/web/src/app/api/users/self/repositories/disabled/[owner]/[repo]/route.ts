@@ -9,7 +9,7 @@
 import { appOrigins } from '@/lib/cloudflare';
 import { Api, ApiError } from '@/lib/api';
 import { services } from '@/domain/services';
-import { NOT_INSTALLER } from '@/domain/github/views';
+import { NOT_INSTALLER } from '@/domain/views/github';
 
 export const dynamic = 'force-dynamic';
 
@@ -28,8 +28,8 @@ interface RepoContext {
  * @throws {ApiError} a 404 when they cannot see it, a 403 when they did not install the app on it
  */
 async function mayManage(uid: number, repo: string | null): Promise<string> {
-  const { disabled } = services().github;
-  if (repo === null || !(await disabled.canSeeRepo(uid, repo))) {
+  const { disabled } = services().repositories;
+  if (repo === null || !(await services().findVisibleRepo.canSee(uid, repo))) {
     throw ApiError.notFound('repository');
   }
   if (!(await disabled.canManageRepo(uid, repo))) {
@@ -43,7 +43,7 @@ const disabledRepository = new Api<RepoContext>({
   origin: (request) => appOrigins.of(request),
   auth: {
     authenticate: async (request, params) => ({
-      uid: await services().auth.liveUid(request),
+      uid: await services().identity.liveUid(request),
       repo: services().github.repoName(
         params['owner'] ?? '',
         params['repo'] ?? '',
@@ -53,7 +53,7 @@ const disabledRepository = new Api<RepoContext>({
 })
   .on('PUT', {
     handle: async ({ caller }) => {
-      await services().suite.pauseRepo(
+      await services().pauseRepository.run(
         caller.uid,
         await mayManage(caller.uid, caller.repo),
       );
@@ -62,7 +62,7 @@ const disabledRepository = new Api<RepoContext>({
   .on('DELETE', {
     handle: async ({ caller }) => {
       if (
-        !(await services().github.disabled.enableRepo(
+        !(await services().repositories.disabled.enableRepo(
           await mayManage(caller.uid, caller.repo),
         ))
       ) {

@@ -17,7 +17,7 @@ import type {
   ToolResult,
 } from '@/lib/mcp';
 import type { ToolContent, ToolContext } from '../../tool-context';
-import type { Domain } from '@/domain/domains';
+import type { Domain } from '@/domain/modules/domains';
 
 export class ScanDomainTool extends DomainTool<'scan_domain'> {
   readonly name = 'scan_domain';

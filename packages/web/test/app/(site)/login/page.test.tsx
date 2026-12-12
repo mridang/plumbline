@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
 import LoginPage, { metadata } from '@/app/(site)/login/page';
 import { html } from '../../../helpers/render';
-import { GITHUB_ENV } from '../../../domain/github/github-test-kit';
+import { GITHUB_ENV } from '../../../domain/modules/github/github-test-kit';
 import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
 import {
   installCloudflareContext,

@@ -8,4 +8,3 @@
 
 export { createDatabase, getDatabase } from './client';
 export type { Database } from './client';
-export type { User } from '@/domain/auth';

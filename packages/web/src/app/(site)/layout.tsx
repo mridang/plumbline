@@ -1,6 +1,6 @@
 import { services } from '@/domain/services';
-import { getCurrentUser } from '@/domain/session';
-import { SiteShell } from '@/domain/site/views';
+import { getCurrentUser } from '@/domain/shell/session';
+import { SiteShell } from '@/domain/views/site';
 import type { ReactElement, ReactNode } from 'react';
 
 /**
@@ -12,7 +12,7 @@ export default async function SiteLayout({
 }: Readonly<{ children: ReactNode }>): Promise<ReactElement> {
   const user = await getCurrentUser();
   const state = user
-    ? await services().account.state.connectionState(user.id)
+    ? await services().identity.account.state.connectionState(user.id)
     : undefined;
   return (
     <SiteShell user={user} {...(state ? { state } : {})}>

@@ -5,8 +5,8 @@ import { describe, expect, it } from '@jest/globals';
 import ts from 'typescript';
 
 import { packageDirectorySync } from 'package-directory';
-import { INTERACTIVE_SHARDS } from '@/domain/scans';
-import { SCAN_DEAD_LETTER_NAME, SCAN_QUEUE_NAME } from '@/domain/suite';
+import { INTERACTIVE_SHARDS } from '@/domain/modules/scans';
+import { SCAN_DEAD_LETTER_NAME, SCAN_QUEUE_NAME } from '@/domain/modules/queue';
 import { double } from './helpers/double';
 
 const PACKAGE = packageDirectorySync({ cwd: import.meta.dirname })!;

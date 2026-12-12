@@ -1,5 +1,5 @@
 import { Button, Callout, CheckIcon, Eyebrow, Heading } from '@/lib/ui';
-import { BRAND_NAME } from '@/domain/brand';
+import { BRAND_NAME } from '@/domain/shell/brand';
 import { READ_ONLY_TEXT, SCOPE_TEXT, SCOPE_WRITE } from '@/domain/mcp';
 import type { ReactElement } from 'react';
 

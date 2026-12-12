@@ -10,7 +10,7 @@ export const CLIENT_REDIRECT = 'https://assistant.example.com/callback';
  * @returns the new client's id
  */
 export async function registerPublicClient(): Promise<string> {
-  const res = await services().auth.forward(
+  const res = await services().identity.forward(
     new Request('https://plumbline.apps.mrida.ng/oauth/register', {
       method: 'POST',
       headers: { 'content-type': 'application/json' },

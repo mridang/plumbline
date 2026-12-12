@@ -6,7 +6,7 @@ import {
   BRAND_SHORT_NAME,
   BRAND_URL,
   INDEX_BY_DEFAULT,
-} from '@/domain/brand';
+} from '@/domain/shell/brand';
 import { pageMetadata, siteMetadata } from '@/app/_metadata';
 
 describe('siteMetadata', () => {

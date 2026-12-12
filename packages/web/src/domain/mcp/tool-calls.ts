@@ -13,7 +13,7 @@ import type { ToolContent, ToolContext } from './tool-context';
 import type { ToolArgs, ToolResult } from '@/lib/mcp';
 import type { ToolName } from './tools';
 import type { ToolServices } from './tool-services';
-import type { User } from '@/domain/db';
+import type { User } from '@/domain/modules/identity';
 
 /**
  * Where a backend failure is recorded. What actually failed stays in our logs,

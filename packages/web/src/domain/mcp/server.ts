@@ -26,7 +26,7 @@ import { TOOLS } from './tool-definitions';
 import { APP_RESOURCES, RESOURCE_MIME_TYPE } from './ui-resources';
 import type { ToolArgs, ToolResult } from '@/lib/mcp';
 import type { ToolContent } from './tool-context';
-import type { User } from '@/domain/auth';
+import type { User } from '@/domain/modules/identity';
 
 /** How long a client may reuse a list or a read: everything served changes only with a deploy. */
 const CACHE_HINTS = {

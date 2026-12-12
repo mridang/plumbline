@@ -7,7 +7,7 @@
 import { appOrigins } from '@/lib/cloudflare';
 import { Api } from '@/lib/api';
 import { services } from '@/domain/services';
-import type { Report } from '@/domain/reports';
+import type { Report } from '@/domain/modules/reports';
 
 export const dynamic = 'force-dynamic';
 
@@ -23,7 +23,7 @@ const report = new Api<ReportContext>({
   origin: (request) => appOrigins.of(request),
   auth: {
     authenticate: async (request, params) => ({
-      uid: await services().auth.liveUid(request),
+      uid: await services().identity.liveUid(request),
       domainId: params['id'] ?? '',
       reportId: params['report-id'] ?? '',
     }),

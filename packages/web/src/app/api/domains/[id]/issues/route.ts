@@ -21,7 +21,7 @@ const issues = new Api<DomainContext>({
   origin: (request) => appOrigins.of(request),
   auth: {
     authenticate: async (request, params) => ({
-      uid: await services().auth.liveUid(request),
+      uid: await services().identity.liveUid(request),
       domainId: params['id'] ?? '',
     }),
   },
@@ -35,7 +35,7 @@ const issues = new Api<DomainContext>({
     );
     return {
       items: domain.repo
-        ? await services().suite.issueHistory.issuesOf(domain.repo, domain.host)
+        ? await services().issues.history.issuesOf(domain.repo, domain.host)
         : [],
     };
   },

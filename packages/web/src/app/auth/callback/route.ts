@@ -11,4 +11,4 @@ import { services } from '@/domain/services';
 export const dynamic = 'force-dynamic';
 
 export const GET = async (request: Request): Promise<Response> =>
-  services().auth.callback(request, 'google');
+  services().identity.callback(request, 'google');

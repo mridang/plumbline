@@ -3,7 +3,7 @@ import path from 'node:path';
 import { describe, expect, it } from '@jest/globals';
 
 import { packageDirectorySync } from 'package-directory';
-import { BRAND_NAME } from '@/domain/brand';
+import { BRAND_NAME } from '@/domain/shell/brand';
 import { pngIsOpaque, pngSize } from '../helpers/png';
 
 /** Matches an svg element that declares a viewBox. */

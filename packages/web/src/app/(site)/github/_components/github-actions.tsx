@@ -3,9 +3,9 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
-import { ensureOk, problemText } from '@/domain/http';
+import { ensureOk, problemText } from '@/domain/modules/http';
 import { Button } from '@/lib/ui';
-import { ConfirmDialog } from '@/domain/site/views';
+import { ConfirmDialog } from '@/domain/views/site';
 import type { ReactElement } from 'react';
 
 /** Call a GitHub endpoint of this site. */

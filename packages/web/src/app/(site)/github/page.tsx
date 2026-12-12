@@ -2,7 +2,7 @@ import Link from 'next/link';
 import { redirect } from 'next/navigation';
 import { services } from '@/domain/services';
 
-import { RepoLabel, siteHref } from '@/domain/github/views';
+import { RepoLabel, siteHref } from '@/domain/views/github';
 import {
   Badge,
   Callout,
@@ -13,9 +13,8 @@ import {
   PageHeading,
   Section,
 } from '@/lib/ui';
-import { getDatabase } from '@/domain/db';
 
-import { getCurrentUser } from '@/domain/session';
+import { getCurrentUser } from '@/domain/shell/session';
 import { intl } from '@/utils/intl';
 
 import { DisconnectButton } from './_components/github-actions';
@@ -58,15 +57,16 @@ export default async function GitHubPage({
   }
   const { error } = await searchParams;
   const configured = services().github.config !== null;
-  const db = getDatabase();
   const [link, installations, repos, domains] = await Promise.all([
-    services(db).github.links.getLink(user.id),
-    services(db).github.links.listInstallations(user.id),
-    services(db).github.links.listRepos(user.id),
-    services(db).domains.repository.listDomains(user.id),
+    services().github.links.getLink(user.id),
+    services().github.links.listInstallations(user.id),
+    services().github.links.listRepos(user.id),
+    services().domains.repository.listDomains(user.id),
   ]);
   const added = new Set(domains.map((domain) => domain.host));
-  const githubOnly = await services(db).github.signedInWithGithub(user.id);
+  const githubOnly = await services().identity.providers.signedInWithGithub(
+    user.id,
+  );
   const deployed = repos.filter((repo) => repo.hosts.length > 0);
   const others = repos.filter((repo) => repo.hosts.length === 0);
 

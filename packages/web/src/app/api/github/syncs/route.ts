@@ -13,10 +13,12 @@ export const dynamic = 'force-dynamic';
 /** The API of `/api/github/syncs`: the signed-in person's repositories are read again. */
 const syncs = new Api<number>({
   origin: (request) => appOrigins.of(request),
-  auth: { authenticate: async (request) => services().auth.liveUid(request) },
+  auth: {
+    authenticate: async (request) => services().identity.liveUid(request),
+  },
 }).on('POST', {
   handle: async ({ caller: uid }) => {
-    const { github } = services();
+    const { github, syncAccountRepositories } = services();
     if (!github.config) {
       throw new ApiError(
         503,
@@ -25,7 +27,7 @@ const syncs = new Api<number>({
         'GitHub is not set up on this site.',
       );
     }
-    const result = await github.syncAll(uid);
+    const result = await syncAccountRepositories.run(uid);
     if (result.failures.length > 0 && result.repositories === 0) {
       throw new ApiError(
         502,

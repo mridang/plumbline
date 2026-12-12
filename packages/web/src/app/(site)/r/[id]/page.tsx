@@ -2,7 +2,7 @@ import { notFound } from 'next/navigation';
 import { services } from '@/domain/services';
 
 import { Card, Container, PageHeader } from '@/lib/ui';
-import { findCheck } from '@/domain/checks';
+import { findCheck } from '@/domain/modules/checks';
 
 import type { ReactElement } from 'react';
 import type { Metadata } from 'next';
@@ -35,7 +35,7 @@ export default async function ReportPage({
   params,
 }: Props): Promise<ReactElement> {
   const { id } = await params;
-  const report = await services().suite.previewReports.getPreviewReport(id);
+  const report = await services().reports.previews.getPreviewReport(id);
   if (!report) {
     notFound();
   }

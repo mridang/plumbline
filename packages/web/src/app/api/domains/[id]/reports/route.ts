@@ -11,9 +11,9 @@ import { z } from 'zod';
 
 import { appOrigins } from '@/lib/cloudflare';
 import { Api } from '@/lib/api';
-import { MAX_REPORT_BYTES } from '@/domain/reports';
+import { MAX_REPORT_BYTES } from '@/domain/modules/reports';
 import { services } from '@/domain/services';
-import type { Report } from '@/domain/reports';
+import type { Report } from '@/domain/modules/reports';
 
 export const dynamic = 'force-dynamic';
 
@@ -31,7 +31,7 @@ const reports = new Api<DomainContext>({
   origin: (request) => appOrigins.of(request),
   auth: {
     authenticate: async (request, params) => ({
-      uid: await services().auth.liveUid(request),
+      uid: await services().identity.liveUid(request),
       domainId: params['id'] ?? '',
     }),
   },

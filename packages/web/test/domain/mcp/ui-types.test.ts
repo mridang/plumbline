@@ -5,8 +5,8 @@ import { toolNamed } from '@/domain/mcp/tool-definitions';
 import { ToolAnswers } from '@/domain/mcp/tool-answers';
 import { isDomainListData, isReportData } from '@/domain/mcp/apps/guards';
 import { testServices } from '../../helpers/graph';
-import type { Domain } from '@/domain/domains';
-import type { Report } from '@/domain/reports';
+import type { Domain } from '@/domain/modules/domains';
+import type { Report } from '@/domain/modules/reports';
 import type { ReportData } from '@/domain/mcp/ui-types';
 
 const REPORT_RESOURCES = testServices().reports;

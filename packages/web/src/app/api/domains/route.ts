@@ -7,7 +7,7 @@
 import { appOrigins } from '@/lib/cloudflare';
 import { Api } from '@/lib/api';
 import { services } from '@/domain/services';
-import type { Domain } from '@/domain/domains';
+import type { Domain } from '@/domain/modules/domains';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,7 +21,7 @@ const domains = new Api<UidContext>({
   origin: (request) => appOrigins.of(request),
   auth: {
     authenticate: async (request) => ({
-      uid: await services().auth.liveUid(request),
+      uid: await services().identity.liveUid(request),
     }),
   },
 }).on('GET', {

@@ -6,9 +6,9 @@
  */
 
 import { services } from '@/domain/services';
-import { GITHUB_PATH } from '@/domain/github';
+import { GITHUB_PATH } from '@/domain/modules/github';
 
 export const dynamic = 'force-dynamic';
 
 export const GET = async (request: Request) =>
-  services().auth.startSignIn(request, 'github', GITHUB_PATH);
+  services().identity.startSignIn(request, 'github', GITHUB_PATH);

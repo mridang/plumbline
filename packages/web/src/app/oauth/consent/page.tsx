@@ -11,9 +11,9 @@ import { headers } from 'next/headers';
 import { redirect } from 'next/navigation';
 import { services } from '@/domain/services';
 
-import { CenteredCard } from '@/domain/site/views';
+import { CenteredCard } from '@/domain/views/site';
 import { Eyebrow, Heading } from '@/lib/ui';
-import { getCurrentUser } from '@/domain/session';
+import { getCurrentUser } from '@/domain/shell/session';
 import { ConsentCard } from '@/app/oauth/consent/consent-card';
 import type { Metadata } from 'next';
 import type { ReactElement } from 'react';
@@ -50,7 +50,7 @@ export default async function ConsentPage({
   const clientId = query.get('client_id');
   const client = clientId
     ? await services()
-        .auth.instance.api.getOAuthClientPublic({
+        .identity.instance.api.getOAuthClientPublic({
           query: { client_id: clientId },
           headers: await headers(),
         })

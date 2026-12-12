@@ -21,7 +21,7 @@ export const AUTH_ENV = {
 export async function signedInCookie(
   user: Readonly<{ id: number; email?: string }>,
 ): Promise<string> {
-  const context = await services().auth.instance.$context;
+  const context = await services().identity.instance.$context;
   const email = user.email ?? `user${user.id}@example.com`;
   const existing = await context.internalAdapter.findUserByEmail(email, {
     includeAccounts: false,

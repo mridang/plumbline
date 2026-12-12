@@ -11,8 +11,8 @@
 
 import { runtime } from '@/lib/cloudflare';
 import { services } from '@/domain/services';
-import { HubEventStreams, SseResume } from '@/domain/live';
-import type { HubNamespace } from '@/domain/live';
+import { HubEventStreams, SseResume } from '@/domain/modules/live';
+import type { HubNamespace } from '@/domain/modules/live';
 
 export const dynamic = 'force-dynamic';
 
@@ -21,7 +21,7 @@ const resumes = new SseResume();
 
 /** Stream the person's events, resuming after the position the client last saw. */
 export async function GET(request: Request): Promise<Response> {
-  const auth = await services().auth.requireLiveUid(request);
+  const auth = await services().identity.requireLiveUid(request);
   if (!auth.ok) {
     return auth.response;
   }
