@@ -1,34 +1,36 @@
 /**
  * @packageDocumentation
  *
- * The catalogue of checks and how the site browses it: the checks, their sections, tags, tiers and rule sets, the filters and paths of the checks pages, and the saved scan of a report.
+ * The catalogue of checks and how the site browses it: every check with its
+ * section, tags, tier, target and control; the rule sets worked out from
+ * them; the lookups that turn a name or a stored choice into checks; and
+ * the filters and addresses of the rules pages.
  *
- * Other code imports this module only through this barrel, and gets the
- * instance from `services()`; no other module imports it.
+ * The data is generated from the hints package at build time, so a check
+ * added there shows up here with no change. The module needs nothing from
+ * other modules. Other code imports it only through this barrel.
  *
  * @example
  * ```ts
- * import { RuleSets } from '@/domain/modules/checks';
- * const set = new RuleSets().findRuleSet('security');
+ * import { CheckCatalogue, RuleSets } from '@/domain/modules/checks';
+ *
+ * const check = new CheckCatalogue().findCheck('csp-header');
+ * const set = new RuleSets().findRuleSet('plumbline:recommended');
  * ```
  */
 
+export { CheckBrowser, CheckCatalogue, GROUPS, RuleSets } from './service';
 export {
-  SECTIONS,
-  TAGS,
   CHECKS,
-  GROUPS,
-  DISPLAY_GROUPS,
-  PROFILES,
-  SET_INFOS,
-  INTRO,
   CONTROL_INFO,
+  DISPLAY_GROUPS,
+  INTRO,
+  OVERVIEW_PATH,
+  PROFILES,
+  RULE_SET_DEFS,
+  SECTIONS,
+  SET_INFOS,
+  TAGS,
   TIERS,
-  CheckCatalogue,
-} from './catalogue';
-export { RULE_SET_DEFS, RuleSets } from './sets';
-export type { Tier, Section, Check } from './catalogue';
-export { OVERVIEW_PATH, CheckBrowser } from './browse';
-export { STOCK_HINTS } from './stock';
-export type { View, SearchParams } from './browse';
-export type { StockStatus } from './stock';
+} from './model';
+export type { Check, SearchParams, Section, Tier, View } from './model';

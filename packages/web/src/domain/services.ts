@@ -35,9 +35,11 @@ import { BadgeService } from '@/domain/modules/badges';
 import { CHECKS, RULE_SET_DEFS, CheckCatalogue } from '@/domain/modules/checks';
 import { ConfigService } from '@/domain/modules/config';
 import { QueueService } from '@/domain/modules/queue';
-import { DomainsService } from '@/domain/modules/domains';
+import { DomainsService, MAX_DOMAINS } from '@/domain/modules/domains';
 import { GithubService, GitHubSettings } from '@/domain/modules/github';
 import { Broadcaster, LiveService } from '@/domain/modules/live';
+import { AccessService } from '@/domain/modules/access';
+import { SitesService } from '@/domain/modules/sites';
 import { RepositoriesService } from '@/domain/modules/repositories';
 import { McpService } from '@/domain/mcp';
 import { PushService } from '@/domain/modules/push';
@@ -49,11 +51,10 @@ import {
   SuiteRunBuilder,
 } from '@/domain/modules/reports';
 import { IssuesService } from '@/domain/modules/issues';
-import {
-  ScannerService,
-  ScansService,
-  ManualRunLimit,
-} from '@/domain/modules/scans';
+import { ScannerService, ScansService } from '@/domain/modules/scans';
+import { CooldownService, ManualRunLimit } from '@/domain/modules/cooldown';
+import { TargetsService } from '@/domain/modules/targets';
+import { TokensService } from '@/domain/modules/tokens';
 import {
   ApplyIssueEvent,
   CheckPreview,
@@ -81,6 +82,7 @@ import type { PushSubscriptionStore } from '@/lib/push';
 import type { HubNamespace, HubNotifier } from '@/domain/modules/live';
 import type { IdentityDependencies } from '@/domain/modules/identity';
 import type { Database } from '@/domain/db';
+import type { SiteStore } from '@/domain/modules/sites';
 
 const outboundFetch = new OutboundFetch();
 const checkCatalogue = new CheckCatalogue();
@@ -171,9 +173,14 @@ export const configCatalogue: Catalogue = {
 /** Every service of the app, over one database and one set of settings. */
 export class Services {
   readonly scans: ScansService;
+  readonly targets: TargetsService;
+  readonly tokens: TokensService;
+  readonly cooldown: CooldownService;
   readonly domains: DomainsService;
   readonly reports: ReportsService;
   readonly github: GithubService;
+  readonly access: AccessService;
+  readonly sites: SitesService;
   readonly repositories: RepositoriesService;
   readonly config: ConfigService;
   readonly queue: QueueService;
@@ -223,16 +230,12 @@ export class Services {
       subject: string,
       store: PushSubscriptionStore,
     ): WebPush | null => webPusher(settings, subject, store);
-    this.scans = new ScansService({
-      store: rateStore(db),
-      secret: settings.SCAN_SECRET,
-      probe: env.PROBE,
-      clock: systemClock,
-      random: Math.random,
-      background,
-    });
+    this.scans = new ScansService(env.PROBE, Math.random);
+    this.targets = new TargetsService();
+    this.tokens = new TokensService(settings.SCAN_SECRET, systemClock);
+    this.cooldown = cooldownOf(db, background);
     this.domains = new DomainsService(
-      { read: (input) => this.scans.read(input) },
+      { read: (input) => this.targets.read(input) },
       checkCatalogue,
       db,
     );
@@ -264,6 +267,8 @@ export class Services {
       origins: appOrigins,
       fetcher: outbound,
     });
+    this.access = new AccessService(db);
+    this.sites = new SitesService(siteStoreOf(this.domains));
     this.repositories = new RepositoriesService(db, ...repositoriesPorts(this));
     this.github = new GithubService({
       db,
@@ -323,7 +328,7 @@ export class Services {
       deployGaps: this.repositories.deployGaps,
       disabled: this.repositories.disabled,
       github: this.github,
-      reconciler: this.domains.reconciler,
+      reconciler: this.sites,
       rulesReader: this.config.deploymentRules,
       publisher,
       globs: this.config.globs,
@@ -347,6 +352,7 @@ export class Services {
     this.syncRepositoryDeployments = new SyncRepositoryDeployments({
       github: this.github,
       domains: this.domains,
+      sites: this.sites,
     });
     this.syncInstallation = new SyncInstallation({
       github: this.github,
@@ -367,7 +373,7 @@ export class Services {
     });
     this.linkGithubAccount = new LinkGithubAccount({
       github: this.github,
-      repositories: this.repositories,
+      access: this.access,
     });
     this.push = new PushService(
       db,
@@ -381,7 +387,7 @@ export class Services {
       db,
       this.domains.repository,
       this.push.repository,
-      this.repositories.access,
+      this.access,
       hubNotifierOf(env),
       settings.VAPID_SUBJECT
         ? webPush(settings.VAPID_SUBJECT, this.push.repository)
@@ -573,6 +579,46 @@ function githubWorkflowPorts(
         await graph.syncInstallation.run(userId, installationId);
       },
     },
+  };
+}
+
+/**
+ * The cooldown between scans, counting in the shared counters of the database.
+ *
+ * @param db - the database the counters are in
+ * @param background - runs work after the response has been sent
+ * @returns the cooldown service
+ */
+function cooldownOf(
+  db: Database,
+  background: (work: Promise<unknown>) => void,
+): CooldownService {
+  return new CooldownService(
+    rateStore(db),
+    systemClock,
+    Math.random,
+    background,
+  );
+}
+
+/**
+ * What the sites module asks of the domains: the person's stored sites.
+ *
+ * @param domains - the domains service that owns the table
+ * @returns the store the sites module reads and changes sites through
+ */
+function siteStoreOf(domains: DomainsService): SiteStore {
+  const { repository } = domains;
+  return {
+    maxSites: MAX_DOMAINS,
+    countSites: async (userId) => repository.countDomains(userId),
+    findSiteByHost: async (userId, host) =>
+      repository.findDomainByHost(userId, host),
+    listSitesOfRepo: async (userId, repo) =>
+      repository.listDomainsOfRepo(userId, repo),
+    addSite: async (userId, host, repo, origin) =>
+      repository.addDomain(userId, host, repo, origin),
+    deleteSites: async (userId, ids) => repository.deleteSites(userId, ids),
   };
 }
 

@@ -26,7 +26,7 @@ const scanStart = new Api<null>({
   auth: { authenticate: () => null },
 }).on('POST', {
   input: (body) => {
-    const parsed = services().scans.parseRequest(body);
+    const parsed = services().targets.parseRequest(body);
     if (!parsed.ok) {
       throw ApiError.badRequest(parsed.message, [...parsed.errors]);
     }
@@ -37,8 +37,8 @@ const scanStart = new Api<null>({
     notObject: 'The scan must be a JSON object.',
   },
   handle: async ({ input: url }) => {
-    const { scans } = services();
-    if (!scans.tokensConfigured) {
+    const { cooldown, tokens } = services();
+    if (!tokens.configured) {
       throw new ApiError(
         503,
         '/problems/not-configured',
@@ -46,18 +46,18 @@ const scanStart = new Api<null>({
         'Scans are not set up on this server.',
       );
     }
-    const decision = await scans.claimScan(url.href);
+    const decision = await cooldown.claimScan(url.href);
     if (!decision.allowed) {
       throw ApiError.rateLimited(
-        scans.cooldownMessage(url.href, decision.retryAfterSeconds),
+        cooldown.cooldownMessage(url.href, decision.retryAfterSeconds),
         decision.retryAfterSeconds,
       );
     }
-    return scans.issueToken(url.href);
+    return tokens.issue(url.href);
   },
   created: true,
   location: ({ id }) => `/api/scans/${id}`,
-  view: (issued) => services().scans.tokenResource(issued),
+  view: (issued) => services().tokens.resource(issued),
 });
 
 export const { POST } = scanStart.handlers();

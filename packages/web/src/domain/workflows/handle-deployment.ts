@@ -25,7 +25,7 @@ import type {
   DeployGapRepository,
   DisabledRepository,
 } from '@/domain/modules/repositories';
-import type { SiteReconciler } from '@/domain/modules/domains';
+import type { SitesService } from '@/domain/modules/sites';
 import type { SuitePublisher } from '@/domain/modules/issues';
 import type {
   DeploymentRules,
@@ -42,7 +42,7 @@ export interface HandleDeploymentDependencies {
   readonly deployGaps: DeployGapRepository;
   readonly disabled: DisabledRepository;
   readonly github: Pick<GithubService, 'installationClient'>;
-  readonly reconciler: Pick<SiteReconciler, 'reconcile'>;
+  readonly reconciler: Pick<SitesService, 'reconcile'>;
   readonly rulesReader: DeploymentRulesReader;
   readonly publisher: SuitePublisher;
   readonly globs: GlobMatcher;

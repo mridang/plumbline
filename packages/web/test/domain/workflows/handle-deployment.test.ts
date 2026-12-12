@@ -176,7 +176,7 @@ const handlerOf = (
     deployGaps: repos.deployGaps,
     disabled: repos.disabled,
     github: { installationClient: async (id) => api.installationClient(id) },
-    reconciler: graph.domains.reconciler,
+    reconciler: graph.sites,
     rulesReader: new DeploymentRulesReader(
       suiteConfig,
       new RepoConfigLoader(suiteConfig),

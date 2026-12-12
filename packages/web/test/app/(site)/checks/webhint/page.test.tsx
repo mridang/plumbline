@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import WebhintPage from '@/app/(site)/checks/webhint/page';
-import { STOCK_HINTS } from '@/domain/modules/checks';
+import { STOCK_HINTS } from '@/domain/modules/stock';
 import { htmlAt } from '../../../../helpers/render';
 
 describe('the webhint page', () => {

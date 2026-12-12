@@ -19,7 +19,7 @@ import {
   suiteRuns,
   userRepositories,
 } from '@/domain/db/schema';
-import { AccessWindow } from '@/domain/modules/repositories';
+import { AccessWindow } from '@/domain/modules/access';
 import { SiteStanding } from '@/domain/modules/domains';
 import type { SiteState } from '@/domain/modules/domains';
 import type { Database } from '@/lib/cloudflare';

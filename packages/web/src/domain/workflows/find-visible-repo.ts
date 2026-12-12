@@ -14,7 +14,7 @@
 import { and, eq, inArray, or, sql } from 'drizzle-orm';
 
 import { domains, userRepositories } from '@/domain/db/schema';
-import { AccessWindow } from '@/domain/modules/repositories';
+import { AccessWindow } from '@/domain/modules/access';
 import type { Database } from '@/lib/cloudflare';
 
 const accessWindow = new AccessWindow();

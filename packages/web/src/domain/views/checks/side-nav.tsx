@@ -8,10 +8,10 @@ import {
   SECTIONS,
   SET_INFOS,
   OVERVIEW_PATH,
-  STOCK_HINTS,
   CheckBrowser,
   RuleSets,
 } from '@/domain/modules/checks';
+import { STOCK_HINTS } from '@/domain/modules/stock';
 import { intl } from '@/utils/intl';
 import { Chevron } from './parts';
 import type { ReactElement, ReactNode } from 'react';

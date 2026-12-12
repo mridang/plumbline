@@ -13,29 +13,25 @@ import { ApiError } from '@/lib/api';
 import { isPublicWebUrl } from '@/utils/url';
 import { PushSubscriptionRepository } from './repository';
 import type { DomainNames } from './ports';
-import type { OwnedSubscription } from './repository';
+import type {
+  CheckedSubscription,
+  OwnedSubscription,
+  SubscriptionCheck,
+} from './model';
 import type { Database } from '@/lib/cloudflare';
 import type { Clock } from '@/utils/clock';
 import type { SubscriptionIds, WebPush } from '@/lib/push';
 
-/** A subscription that passed the checks. */
-export interface CheckedSubscription {
-  readonly endpoint: string;
-  readonly p256dh: string;
-  readonly auth: string;
-}
-
-/** What checking a subscription came to: the subscription, or what is wrong with it. */
-export type SubscriptionCheck =
-  | { readonly ok: true; readonly value: CheckedSubscription }
-  | { readonly ok: false; readonly errors: readonly string[] };
-
-/** A plain JSON object. */
+/** A plain JSON object, as the `keys` member of a subscription is. */
 const JsonObject = z.record(z.string(), z.unknown());
 
-/** Registers, finds and tests the push subscriptions of a person. */
+/**
+ * Registers, finds, forgets and tests the push subscriptions of a person.
+ * Every method takes the signed-in person's id, and a subscription of someone
+ * else is reported as missing, never as forbidden, so ids cannot be probed.
+ */
 export class PushService {
-  /** The stored subscriptions. */
+  /** The stored subscriptions, for the code that sends notifications over them. */
   public readonly repository: PushSubscriptionRepository;
   readonly #repository: PushSubscriptionRepository;
   readonly #ids: SubscriptionIds;

@@ -6,20 +6,22 @@ import {
   CONTROL_INFO,
   TAGS,
   OVERVIEW_PATH,
-  STOCK_HINTS,
   CheckCatalogue,
   CheckBrowser,
 } from '@/domain/modules/checks';
 import { intl } from '@/utils/intl';
+import { STOCK_HINTS, StockService } from '@/domain/modules/stock';
 import { Chip, Code, Kicker, Lead, PageTitle, PartTitle } from './parts';
 import { AreaFolds, hasManyTiers } from './rule-table';
 import { Toolbar } from './toolbar';
 import type { Tone } from '@/lib/ui';
-import type { View, StockStatus } from '@/domain/modules/checks';
+import type { View } from '@/domain/modules/checks';
+import type { StockStatus } from '@/domain/modules/stock';
 import type { ReactElement } from 'react';
 
 const checkCatalogue = new CheckCatalogue();
 const checkBrowser = new CheckBrowser();
+const stock = new StockService();
 
 /** The tags that some rule carries, with how many. */
 export function usedTags(): readonly { tag: string; count: number }[] {
@@ -116,8 +118,7 @@ const COVERAGE: Readonly<Record<StockStatus, Tone>> = {
 
 /** The webhint hints and whether a Plumbline rule covers each. */
 export function WebhintView(): ReactElement {
-  const count = (status: StockStatus): number =>
-    STOCK_HINTS.filter((hint) => hint.status === status).length;
+  const count = (status: StockStatus): number => stock.countByStatus(status);
   return (
     <>
       <Kicker>Reference</Kicker>

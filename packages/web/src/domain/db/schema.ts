@@ -35,8 +35,8 @@ export {
   configDisabledRepos,
   deployUrlGaps,
   disabledRepos,
-  userRepositories,
 } from '../modules/repositories/schema';
+export { userRepositories } from '../modules/access/schema';
 export { pushSubscriptions } from '../modules/push/schema';
 export { previewReports, reports, suiteRuns } from '../modules/reports/schema';
 export { pendingScans } from '../modules/queue/schema';

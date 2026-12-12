@@ -15,7 +15,7 @@ import { Button } from '@/lib/ui';
 import {
   MANUAL_RUN_INTERVAL_SECONDS,
   ManualRunLimit,
-} from '@/domain/modules/scans';
+} from '@/domain/modules/cooldown';
 import { intl } from '@/utils/intl';
 import type { Scan } from '@/domain/views/scans';
 import type { ReactElement, ReactNode } from 'react';

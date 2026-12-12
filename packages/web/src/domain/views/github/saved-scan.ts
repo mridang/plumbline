@@ -7,7 +7,7 @@
  * removed from the hints package is still shown, under its id.
  */
 
-import { CheckCatalogue } from '../../modules/checks/catalogue';
+import { CheckCatalogue } from '../../modules/checks';
 import type { HintOutcome } from '@/domain/modules/scans';
 import type { ReportResource } from '@/domain/modules/reports';
 

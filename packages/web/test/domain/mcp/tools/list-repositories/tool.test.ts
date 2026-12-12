@@ -57,9 +57,7 @@ describe('list_repositories', () => {
       'hidden.example',
       'acme/hidden',
     );
-    await graphOf(db).repositories.access.replaceAccess(USER.id, [
-      'acme/shared',
-    ]);
+    await graphOf(db).access.replaceAccess(USER.id, ['acme/shared']);
     expect(textOf(await call('list_repositories'))).toBe(
       [
         'acme/own:',

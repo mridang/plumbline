@@ -10,7 +10,7 @@
 import { ProblemError, ProblemResponses } from '@/domain/modules/http';
 
 import { readScan } from './stream';
-import type { HintInfo, HintOutcome } from '../../modules/scans/outcome';
+import type { HintInfo, HintOutcome } from '../../modules/scans';
 
 const problemResponses = new ProblemResponses();
 

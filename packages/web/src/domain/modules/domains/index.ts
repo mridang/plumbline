@@ -1,30 +1,43 @@
 /**
  * @packageDocumentation
  *
- * The domains of a person as the API shows them: reading and checking what a
- * client sends, finding the domain a request names and the paths of one.
+ * The domains of a person: the sites they keep an eye on, which checks they
+ * chose for each, how each stands after its last check, and the API's way of
+ * reading and checking what a client sends about them. Every stored query is
+ * scoped by the owner, so nobody reaches another person's domain by guessing
+ * its id.
  *
- * Other code imports this module only through this barrel, and gets the
- * instance from `services()`; no other module imports it.
+ * The module owns the `domains` table. Which sites a repository should have
+ * is the sites module's job; the check catalogue and the reading of a typed
+ * address come in through the `CheckSelection` and `AddressReader` ports.
+ * Other code imports the module only through this barrel and gets the
+ * instance from `services()`.
  *
  * @example
  * ```ts
  * import { services } from '@/domain/services';
- * const domain = await services().domains.repository.getDomain(userId, id);
+ *
+ * const { domains } = services();
+ * const domain = await domains.ownedDomain(userId, id);
+ * const body = domains.domainResource(domain);
  * ```
  */
 
 export { DomainsService } from './service';
-export type { Parsed } from './service';
-export { MAX_DOMAINS } from './repository';
-export type { Domain, DomainRepository, SiteSource } from './repository';
-export { STALE_CHECK_MS, SiteStanding } from './standing';
-export type { Counts, SiteState } from './standing';
+export { MAX_DOMAINS, STALE_CHECK_MS, SiteStanding } from './model';
+export type {
+  Counts,
+  Domain,
+  DomainResource,
+  Parsed,
+  SiteOrigin,
+  SiteSource,
+  SiteState,
+} from './model';
+export type { DomainRepository } from './repository';
 export type {
   AddressRead,
   AddressReader,
   CheckSelection,
   Selection,
 } from './ports';
-export { SiteReconciler } from './reconciler';
-export type { KnownSites, SiteChanges, Settled } from './reconciler';

@@ -20,7 +20,7 @@ import {
   domains,
   userRepositories,
 } from '@/domain/db/schema';
-import { AccessWindow } from '@/domain/modules/repositories';
+import { AccessWindow } from '@/domain/modules/access';
 import type { SQL } from 'drizzle-orm';
 import type { Database } from '@/lib/cloudflare';
 import type { SQLiteColumn } from 'drizzle-orm/sqlite-core';

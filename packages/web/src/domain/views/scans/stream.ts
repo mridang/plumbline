@@ -12,7 +12,7 @@
 
 import { ProblemError } from '@/domain/modules/http';
 
-import type { HintInfo, HintOutcome } from '../../modules/scans/outcome';
+import type { HintInfo, HintOutcome } from '../../modules/scans';
 
 /** One line of the stream. */
 export type ScanLine =
