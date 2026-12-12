@@ -4,7 +4,6 @@ import { services } from '@/domain/services';
 import { siteHref, SiteView } from '@/domain/views/github';
 import { RUNS_SHOWN } from '@/domain/views/reports';
 import { Container, PageHeading } from '@/lib/ui';
-import { getDatabase } from '@/domain/db';
 import { runAsReport } from '@/domain/modules/reports';
 
 import { systemClock } from '@/utils/clock';
@@ -38,9 +37,8 @@ export default async function DomainPage({
     const returnTo = `/domains/${id}`;
     redirect(`/auth/login?returnTo=${encodeURIComponent(returnTo)}`);
   }
-  const db = getDatabase();
-  const domain = services(db).domains.isDomainId(id)
-    ? await services(db).domains.repository.getDomain(user.id, id)
+  const domain = services().domains.isDomainId(id)
+    ? await services().domains.repository.getDomain(user.id, id)
     : undefined;
   if (!domain) {
     notFound();
@@ -54,21 +52,21 @@ export default async function DomainPage({
     );
   }
   const [reports, runs, shown] = await Promise.all([
-    services(db).reports.records.listReports(user.id, domain.id, 20),
-    services(db).reports.runs.listRuns(
+    services().reports.records.listReports(user.id, domain.id, 20),
+    services().reports.runs.listRuns(
       user.id,
       { domainId: domain.id, host: domain.host },
       RUNS_SHOWN,
     ),
     picked && services().reports.isRunId(picked)
-      ? services(db)
+      ? services()
           .reports.runs.getRun(
             user.id,
             { domainId: domain.id, host: domain.host },
             picked,
           )
           .then((run) => (run ? runAsReport(run, domain.id) : undefined))
-      : services(db).reports.records.latestReport(user.id, domain.id),
+      : services().reports.records.latestReport(user.id, domain.id),
   ]);
   const page = `/domains/${domain.id}`;
   return (
@@ -80,7 +78,7 @@ export default async function DomainPage({
           runs={runs}
           issues={[]}
           shown={shown}
-          reports={services(db).reports}
+          reports={services().reports}
           view={view === 'settings' ? 'settings' : 'results'}
           hrefFor={(runId) => `${page}?report=${runId}`}
           settingsHref={`${page}?view=settings`}

@@ -599,15 +599,20 @@ describe('markChecking, markChecked and markCheckFailed', () => {
   const NOW = Date.parse('2026-01-01T00:10:00.000Z');
   const stateOfSite = async (
     repository: ReturnType<typeof graphOf>['domains']['repository'],
-  ) => (await repository.standingsOfRepo('acme/site', NOW))[0];
+  ) => {
+    const [first] = await repository.standingsOfRepo('acme/site', NOW);
+    return first;
+  };
 
   it('follows a check from unchecked, to running, to what it found', async () => {
     const repository = graphOf(createDatabase(sqliteD1(...APP_MIGRATIONS).d1))
       .domains.repository;
     await repository.addDomain(1, 'a.test', 'acme/site');
-    expect((await stateOfSite(repository))?.state).toBe('unchecked');
+    const unchecked = await stateOfSite(repository);
+    expect(unchecked?.state).toBe('unchecked');
     await repository.markChecking(1, 'a.test', new Date(NOW).toISOString());
-    expect((await stateOfSite(repository))?.state).toBe('running');
+    const running = await stateOfSite(repository);
+    expect(running?.state).toBe('running');
     await repository.markChecked(1, 'a.test', {
       counts: { errors: 2, warnings: 1, hints: 5 },
       at: 't',
@@ -657,13 +662,13 @@ describe('markCheckedAt', () => {
   const checkedAtOf = async (
     db: ReturnType<typeof createDatabase>,
     host: string,
-  ) =>
-    (
-      await db
-        .select({ at: domains.checked_at })
-        .from(domains)
-        .where(eq(domains.host, host))
-    )[0]?.at;
+  ) => {
+    const [found] = await db
+      .select({ at: domains.checked_at })
+      .from(domains)
+      .where(eq(domains.host, host));
+    return found?.at;
+  };
 
   it("notes when a person's site was last checked, and no other site", async () => {
     const db = createDatabase(sqliteD1(...APP_MIGRATIONS).d1);

@@ -1,9 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 import { services } from '@/domain/services';
-import {
-  AccessRepository,
-  ACCESS_TTL_MS,
-} from '@/domain/modules/repositories/access';
+import { ACCESS_TTL_MS } from '@/domain/modules/repositories';
 import { SiteOverview } from '@/domain/workflows/read-site-overview';
 
 import { createDatabase } from '@/domain/db';
@@ -99,7 +96,11 @@ describe('of, for people who can see a repository on GitHub', () => {
       'acme/private',
     );
     await graphOf(db).domains.repository.addDomain(2, 'mine.test');
-    await new AccessRepository(db).replaceAccess(2, ['acme/site'], granted());
+    await services(db).repositories.access.replaceAccess(
+      2,
+      ['acme/site'],
+      granted(),
+    );
     const overview = await new SiteOverview(db).of(2, NOW);
     expect(overview.map((r) => r.repo)).toEqual(['acme/site', null]);
     expect(overview[0]?.sites.map((s) => [s.host, s.mine])).toEqual([
@@ -128,7 +129,11 @@ describe('of, for people who can see a repository on GitHub', () => {
       'owner.test',
       'acme/site',
     );
-    await new AccessRepository(db).replaceAccess(2, ['acme/other'], granted());
+    await services(db).repositories.access.replaceAccess(
+      2,
+      ['acme/other'],
+      granted(),
+    );
     expect(await new SiteOverview(db).of(2, NOW)).toEqual([]);
   });
 
@@ -139,7 +144,11 @@ describe('of, for people who can see a repository on GitHub', () => {
       'owner.test',
       'acme/site',
     );
-    await new AccessRepository(db).replaceAccess(2, ['acme/site'], granted());
+    await services(db).repositories.access.replaceAccess(
+      2,
+      ['acme/site'],
+      granted(),
+    );
     expect(
       await new SiteOverview(db).of(2, NOW + ACCESS_TTL_MS - 1),
     ).toHaveLength(1);
@@ -155,7 +164,11 @@ describe('of, for people who can see a repository on GitHub', () => {
       'owner.test',
       'acme/site',
     );
-    await new AccessRepository(db).replaceAccess(1, ['acme/site'], granted());
+    await services(db).repositories.access.replaceAccess(
+      1,
+      ['acme/site'],
+      granted(),
+    );
     const [repo] = await new SiteOverview(db).of(1, NOW);
     expect(repo?.sites).toHaveLength(1);
   });
@@ -214,7 +227,7 @@ describe('of, with the last deployment and the open issues', () => {
     const { db } = made();
     await graphOf(db).domains.repository.addDomain(1, 'a.test', 'acme/site');
     await run(db, 'a.test', 'abc1234', '2026-01-01T00:00:00.000Z');
-    await new AccessRepository(db).replaceAccess(
+    await services(db).repositories.access.replaceAccess(
       2,
       ['acme/site'],
       new Date(NOW).toISOString(),

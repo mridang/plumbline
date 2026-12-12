@@ -4,6 +4,15 @@
  * The GitHub App of the app: the API client, the link between a person's
  * Google and GitHub accounts, reading repositories into sites, finding where
  * a repository is deployed, and the webhook deliveries.
+ *
+ * Other code imports this module only through this barrel, and gets the
+ * instance from `services()`; no other module imports it.
+ *
+ * @example
+ * ```ts
+ * import { services } from '@/domain/services';
+ * const link = await services().github.links.getLink(userId);
+ * ```
  */
 
 export { GithubService } from './service';

@@ -227,31 +227,7 @@ export class Services {
     const webPush = (
       subject: string,
       store: PushSubscriptionStore,
-    ): WebPush | null =>
-      settings.VAPID_PUBLIC_KEY && settings.VAPID_PRIVATE_KEY
-        ? new WebPush({
-            sender: new WebPushSender({
-              signer: new Es256VapidSigner(
-                {
-                  publicKey: settings.VAPID_PUBLIC_KEY,
-                  privateKey: settings.VAPID_PRIVATE_KEY,
-                  subject,
-                },
-                systemClock,
-              ),
-              encryptor: new Aes128GcmEncryptor(
-                new WebCryptoRandomSource(),
-                new WebCryptoKeyPairSource(),
-                new Hkdf(),
-              ),
-              transport: new FetchPushTransport(async (input, init) =>
-                fetch(input, init),
-              ),
-            }),
-            store,
-            clock: systemClock,
-          })
-        : null;
+    ): WebPush | null => webPusher(settings, subject, store);
     this.scans = new ScansService({
       store: rateStore(db),
       secret: settings.SCAN_SECRET,
@@ -293,19 +269,7 @@ export class Services {
       origins: appOrigins,
       fetcher: outbound,
     });
-    this.repositories = new RepositoriesService(
-      db,
-      {
-        installationOfRepo: async (repo) =>
-          this.github.links.installationOfRepo(repo),
-        ownerOfInstallation: async (id) =>
-          this.github.links.ownerOfInstallation(id),
-      },
-      {
-        stopChecking: async (repo) =>
-          this.domains.repository.stopChecking(repo),
-      },
-    );
+    this.repositories = new RepositoriesService(db, ...repositoriesPorts(this));
     this.github = new GithubService({
       db,
       disabled: this.repositories.disabled,
@@ -316,21 +280,7 @@ export class Services {
       },
       config: readGitHubConfig(settings),
       fetcher: outbound,
-      jobs: {
-        enqueue: async (job) =>
-          this.queue.scans.enqueueScan(scanQueue, {
-            kind: 'deployment',
-            ...job,
-          }),
-      },
-      issueEvents: {
-        handleIssueEvent: async (slug, delivery, makeApi) =>
-          this.applyIssueEvent.run(slug, delivery, makeApi),
-      },
-      rereads: {
-        reread: async (userId, installationId) =>
-          this.syncInstallation.run(userId, installationId),
-      },
+      ...githubWorkflowPorts(this, scanQueue),
       origins: appOrigins,
       background,
     });
@@ -344,16 +294,7 @@ export class Services {
     this.queue = new QueueService({
       db,
       dueSites: this.findDueSites,
-      installations: {
-        isConfigured: () => this.github.config !== null,
-        staleInstallation: async (before) =>
-          this.github.links.staleInstallation(before),
-        touchInstallation: async (installationId, at) =>
-          this.github.links.touchInstallation(installationId, at),
-        syncAsApp: async (userId, installationId) => {
-          await this.syncInstallation.run(userId, installationId);
-        },
-      },
+      installations: queueInstallations(this),
       scanner: {
         keyOf: (job) => scanner.keyOf(job),
         runJobThrough: async (namespace, name, job) =>
@@ -363,15 +304,9 @@ export class Services {
     });
     const baseline = new PreviewBaseline(this.config.globs);
     this.issues = new IssuesService(db, {
-      checks: { find: (id) => findCheck(id), has: (id) => isCheckId(id) },
+      checks: { lookup: (id) => findCheck(id), has: (id) => isCheckId(id) },
       comparisons: baseline,
-      github: {
-        installationOfRepo: async (repo) =>
-          this.github.links.installationOfRepo(repo),
-        isConfigured: () => this.github.config !== null,
-        installationClient: async (installationId) =>
-          this.github.installationClient(installationId),
-      },
+      github: issuesGithub(this),
     });
     const differ = new FindingDiffer();
     const runBuilder = new SuiteRunBuilder(this.reports, new CheckResults());
@@ -401,17 +336,7 @@ export class Services {
         publisher,
         dispatcher,
       }),
-      checkPreview: new CheckPreview({
-        runs: this.reports.history,
-        domains: this.domains.repository,
-        previewReports: this.reports.previews,
-        domainsService: this.domains,
-        publisher,
-        dispatcher,
-        rules: this.config.rules,
-        baseline,
-        differ,
-      }),
+      checkPreview: previewChecker(this, baseline, differ),
     });
     this.runQueuedScan = new RunQueuedScan({
       disabled: this.repositories.disabled,
@@ -466,7 +391,7 @@ export class Services {
     );
     this.badges = new BadgeService(
       {
-        sitesOfRepo: (repo, now) =>
+        sitesOfRepo: async (repo, now) =>
           this.domains.repository.standingsOfRepo(repo, now),
       },
       settings.SESSION_SECRET ?? '',
@@ -512,6 +437,170 @@ function ambientEnv(): ServiceEnv {
  */
 export function ambientSeams(): ServiceSeams {
   return ambientEnv();
+}
+
+/**
+ * The Web Push sender, or `null` when the VAPID keys are not set.
+ *
+ * @param settings - the checked settings
+ * @param subject - the VAPID subject
+ * @param store - where the subscriptions are kept
+ * @returns the sender, or `null`
+ */
+function webPusher(
+  settings: ReturnType<typeof settingsOf>,
+  subject: string,
+  store: PushSubscriptionStore,
+): WebPush | null {
+  return settings.VAPID_PUBLIC_KEY && settings.VAPID_PRIVATE_KEY
+    ? new WebPush({
+        sender: new WebPushSender({
+          signer: new Es256VapidSigner(
+            {
+              publicKey: settings.VAPID_PUBLIC_KEY,
+              privateKey: settings.VAPID_PRIVATE_KEY,
+              subject,
+            },
+            systemClock,
+          ),
+          encryptor: new Aes128GcmEncryptor(
+            new WebCryptoRandomSource(),
+            new WebCryptoKeyPairSource(),
+            new Hkdf(),
+          ),
+          transport: new FetchPushTransport(async (input, init) =>
+            fetch(input, init),
+          ),
+        }),
+        store,
+        clock: systemClock,
+      })
+    : null;
+}
+
+/**
+ * What the queue asks of the GitHub module and the installation sync.
+ *
+ * @param graph - the services, whose members are read when a call is made
+ * @returns the queue's installations port
+ */
+function queueInstallations(
+  graph: Services,
+): ConstructorParameters<typeof QueueService>[0]['installations'] {
+  return {
+    isConfigured: () => graph.github.config !== null,
+    staleInstallation: async (before) =>
+      graph.github.links.staleInstallation(before),
+    touchInstallation: async (installationId, at) =>
+      graph.github.links.touchInstallation(installationId, at),
+    syncAsApp: async (userId, installationId) => {
+      await graph.syncInstallation.run(userId, installationId);
+    },
+  };
+}
+
+/**
+ * What the issues module asks of the GitHub module.
+ *
+ * @param graph - the services, whose members are read when a call is made
+ * @returns the issues module's GitHub port
+ */
+function issuesGithub(
+  graph: Services,
+): ConstructorParameters<typeof IssuesService>[1]['github'] {
+  return {
+    installationOfRepo: async (repo) =>
+      graph.github.links.installationOfRepo(repo),
+    isConfigured: () => graph.github.config !== null,
+    installationClient: async (installationId) =>
+      graph.github.installationClient(installationId),
+  };
+}
+
+/**
+ * The workflow that checks a preview deployment.
+ *
+ * @param graph - the services built so far
+ * @param baseline - what a preview is compared with
+ * @param differ - how two runs differ
+ * @returns the workflow
+ */
+function previewChecker(
+  graph: Services,
+  baseline: PreviewBaseline,
+  differ: FindingDiffer,
+): CheckPreview {
+  const { publisher, dispatcher } = graph.issues;
+  return new CheckPreview({
+    runs: graph.reports.history,
+    domains: graph.domains.repository,
+    previewReports: graph.reports.previews,
+    domainsService: graph.domains,
+    publisher,
+    dispatcher,
+    rules: graph.config.rules,
+    baseline,
+    differ,
+  });
+}
+
+/**
+ * What the GitHub module asks of the queue and of the workflows.
+ *
+ * @param graph - the services, whose members are read when a call is made
+ * @param scanQueue - the Worker's scan queue, when it has one
+ * @returns the three ports
+ */
+function githubWorkflowPorts(
+  graph: Services,
+  scanQueue: Parameters<QueueService['scans']['enqueueScan']>[0],
+): Pick<
+  ConstructorParameters<typeof GithubService>[0],
+  'jobs' | 'issueEvents' | 'rereads'
+> {
+  return {
+    jobs: {
+      enqueue: async (job) =>
+        graph.queue.scans.enqueueScan(scanQueue, {
+          kind: 'deployment',
+          ...job,
+        }),
+    },
+    issueEvents: {
+      handleIssueEvent: async (slug, delivery, makeApi) =>
+        graph.applyIssueEvent.run(slug, delivery, makeApi),
+    },
+    rereads: {
+      reread: async (userId, installationId) => {
+        await graph.syncInstallation.run(userId, installationId);
+      },
+    },
+  };
+}
+
+/**
+ * What the repositories module asks of GitHub and of the domains.
+ *
+ * @param graph - the services, whose members are read when a call is made
+ * @returns the two ports, in the order the service takes them
+ */
+function repositoriesPorts(
+  graph: Services,
+): [
+  ConstructorParameters<typeof RepositoriesService>[1],
+  ConstructorParameters<typeof RepositoriesService>[2],
+] {
+  return [
+    {
+      installationOfRepo: async (repo) =>
+        graph.github.links.installationOfRepo(repo),
+      ownerOfInstallation: async (id) =>
+        graph.github.links.ownerOfInstallation(id),
+    },
+    {
+      stopChecking: async (repo) => graph.domains.repository.stopChecking(repo),
+    },
+  ];
 }
 
 /**

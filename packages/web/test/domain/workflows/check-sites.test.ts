@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 import { eq } from 'drizzle-orm';
-import { domains } from '@/domain/modules/domains/schema';
+import { domains } from '@/domain/db/schema';
 import { services } from '@/domain/services';
 import { createDatabase } from '@/domain/db';
 
@@ -11,9 +11,8 @@ import { SiteUnreachableError } from '@/domain/modules/scans';
 import { RULE_SETS } from '../../helpers/config';
 import { APP_MIGRATIONS } from '../../helpers/db/migrations';
 import { sqliteD1 } from '../../helpers/db/sqlite-d1';
-import { HTTP_SCHEME } from '../../helpers/data';
 import { graphOf } from '../../helpers/graph';
-import type { SuiteRun } from '@/domain/modules/reports/run-builder';
+import type { SuiteRun } from '@/domain/modules/reports';
 
 const deployed = { repo: 'acme/site', sha: 'abc123' };
 
@@ -67,14 +66,11 @@ describe('checkDeployment', () => {
       status: 200,
     });
     expect(stored?.findings.map((f) => f.message)).toEqual(['slow']);
-    expect(
-      (
-        await db
-          .select({ at: domains.checked_at })
-          .from(domains)
-          .where(eq(domains.host, 'a.test'))
-      )[0]?.at,
-    ).not.toBe('');
+    const [checked] = await db
+      .select({ at: domains.checked_at })
+      .from(domains)
+      .where(eq(domains.host, 'a.test'));
+    expect(checked?.at).not.toBe('');
   });
 
   it('says what the deployment broke and what it fixed', async () => {

@@ -66,7 +66,7 @@ export class CheckRunText {
         if (written.listed >= limit) {
           return written;
         }
-        const check = this.#checks.find(id);
+        const check = this.#checks.lookup(id);
         const shown = list
           .toSorted((a, b) => RANK[a.severity] - RANK[b.severity])
           .slice(0, limit - written.listed);
@@ -136,10 +136,10 @@ export class CheckRunText {
         truncated: report.findings.length > MAX_DATA,
         findings: report.findings.slice(0, MAX_DATA).map((found) => ({
           id: found.id,
-          name: this.#checks.find(found.id)?.name ?? found.id,
+          name: this.#checks.lookup(found.id)?.name ?? found.id,
           severity: found.severity,
           message: found.message,
-          reference: this.#checks.find(found.id)?.reference ?? null,
+          reference: this.#checks.lookup(found.id)?.reference ?? null,
         })),
       },
       null,
@@ -198,7 +198,7 @@ export class CheckRunText {
         : []),
       ...(fixed.length > 0
         ? [
-            `Fixed by this change: ${fixed.map((found) => this.#checks.find(found.id)?.name ?? found.id).join(', ')}.`,
+            `Fixed by this change: ${fixed.map((found) => this.#checks.lookup(found.id)?.name ?? found.id).join(', ')}.`,
           ]
         : []),
       ...(uncompared > 0

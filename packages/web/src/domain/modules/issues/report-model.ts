@@ -5,7 +5,7 @@
  * report of one run, the input of an issue, and how an issue came to be closed.
  */
 
-import type { Comparison, IssueLevel, StoredFinding } from './model';
+import type { Comparison, StoredFinding } from './model';
 
 /** The most findings written out in one summary; the rest are counted. */
 export const MAX_LISTED = 40;

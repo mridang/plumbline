@@ -271,9 +271,9 @@ describe('POST /webhooks/github, deployment_status', () => {
     });
 
     it('drops a deployment of a repository whose file turns checks off', async () => {
-      await services(createDatabase(made.d1)).repositories.disabled.disableRepoByFile(
-        'acme/site',
-      );
+      await services(
+        createDatabase(made.d1),
+      ).repositories.disabled.disableRepoByFile('acme/site');
       await deliver('deployment_status', deployment());
       expect(jobs).toEqual([]);
     });
@@ -415,9 +415,9 @@ describe('POST /webhooks/github, installation and configuration push', () => {
     });
 
     it('still leaves a job for a repository whose file turns checks off, to see whether the flag changed', async () => {
-      await services(createDatabase(made.d1)).repositories.disabled.disableRepoByFile(
-        'acme/site',
-      );
+      await services(
+        createDatabase(made.d1),
+      ).repositories.disabled.disableRepoByFile('acme/site');
       await deliver('push', push());
       expect(jobs).toHaveLength(1);
     });

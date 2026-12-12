@@ -3,6 +3,15 @@
  *
  * Business actions and read models that reach across modules. Views and entry
  * points import from here; modules never do.
+ *
+ * Each workflow is one class with one public method, built in
+ * `src/domain/services.ts` from module services; they hold no query. Callers
+ * reach them through `services()`.
+ *
+ * @example
+ * ```ts
+ * const sites = await services().siteOverview.of(user.id);
+ * ```
  */
 
 export { EraseAccountData } from './erase-account-data';

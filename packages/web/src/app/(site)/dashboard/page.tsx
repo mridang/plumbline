@@ -3,7 +3,6 @@ import { services } from '@/domain/services';
 
 import { filterOf, viewOf } from '@/domain/views/github';
 import { Container, PageHeading } from '@/lib/ui';
-import { getDatabase } from '@/domain/db';
 
 import { systemClock } from '@/utils/clock';
 import { getCurrentUser } from '@/domain/shell/session';
@@ -36,12 +35,11 @@ export default async function DashboardPage({
   }
   const { view, status, paused } = await searchParams;
   const filter = filterOf({ status, paused });
-  const db = getDatabase();
   const [repos, { disabled: pausedRepos, byFile: fileOff }, manageable] =
     await Promise.all([
-      services(db).siteOverview.of(user.id),
-      services(db).findDisabledRepos.of(user.id),
-      services(db).github.links.manageableRepos(user.id),
+      services().siteOverview.of(user.id),
+      services().findDisabledRepos.of(user.id),
+      services().github.links.manageableRepos(user.id),
     ]);
   const pausedList = [...pausedRepos].toSorted(
     (a, b) => Number(a > b) - Number(a < b),

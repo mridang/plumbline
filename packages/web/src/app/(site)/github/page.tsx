@@ -13,7 +13,6 @@ import {
   PageHeading,
   Section,
 } from '@/lib/ui';
-import { getDatabase } from '@/domain/db';
 
 import { getCurrentUser } from '@/domain/shell/session';
 import { intl } from '@/utils/intl';
@@ -58,15 +57,14 @@ export default async function GitHubPage({
   }
   const { error } = await searchParams;
   const configured = services().github.config !== null;
-  const db = getDatabase();
   const [link, installations, repos, domains] = await Promise.all([
-    services(db).github.links.getLink(user.id),
-    services(db).github.links.listInstallations(user.id),
-    services(db).github.links.listRepos(user.id),
-    services(db).domains.repository.listDomains(user.id),
+    services().github.links.getLink(user.id),
+    services().github.links.listInstallations(user.id),
+    services().github.links.listRepos(user.id),
+    services().domains.repository.listDomains(user.id),
   ]);
   const added = new Set(domains.map((domain) => domain.host));
-  const githubOnly = await services(db).identity.providers.signedInWithGithub(
+  const githubOnly = await services().identity.providers.signedInWithGithub(
     user.id,
   );
   const deployed = repos.filter((repo) => repo.hosts.length > 0);

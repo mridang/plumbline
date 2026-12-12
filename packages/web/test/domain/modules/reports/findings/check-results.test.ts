@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { CheckResults } from '@/domain/modules/reports/findings/check-results';
-import type { ScanOutcome } from '@/domain/modules/scans/scanner';
+import type { ScanOutcome } from '@/domain/modules/scans';
 
 const results = new CheckResults();
 const checksOf = results.checksOf.bind(results);

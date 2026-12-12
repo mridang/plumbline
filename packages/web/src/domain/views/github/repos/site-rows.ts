@@ -13,8 +13,6 @@ import type { Filter } from './site-filter';
 import type { SiteRow } from './site-row';
 import type { RepoStatus } from '@/domain/workflows';
 
-export type { SiteRow };
-
 /** Orders names the way the viewer's locale does. */
 const NAME_COLLATOR = new Intl.Collator();
 
@@ -178,3 +176,5 @@ export function clusterRows(rows: readonly SiteRow[]): SiteRow[] {
       : [];
   });
 }
+
+export { type SiteRow } from './site-row';

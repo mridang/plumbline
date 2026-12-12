@@ -17,10 +17,9 @@ describe('FindDisabledRepos', () => {
     await services(db).repositories.disabled.disableRepo(2, 'o/mine');
     await services(db).repositories.disabled.disableRepo(2, 'o/shared');
     await services(db).repositories.disabled.disableRepo(2, 'o/private');
+    const listed = await services(db).findDisabledRepos.of(1);
     expect(
-      [...(await services(db).findDisabledRepos.of(1)).disabled].toSorted(
-        (a, b) => Number(a > b) - Number(a < b),
-      ),
+      [...listed.disabled].toSorted((a, b) => Number(a > b) - Number(a < b)),
     ).toEqual(['o/mine', 'o/shared']);
   });
 
@@ -33,13 +32,13 @@ describe('FindDisabledRepos', () => {
     for (const repo of ['o/mine', 'o/shared', 'o/private']) {
       await services(db).repositories.disabled.disableRepoByFile(repo);
     }
+    const listed = await services(db).findDisabledRepos.of(1);
     expect(
-      [...(await services(db).findDisabledRepos.of(1)).byFile].toSorted(
-        (a, b) => Number(a > b) - Number(a < b),
-      ),
+      [...listed.byFile].toSorted((a, b) => Number(a > b) - Number(a < b)),
     ).toEqual(['o/mine', 'o/shared']);
+    const listedAgain = await services(db).findDisabledRepos.of(1);
     expect(
-      [...(await services(db).findDisabledRepos.of(1)).disabled].toSorted(
+      [...listedAgain.disabled].toSorted(
         (a, b) => Number(a > b) - Number(a < b),
       ),
     ).toEqual(['o/mine', 'o/shared']);

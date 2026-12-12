@@ -10,8 +10,8 @@ import {
 import { RunPicker } from '@/domain/views/reports';
 import { issuesByCheck, ScanResults } from '@/domain/views/scans';
 import { CHECKS, enabledChecks } from '@/domain/modules/checks';
-import { savedScan } from '../saved-scan';
 import { intl } from '@/utils/intl';
+import { savedScan } from '../saved-scan';
 import { CheckForm } from './check-form';
 import { SiteRunner } from './site-runner';
 import { RulesNote } from './rules-note';

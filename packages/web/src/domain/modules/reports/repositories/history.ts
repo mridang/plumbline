@@ -9,8 +9,8 @@
 
 import { and, desc, eq, lte } from 'drizzle-orm';
 
-import { isRunFinding } from './findings';
 import { suiteRuns } from '../schema';
+import { isRunFinding } from './findings';
 import type { RunFinding } from './findings';
 import type { ReportCounts } from './records';
 import type { Database } from '@/lib/cloudflare';

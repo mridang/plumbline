@@ -4,12 +4,14 @@ import { ConfigService } from '@/domain/modules/config';
 
 import { configCatalogue } from '../../../helpers/config';
 
+const HTTPS_PREFIX = /^https:\/\//u;
+
 /** A config service over a catalogue of the app and two small real ports. */
 const config = new ConfigService({
   hosts: {
     parseHost: (raw) =>
       typeof raw === 'string' && raw.includes('.')
-        ? { ok: true, value: raw.replace(/^https:\/\//u, '') }
+        ? { ok: true, value: raw.replace(HTTPS_PREFIX, '') }
         : { ok: false },
   },
   registries: { isRegistryHost: (host) => host === 'npmjs.com' },

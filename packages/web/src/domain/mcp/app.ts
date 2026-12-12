@@ -19,8 +19,6 @@ import {
 } from '@/domain/modules/identity';
 import { SITE_URL } from '@/domain/shell/site';
 
-export { SCOPE_READ, SCOPE_WRITE };
-
 /** Where the MCP endpoint is: the resource an access token is issued for. */
 export const MCP_RESOURCE = mcpResource(SITE_URL);
 
@@ -61,3 +59,5 @@ export function explainFailure(error: unknown): string | undefined {
     ? `Something went wrong with ${error.service}, so that did not work. Try again in a minute; if it keeps failing, tell the user to open ${SITE_URL}.`
     : undefined;
 }
+
+export { SCOPE_READ, SCOPE_WRITE } from '@/domain/modules/identity';

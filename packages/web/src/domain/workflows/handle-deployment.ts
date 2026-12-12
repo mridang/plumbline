@@ -20,8 +20,7 @@
 import { sink } from '@/utils/log';
 
 import type { GitHubClient } from '@/lib/github';
-import type { GithubService } from '@/domain/modules/github';
-import type { Deployment } from '@/domain/modules/github';
+import type { Deployment, GithubService } from '@/domain/modules/github';
 import type {
   DeployGapRepository,
   DisabledRepository,

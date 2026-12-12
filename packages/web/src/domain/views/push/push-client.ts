@@ -9,10 +9,10 @@
  */
 
 import { problemError } from '@/domain/modules/http';
-import { isIosSafari } from './ios-install';
-import { WORKER_URL } from './worker-url';
 import { base64 } from '@/utils/base64';
 import { SubscriptionIds } from '@/lib/push';
+import { isIosSafari } from './ios-install';
+import { WORKER_URL } from './worker-url';
 
 /** Works out the id a subscription has in a path. */
 const subscriptionIds = new SubscriptionIds();

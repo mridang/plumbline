@@ -94,7 +94,10 @@ describe('RepoPage, a deployment with no address', () => {
 
   it('says nothing once the environment reports an address, or for another repository', async () => {
     await graphOf(db).repositories.deployGaps.noteGap('acme/site', 'prd_foo');
-    await graphOf(db).repositories.deployGaps.noteGap('acme/other', 'production');
+    await graphOf(db).repositories.deployGaps.noteGap(
+      'acme/other',
+      'production',
+    );
     await graphOf(db).repositories.deployGaps.clearGap('acme/site', 'prd_foo');
     expect(await page()).not.toContain('reports no address');
   });

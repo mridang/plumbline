@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { CHECKS, findCheck } from '@/domain/modules/checks/catalogue';
+import { CHECKS, findCheck } from '@/domain/modules/checks';
 import { savedScan } from '@/domain/views/github/saved-scan';
 import type { ReportResource } from '@/domain/modules/reports';
 

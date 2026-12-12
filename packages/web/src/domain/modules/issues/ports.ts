@@ -14,9 +14,9 @@ export interface IssueCheck {
   readonly name: string;
   readonly description: string;
   /** Where the rule comes from, when the check links it. */
-  readonly reference?: string | undefined;
+  readonly reference?: string;
   /** Who usually makes the fix (the web server, the DNS zone, ...). */
-  readonly fixer?: string | undefined;
+  readonly fixer?: string;
 }
 
 /** The checks an issue can be about. */
@@ -27,7 +27,7 @@ export interface CheckLookup {
    * @param id - the check's id
    * @returns the check, or undefined for an id that is not a check
    */
-  find(id: string): IssueCheck | undefined;
+  lookup(id: string): IssueCheck | undefined;
   /**
    * Whether `id` names a check of the catalogue.
    *

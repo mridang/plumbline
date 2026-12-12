@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 
 import { ProblemError } from '@/domain/modules/http';
 import { runScan } from '@/domain/views/scans/session';
-import type { HintInfo, HintOutcome } from '@/domain/modules/scans/outcome';
+import type { HintInfo, HintOutcome } from '@/domain/modules/scans';
 
 const info = (id: string): HintInfo => ({
   id,

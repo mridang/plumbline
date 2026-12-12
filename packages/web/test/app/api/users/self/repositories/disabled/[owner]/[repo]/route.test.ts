@@ -72,9 +72,9 @@ describe('PUT /api/users/self/repositories/disabled/{owner}/{repo}', () => {
     expect(first.status).toBe(204);
     const second = await call('PUT', 'acme', 'site');
     expect(second.status).toBe(204);
-    expect(await services(db).repositories.disabled.isRepoDisabled('acme/site')).toBe(
-      true,
-    );
+    expect(
+      await services(db).repositories.disabled.isRepoDisabled('acme/site'),
+    ).toBe(true);
     await settleBackground();
   });
 
@@ -117,9 +117,9 @@ describe('PUT /api/users/self/repositories/disabled/{owner}/{repo}', () => {
       origin: 'https://evil.test',
     });
     expect(crossSite.status).toBe(403);
-    expect(await services(db).repositories.disabled.isRepoDisabled('acme/site')).toBe(
-      false,
-    );
+    expect(
+      await services(db).repositories.disabled.isRepoDisabled('acme/site'),
+    ).toBe(false);
   });
 });
 
@@ -128,9 +128,9 @@ describe('DELETE /api/users/self/repositories/disabled/{owner}/{repo}', () => {
     await services(db).repositories.disabled.disableRepo(7, 'acme/site');
     const res = await call('DELETE', 'acme', 'site');
     expect(res.status).toBe(204);
-    expect(await services(db).repositories.disabled.isRepoDisabled('acme/site')).toBe(
-      false,
-    );
+    expect(
+      await services(db).repositories.disabled.isRepoDisabled('acme/site'),
+    ).toBe(false);
   });
 
   it('answers 404 when the checks were not off', async () => {

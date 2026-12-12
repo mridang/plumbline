@@ -122,8 +122,8 @@ export class GithubDeliveryService {
     if (installationId === undefined) {
       return;
     }
-    const { deliveries, github, disabled, origins } = this.#deps;
-    const deployed = this.#deps.classifier.classify(delivery);
+    const { deliveries, github, disabled, origins, classifier } = this.#deps;
+    const deployed = classifier.classify(delivery);
     const owner = await github.ownerOfInstallation(installationId);
     const checkable =
       deployed !== null &&
@@ -158,11 +158,11 @@ export class GithubDeliveryService {
     payload: delivery,
   }: GitHubWebhookCall<Delivery>): Promise<void> {
     const installationId = delivery.installation?.id;
-    const { githubApi } = this.#deps;
+    const { githubApi, issueEvents } = this.#deps;
     if (installationId === undefined || !githubApi.config) {
       return;
     }
-    await this.#deps.issueEvents.handleIssueEvent(
+    await issueEvents.handleIssueEvent(
       githubApi.config.slug,
       delivery,
       async () => githubApi.installationClient(installationId),

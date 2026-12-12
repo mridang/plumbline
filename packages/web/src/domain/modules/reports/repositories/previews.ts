@@ -10,8 +10,8 @@
 
 import { and, eq, lt } from 'drizzle-orm';
 
-import { isRunFinding } from './findings';
 import { previewReports } from '../schema';
+import { isRunFinding } from './findings';
 import type { RunFinding } from './findings';
 import type { Database } from '@/lib/cloudflare';
 

@@ -2,6 +2,15 @@
  * @packageDocumentation
  *
  * The catalogue of checks and how the site browses it: the checks, their sections, tags, tiers and rule sets, the filters and paths of the checks pages, and the saved scan of a report.
+ *
+ * Other code imports this module only through this barrel, and gets the
+ * instance from `services()`; no other module imports it.
+ *
+ * @example
+ * ```ts
+ * import { findRuleSet } from '@/domain/modules/checks';
+ * const set = findRuleSet('security');
+ * ```
  */
 
 export {

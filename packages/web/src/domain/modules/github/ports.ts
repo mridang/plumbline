@@ -82,7 +82,7 @@ export interface DeploymentJobs {
 }
 
 /** The parts of an `issues` delivery the issue events read. */
-export interface IssueDeliveryShape {
+export interface IssueDeliveryFields {
   readonly action?: string;
   readonly repository?: { readonly full_name?: string };
   readonly issue?: { readonly number?: number };
@@ -100,7 +100,7 @@ export interface IssueEvents {
    */
   handleIssueEvent(
     slug: string,
-    delivery: Readonly<IssueDeliveryShape>,
+    delivery: Readonly<IssueDeliveryFields>,
     makeApi: () => Promise<GitHubClient>,
   ): Promise<void>;
 }
@@ -113,5 +113,5 @@ export interface InstallationReads {
    * @param userId - the person who owns it
    * @param installationId - the installation
    */
-  reread(userId: number, installationId: number): Promise<unknown>;
+  reread(userId: number, installationId: number): Promise<void>;
 }

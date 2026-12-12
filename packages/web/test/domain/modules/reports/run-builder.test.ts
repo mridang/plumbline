@@ -2,10 +2,10 @@ import { describe, expect, it } from '@jest/globals';
 
 import { CHECKS } from '@/domain/modules/checks';
 import { CheckResults } from '@/domain/modules/reports/findings/check-results';
-import { SuiteRunBuilder } from '@/domain/modules/reports/run-builder';
+import { SuiteRunBuilder } from '@/domain/modules/reports';
 import { testServices } from '../../../helpers/graph';
-import type { SuiteRun } from '@/domain/modules/reports/run-builder';
-import type { ScanOutcome, ScanResult } from '@/domain/modules/scans/scanner';
+import type { SuiteRun } from '@/domain/modules/reports';
+import type { ScanOutcome, ScanResult } from '@/domain/modules/scans';
 
 const REPORT_RESOURCES = testServices().reports;
 

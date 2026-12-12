@@ -119,13 +119,3 @@ describe('the fingerprint of the rules of a run', () => {
     expect(bRuns[0]?.rules).toBeNull();
   });
 });
-
-const SITE = 'acme/site';
-const A = 'a.test';
-
-const issue = (
-  number: number,
-  state: 'open' | 'fixed' | 'dismissed',
-  signature = 's',
-  reopens = 0,
-) => ({ number, state, signature, reopens });

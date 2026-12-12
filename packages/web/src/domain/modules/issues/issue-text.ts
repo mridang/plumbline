@@ -55,7 +55,7 @@ export class IssueText {
 
   /** The title and Markdown of the issue that tracks one check of a site. */
   public checkIssueText(input: Readonly<CheckIssueInput>): CheckIssueText {
-    const check = this.#checks.find(input.check);
+    const check = this.#checks.lookup(input.check);
     const name = check?.name ?? input.check;
     const where = input.sha ? ` at commit \`${input.sha.slice(0, 7)}\`` : '';
     const listed = input.findings
@@ -144,7 +144,7 @@ export class IssueText {
   /** The comment when a person closed an issue while the problem is still there and the app reopened it. */
   public reopenedComment(check: string, host: string): string {
     return [
-      `Please do not close this issue: it tracks the **${this.#checks.find(check)?.name ?? check}** check on ${host} and stays open while the problem is there. Plumbline closes it itself once the problem is gone.`,
+      `Please do not close this issue: it tracks the **${this.#checks.lookup(check)?.name ?? check}** check on ${host} and stays open while the problem is there. Plumbline closes it itself once the problem is gone.`,
       `If you do not need this check, turn it off in \`plumbline.yaml\` instead:`,
       this.offSnippet(check),
       'The next deployment closes this issue by itself.',

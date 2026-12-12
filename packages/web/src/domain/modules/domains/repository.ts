@@ -385,7 +385,7 @@ export class DomainRepository {
    */
   async standingsOfRepo(
     repo: string,
-    now = Date.now(),
+    atMs = Date.now(),
   ): Promise<{ state: SiteState; errors: number; warnings: number }[]> {
     const rows = await this.db
       .select({
@@ -397,7 +397,7 @@ export class DomainRepository {
       .from(domains)
       .where(eq(domains.repo, repo));
     return rows.map((row) => ({
-      state: stateOf(row, now),
+      state: stateOf(row, atMs),
       errors: row.errors ?? 0,
       warnings: row.warnings ?? 0,
     }));

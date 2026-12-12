@@ -8,9 +8,9 @@
  * for a refresh.
  */
 
+import { MAX_REPOS } from '@/domain/modules/github';
 import type { GitHubClient } from '@/lib/github';
 import type { AnalysedRepo, GithubService } from '@/domain/modules/github';
-import { MAX_REPOS } from '@/domain/modules/github';
 import type { DomainsService } from '@/domain/modules/domains';
 
 /** What a sync found. */

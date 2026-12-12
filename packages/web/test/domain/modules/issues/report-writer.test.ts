@@ -14,8 +14,8 @@ import {
 import { GlobMatcher } from '@/domain/modules/config';
 import { PreviewBaseline } from '@/domain/modules/reports';
 import { HTTP_SCHEME } from '../../../helpers/data.js';
-import type { Comparison, StoredFinding } from '@/domain/modules/issues';
 import { checkLookup } from '../../../helpers/suite-parts';
+import type { Comparison, StoredFinding } from '@/domain/modules/issues';
 
 const writer = new RunReportWriter(
   new PreviewBaseline(new GlobMatcher()),

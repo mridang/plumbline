@@ -1,12 +1,10 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { QueueService } from '@/domain/modules/queue';
-import { FREE_LIMITS, PAID_LIMITS } from '@/domain/modules/queue';
-import type { ScanMessage } from '@/domain/modules/queue';
-
+import { FREE_LIMITS, PAID_LIMITS, QueueService } from '@/domain/modules/queue';
+import { createDatabase } from '@/domain/db';
 import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
 import { sqliteD1 } from '../../../helpers/db/sqlite-d1';
-import { createDatabase } from '@/domain/db';
+import type { ScanMessage } from '@/domain/modules/queue';
 
 const NOW = new Date('2026-01-01T12:00:00.000Z');
 

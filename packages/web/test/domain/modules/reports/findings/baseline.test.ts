@@ -3,7 +3,7 @@ import { describe, expect, it } from '@jest/globals';
 import { GlobMatcher } from '@/domain/modules/config';
 import { PreviewBaseline } from '@/domain/modules/reports/findings/baseline';
 import type { Baseline } from '@/domain/modules/reports/findings/baseline';
-import type { RunFinding as StoredFinding } from '@/domain/modules/reports';
+import type { RunFinding } from '@/domain/modules/reports';
 
 const preview = new PreviewBaseline(new GlobMatcher());
 const baselineHost = preview.baselineHost.bind(preview);
@@ -13,9 +13,9 @@ const environmentKey = preview.environmentKey.bind(preview);
 
 const found = (
   id: string,
-  severity: StoredFinding['severity'] = 'error',
+  severity: RunFinding['severity'] = 'error',
   message = `${id} is wrong`,
-): StoredFinding => ({ id, severity, message });
+): RunFinding => ({ id, severity, message });
 
 describe('environmentKey', () => {
   it('takes the words that only say it is a copy, and the numbers, away', () => {
@@ -122,7 +122,7 @@ describe('baselineHost', () => {
 
 describe('compareWithBaseline and comparisonConclusion', () => {
   const baseline = (
-    findings: StoredFinding[],
+    findings: RunFinding[],
     checks = ['a', 'b', 'c', 'd'],
   ): Baseline => ({
     host: 'live.example.com',

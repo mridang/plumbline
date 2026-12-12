@@ -3,8 +3,8 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { problemText } from '@/domain/modules/http';
-import { InstallIosHint } from './install-ios-hint';
 import { Button, Callout } from '@/lib/ui';
+import { InstallIosHint } from './install-ios-hint';
 import {
   browserCapabilities,
   browserHost,

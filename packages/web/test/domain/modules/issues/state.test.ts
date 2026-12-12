@@ -7,19 +7,8 @@ import { createDatabase } from '@/domain/db';
 
 import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
 import { sqliteD1 } from '../../../helpers/db/sqlite-d1';
-import { graphOf } from '../../../helpers/graph';
 
 const database = () => createDatabase(sqliteD1(...APP_MIGRATIONS).d1);
-
-const run = (host: string, message = 'x', userId = 1) => ({
-  userId,
-  host,
-  repo: 'acme/site',
-  sha: 'abc',
-  status: 200,
-  hash: 'h1',
-  findings: [{ id: 'a', severity: 'warning' as const, message }],
-});
 
 const SITE = 'acme/site';
 const A = 'a.test';

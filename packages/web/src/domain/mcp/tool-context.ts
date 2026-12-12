@@ -9,9 +9,7 @@
 import { ReadWriteScopes } from '@/lib/mcp';
 import { SCOPE_READ, SCOPE_WRITE, explainFailure } from './app';
 import type { FailureExplainer } from '@/lib/mcp';
-import type { ToolContent } from './ui-types';
 
-export type { ToolContent };
 import type { User } from '@/domain/modules/identity';
 import type { ToolGraph, ToolServices } from './tool-services';
 
@@ -50,3 +48,5 @@ export const TOOL_SCOPES = new ReadWriteScopes(SCOPE_READ, SCOPE_WRITE);
 
 /** How this app words what an assistant is told about a failure. */
 export const TOOL_FAILURES: FailureExplainer = { explain: explainFailure };
+
+export { type ToolContent } from './ui-types';

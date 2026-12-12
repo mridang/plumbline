@@ -1,6 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
 import { services } from '@/domain/services';
-import { GithubRepository } from '@/domain/modules/github/repositories/links';
 
 import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
 import { sqliteDatabase } from '../../../helpers/db/sqlite-db';
@@ -74,8 +73,8 @@ const analysed = (fullName: string) => ({
 describe('canManageRepo', () => {
   it('is true for the person who installed the app for the repository, and only for them', async () => {
     const db = empty();
-    await new GithubRepository(db).saveInstallation(1, 10, 'acme');
-    await new GithubRepository(db).saveRepos(1, 10, [analysed('acme/site')]);
+    await graphOf(db).github.links.saveInstallation(1, 10, 'acme');
+    await graphOf(db).github.links.saveRepos(1, 10, [analysed('acme/site')]);
     expect(
       await services(db).repositories.disabled.canManageRepo(1, 'acme/site'),
     ).toBe(true);
@@ -86,8 +85,8 @@ describe('canManageRepo', () => {
 
   it('is false for a person who only sees the repository, through a site or through access', async () => {
     const db = empty();
-    await new GithubRepository(db).saveInstallation(1, 10, 'acme');
-    await new GithubRepository(db).saveRepos(1, 10, [analysed('acme/site')]);
+    await graphOf(db).github.links.saveInstallation(1, 10, 'acme');
+    await graphOf(db).github.links.saveRepos(1, 10, [analysed('acme/site')]);
     await graphOf(db).domains.repository.addDomain(2, 'a.test', 'acme/site');
     await graphOf(db).repositories.access.replaceAccess(3, ['acme/site']);
     expect(await services(db).findVisibleRepo.canSee(2, 'acme/site')).toBe(
@@ -114,7 +113,7 @@ describe('canManageRepo', () => {
 
   it('is false when the installation is unknown, whatever its repositories say', async () => {
     const db = empty();
-    await new GithubRepository(db).saveRepos(1, 10, [analysed('acme/orphan')]);
+    await graphOf(db).github.links.saveRepos(1, 10, [analysed('acme/orphan')]);
     expect(
       await services(db).repositories.disabled.canManageRepo(1, 'acme/orphan'),
     ).toBe(false);
@@ -122,8 +121,8 @@ describe('canManageRepo', () => {
 
   it('follows the installation, not the user the repository row was stored for', async () => {
     const db = empty();
-    await new GithubRepository(db).saveInstallation(1, 10, 'acme');
-    await new GithubRepository(db).saveRepos(2, 10, [analysed('acme/site')]);
+    await graphOf(db).github.links.saveInstallation(1, 10, 'acme');
+    await graphOf(db).github.links.saveRepos(2, 10, [analysed('acme/site')]);
     expect(
       await services(db).repositories.disabled.canManageRepo(1, 'acme/site'),
     ).toBe(true);

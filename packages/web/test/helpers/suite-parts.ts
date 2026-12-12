@@ -8,7 +8,7 @@ import type { Database } from '@/domain/db';
 
 /** The checks of the catalogue, as the app gives them to the issues module. */
 export const checkLookup: CheckLookup = {
-  find: (id) => findCheck(id),
+  lookup: (id) => findCheck(id),
   has: (id) => isCheckId(id),
 };
 

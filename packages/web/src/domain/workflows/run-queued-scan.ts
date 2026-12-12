@@ -81,34 +81,35 @@ export class RunQueuedScan {
         throw error;
       }
     };
-    const { limits: plan } = this.#d;
+    const {
+      limits: plan,
+      disabled,
+      checkSites,
+      github,
+      handleDeployment,
+    } = this.#d;
     const limits = plan.scanLimits(plan.readLimits(work.env));
     const { live } = work;
     if (job.kind === 'recheck') {
-      if (!(await this.#d.disabled.isRepoDisabled(job.repo))) {
-        await this.#d.checkSites.checkSite(
+      if (!(await disabled.isRepoDisabled(job.repo))) {
+        await checkSites.checkSite(
           job.userId,
           { host: job.host, repo: job.repo, sha: null },
           { kind: 'scheduled', limits, live, run },
         );
       }
     } else {
-      if (!this.#d.github.config) {
+      if (!github.config) {
         sink.error('suite job dropped: GitHub is not set up');
         return;
       }
-      await this.#d.handleDeployment.run(
-        job.installationId,
-        job.userId,
-        job.deployed,
-        {
-          limits,
-          live,
-          run,
-          ...(job.appUrl ? { appUrl: job.appUrl } : {}),
-          ...(job.force ? { force: true } : {}),
-        },
-      );
+      await handleDeployment.run(job.installationId, job.userId, job.deployed, {
+        limits,
+        live,
+        run,
+        ...(job.appUrl ? { appUrl: job.appUrl } : {}),
+        ...(job.force ? { force: true } : {}),
+      });
     }
     if (trouble) {
       throw trouble;

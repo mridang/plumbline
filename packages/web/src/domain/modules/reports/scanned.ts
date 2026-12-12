@@ -6,12 +6,18 @@
  * nothing from it.
  */
 
+/** How a check ended. */
+export type OutcomeStatus = 'passed' | 'warned' | 'failed' | 'skipped';
+
+/** How serious a finding is. */
+export type FindingLevel = 'error' | 'warning' | 'hint' | 'information';
+
 /** One check's outcome, as much of it as a run is built from. */
 export interface ScannedOutcome {
   readonly id: string;
-  readonly status: 'passed' | 'warned' | 'failed' | 'skipped';
+  readonly status: OutcomeStatus;
   readonly findings: readonly {
-    readonly level: 'error' | 'warning' | 'hint' | 'information';
+    readonly level: FindingLevel;
     readonly message: string;
   }[];
 }

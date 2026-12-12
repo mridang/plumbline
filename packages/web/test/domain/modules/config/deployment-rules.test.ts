@@ -14,10 +14,11 @@ const { deploymentRules } = new Services(
 
 /** A GitHub that serves `plumbline.yaml` with this text, or answers `status` for any file. */
 const github = (yaml: string | null, status = 404) =>
-  new GitHubClient('t', (async (input: unknown) =>
+  new GitHubClient('t', async (input: unknown) =>
     yaml !== null && String(input).includes('plumbline.yaml')
       ? new Response(yaml)
-      : new Response('no', { status })) as typeof fetch);
+      : new Response('no', { status }),
+  );
 
 const target = {
   repo: 'acme/site',

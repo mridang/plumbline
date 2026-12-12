@@ -3,6 +3,15 @@
  *
  * The domains of a person as the API shows them: reading and checking what a
  * client sends, finding the domain a request names and the paths of one.
+ *
+ * Other code imports this module only through this barrel, and gets the
+ * instance from `services()`; no other module imports it.
+ *
+ * @example
+ * ```ts
+ * import { services } from '@/domain/services';
+ * const domain = await services().domains.repository.getDomain(userId, id);
+ * ```
  */
 
 export { DomainsService } from './service';
