@@ -1,7 +1,7 @@
 /**
  * @packageDocumentation
  *
- * The tables of this area. The saved results of the checks of a site: the reports a person's browser made, the runs the server made, and the reports of pull-request previews.
+ * The tables of this area. The saved results of the checks of a site: the reports a person's browser made, the runs the server made.
  *
  * The hand-written SQL migrations in `/migrations` remain authoritative; this
  * file mirrors their result so Drizzle can type the queries.
@@ -80,28 +80,5 @@ export const suiteRuns = sqliteTable(
       sql`${table.ran_at} DESC`,
       sql`${table.id} DESC`,
     ),
-  ],
-);
-
-/**
- * What a check on a pull request found, kept under a random id so the check's
- * link opens it, and an agent can read it as JSON, without signing in.
- */
-export const previewReports = sqliteTable(
-  'preview_reports',
-  {
-    id: text('id').primaryKey(),
-    repo: text('repo').notNull(),
-    sha: text('sha').notNull(),
-    url: text('url').notNull(),
-    errors: integer('errors').notNull(),
-    warnings: integer('warnings').notNull(),
-    hints: integer('hints').notNull(),
-    findings: text('findings').notNull(),
-    created_at: text('created_at').notNull(),
-  },
-  (table) => [
-    index('idx_preview_reports_created').on(table.created_at),
-    index('idx_preview_reports_commit').on(table.repo, table.sha, table.url),
   ],
 );

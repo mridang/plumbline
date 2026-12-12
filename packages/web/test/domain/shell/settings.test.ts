@@ -1,8 +1,10 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { ModelError } from '@/lib/core';
-import { readGitHubConfig } from '@/domain/modules/github';
+import { GitHubSettings } from '@/domain/modules/client';
 import { AppSettings, settingsOf } from '@/domain/shell/settings';
+
+const gitHubSettings = new GitHubSettings();
 
 const SCAN_SECRET_NAME = /SCAN_SECRET/u;
 
@@ -27,13 +29,13 @@ describe('the app settings', () => {
     const settings = settingsOf({});
     expect(settings).toBeInstanceOf(AppSettings);
     expect(settings.GITHUB_APP_ID).toBeUndefined();
-    expect(readGitHubConfig(settings)).toBeNull();
+    expect(gitHubSettings.readGitHubConfig(settings)).toBeNull();
   });
 
   it('parses a full environment and turns the GitHub feature on', () => {
     const settings = settingsOf(FULL);
     expect(settings.VAPID_SUBJECT).toBe('mailto:team@example.test');
-    expect(readGitHubConfig(settings)?.slug).toBe('plumbline');
+    expect(gitHubSettings.readGitHubConfig(settings)?.slug).toBe('plumbline');
   });
 
   it('ignores bindings and test seams passed in the same object', () => {

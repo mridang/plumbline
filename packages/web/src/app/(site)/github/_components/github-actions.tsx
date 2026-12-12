@@ -3,10 +3,12 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
-import { ensureOk, problemText } from '@/domain/modules/http';
+import { ProblemResponses } from '@/domain/modules/http';
 import { Button } from '@/lib/ui';
 import { ConfirmDialog } from '@/domain/views/site';
 import type { ReactElement } from 'react';
+
+const problemResponses = new ProblemResponses();
 
 /** Call a GitHub endpoint of this site. */
 export async function callOn(
@@ -14,7 +16,7 @@ export async function callOn(
   method: 'POST' | 'DELETE',
   transport: typeof fetch = async (url, init) => fetch(url, init),
 ): Promise<void> {
-  await ensureOk(await transport(path, { method }));
+  await problemResponses.ensureOk(await transport(path, { method }));
 }
 
 /** A button that calls `path` with `method`, then reloads the page to show what changed. */
@@ -45,7 +47,7 @@ function ActionButton({
       await callOn(path, method);
       router.refresh();
     } catch (error) {
-      setProblem(problemText(error, failure));
+      setProblem(problemResponses.problemText(error, failure));
     } finally {
       setBusy(false);
     }

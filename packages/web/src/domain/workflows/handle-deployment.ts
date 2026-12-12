@@ -20,19 +20,20 @@
 import { sink } from '@/utils/log';
 
 import type { GitHubClient } from '@/lib/github';
-import type { Deployment, GithubService } from '@/domain/modules/github';
+import type { Deployment } from '@/domain/modules/detector';
+import type { GithubService } from '@/domain/modules/github';
 import type {
   DeployGapRepository,
   DisabledRepository,
 } from '@/domain/modules/repositories';
-import type { SiteReconciler } from '@/domain/modules/domains';
-import type { SuitePublisher } from '@/domain/modules/issues';
+import type { SitesService } from '@/domain/modules/sites';
+import type { SuitePublisher } from '@/domain/modules/publishing';
+import type { SiteAddressParser } from '@/domain/modules/addresses';
+import type { GlobMatcher } from '@/domain/modules/globs';
 import type {
   DeploymentRules,
   DeploymentRulesReader,
-  GlobMatcher,
-  SiteAddressParser,
-} from '@/domain/modules/config';
+} from '@/domain/modules/loader';
 import type { CheckPreview } from './check-preview';
 import type { CheckSites, RunDeps } from './check-sites';
 import type { PublishCheckIssues } from './publish-check-issue';
@@ -42,7 +43,7 @@ export interface HandleDeploymentDependencies {
   readonly deployGaps: DeployGapRepository;
   readonly disabled: DisabledRepository;
   readonly github: Pick<GithubService, 'installationClient'>;
-  readonly reconciler: Pick<SiteReconciler, 'reconcile'>;
+  readonly reconciler: Pick<SitesService, 'reconcile'>;
   readonly rulesReader: DeploymentRulesReader;
   readonly publisher: SuitePublisher;
   readonly globs: GlobMatcher;
@@ -80,8 +81,6 @@ export class HandleDeployment {
     deployed: Readonly<Deployment>,
     rules: DeploymentRules,
   ): Promise<void> {
-    // A push of the file (`force`, no environment) is no deployment: it only
-    // refreshes the sites the file declares.
     const isDeployment = deployed.name !== '';
     const named =
       isDeployment &&
@@ -175,19 +174,15 @@ export class HandleDeployment {
     deployed: Readonly<Deployment>,
     deps: RunDeps = {},
   ): Promise<void> {
-    // A preview with no address or commit has nothing to check or to report on.
     if (
       deployed.environment === 'preview' &&
       (!deployed.url || !deployed.sha)
     ) {
       return;
     }
-    // Checks were turned off after this job was queued.
     if (await this.#d.disabled.isRepoSwitchedOff(deployed.repo)) {
       return;
     }
-    // A repository whose file turns checks off is read only to see whether the
-    // flag changed, which is what a push of the file (`force`) is for.
     const fileOff = await this.#d.disabled.isRepoFileDisabled(deployed.repo);
     if (fileOff && !deps.force) {
       return;
@@ -222,7 +217,7 @@ export class HandleDeployment {
         deps,
       );
     } else if (rules.read && !rules.enabled) {
-      // A branch whose file turns checks off is not checked; nothing is remembered.
+      // checks are off for this repository
     } else {
       await this.#d.checkPreview.run(api, userId, deployed, rules, deps);
     }

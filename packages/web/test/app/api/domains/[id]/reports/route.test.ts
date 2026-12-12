@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
 import { GET, POST, dynamic } from '@/app/api/domains/[id]/reports/route';
 import { GET as readReport } from '@/app/api/domains/[id]/reports/[report-id]/route';
-import { MAX_REPORT_BYTES } from '@/domain/modules/reports';
+import { MAX_REPORT_BYTES } from '@/domain/modules/intake';
 import { services } from '@/domain/services';
 import { APP_MIGRATIONS } from '../../../../../helpers/db/migrations';
 import {

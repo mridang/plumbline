@@ -8,7 +8,7 @@ import { NextResponse } from 'next/server';
 import { services } from '@/domain/services';
 
 export async function DELETE(request: Request): Promise<NextResponse> {
-  const refused = services().identity.crossSiteRefusal(request);
+  const refused = services().guards.request.crossSiteRefusal(request);
   if (refused) {
     return refused;
   }

@@ -54,7 +54,6 @@ export class FindDueSites {
         and(
           isNotNull(domains.repo),
           lt(domains.checked_at, cutoff),
-          // A repository whose checks are off is never re-checked.
           notInArray(
             domains.repo,
             this.db.select({ repo: disabledRepos.repo }).from(disabledRepos),

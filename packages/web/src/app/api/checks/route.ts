@@ -10,12 +10,9 @@ import { Model } from '@/lib/core';
 
 import { appOrigins } from '@/lib/cloudflare';
 import { Api } from '@/lib/api';
-import {
-  CHECKS,
-  GROUPS,
-  isGroup,
-  checksInGroup,
-} from '@/domain/modules/checks';
+import { CHECKS, GROUPS, CheckCatalogue } from '@/domain/modules/checks';
+
+const checkCatalogue = new CheckCatalogue();
 
 /** The catalogue changes only with a deploy, so a shared cache may keep it a while. */
 const CACHEABLE = { 'Cache-Control': 'public, max-age=300' } as const;
@@ -24,7 +21,9 @@ const CACHEABLE = { 'Cache-Control': 'public, max-age=300' } as const;
 class QueryModel extends Model({
   group: z
     .string()
-    .refine(isGroup, { message: `must be one of ${GROUPS.join(', ')}.` })
+    .refine((name) => checkCatalogue.isGroup(name), {
+      message: `must be one of ${GROUPS.join(', ')}.`,
+    })
     .optional(),
 }) {}
 
@@ -38,7 +37,9 @@ const checks = new Api<null>({
   input: QueryModel.schema,
   handle: ({ input, page }) =>
     page.slice(
-      input.group === undefined ? CHECKS : checksInGroup(input.group),
+      input.group === undefined
+        ? CHECKS
+        : checkCatalogue.checksInGroup(input.group),
       (check) => ({ key: check.id, id: check.id }),
     ),
 });

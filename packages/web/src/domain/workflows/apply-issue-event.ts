@@ -7,7 +7,10 @@
  */
 
 import type { GitHubClient } from '@/lib/github';
-import type { IssueDelivery, IssuesService } from '@/domain/modules/issues';
+import type {
+  FollowingService,
+  IssueDelivery,
+} from '@/domain/modules/following';
 import type { DisabledRepository } from '@/domain/modules/repositories';
 
 /** What the workflow is made of. */
@@ -15,7 +18,7 @@ export interface ApplyIssueEventDependencies {
   /** Which repositories are off. */
   readonly disabled: Pick<DisabledRepository, 'isRepoDisabled'>;
   /** Follows what people do to the issues the app opened. */
-  readonly issues: Pick<IssuesService, 'events'>;
+  readonly following: Pick<FollowingService, 'events'>;
 }
 
 /** Applies an `issues` delivery to the issues of the app. */
@@ -49,6 +52,6 @@ export class ApplyIssueEvent {
     if (repo && (await this.#d.disabled.isRepoDisabled(repo))) {
       return;
     }
-    await this.#d.issues.events.handleIssueEvent(slug, delivery, makeApi);
+    await this.#d.following.events.handleIssueEvent(slug, delivery, makeApi);
   }
 }

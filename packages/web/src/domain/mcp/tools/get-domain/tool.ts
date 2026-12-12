@@ -7,7 +7,7 @@
 
 import { z } from 'zod';
 import { READS, toolResults } from '@/lib/mcp';
-import { CHECKS, enabledChecks } from '@/domain/modules/checks';
+import { CHECKS, CheckCatalogue } from '@/domain/modules/checks';
 
 import { DomainTool } from '../domain-tool';
 import { DOMAIN } from '../schemas';
@@ -19,6 +19,8 @@ import type {
 } from '@/lib/mcp';
 import type { ToolContent, ToolContext } from '../../tool-context';
 import type { Domain } from '@/domain/modules/domains';
+
+const checkCatalogue = new CheckCatalogue();
 
 export class GetDomainTool extends DomainTool<'get_domain'> {
   readonly name = 'get_domain';
@@ -45,7 +47,7 @@ export class GetDomainTool extends DomainTool<'get_domain'> {
     _args: ToolArgs,
     { user, graph }: ToolContext,
   ): Promise<ToolResult<ToolContent>> {
-    const on = enabledChecks(domain.checks);
+    const on = checkCatalogue.enabledChecks(domain.checks);
     const off = CHECKS.filter((check) => !on.includes(check.id));
     const offMore = off.length > 100 ? `, and ${off.length - 100} more` : '';
     const [latest] = await graph().reports.records.listReports(

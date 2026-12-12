@@ -1,27 +1,39 @@
 /**
  * @packageDocumentation
  *
- * The queue module: how the scans of a deployment, of a change of rules and of
- * the scheduled re-check reach the scanner containers. It owns `pending_scans`,
- * the scan queue's consumer, the cron trigger that leaves a re-check of each
- * due site, and the limits of a Cloudflare plan. It imports no other module:
- * the sites that are due, the GitHub installations and the scanner that runs a
- * job come in through ports.
+ * How the scans of a deployment, of a change of rules and of the scheduled
+ * re-check reach the scanner containers. A producer leaves a job in
+ * `pending_scans` (this module's table) and sends a small message naming its
+ * key; the Worker's queue consumer claims the job under a lease, runs it in a
+ * scanner Durable Object of its own, and retries a failed job with a growing
+ * delay before dead-lettering it. A newer job for the same key replaces an
+ * older one that has not started, and a job whose message was lost is sent
+ * again by the sweep.
+ *
+ * The module imports no other module: naming a job and running it in a
+ * scanner come in through the `JobScanner` port. Other code imports it only
+ * through this barrel and gets the instance from `services()`.
  *
  * @example
  * ```ts
- * const queue = new QueueService({ db, dueSites, installations, scanner, sender });
- * await queue.scans.enqueueScan(sender, { kind: 'recheck', userId, host, repo });
- * await queue.trigger.scheduled(env);
+ * import { services } from '@/domain/services';
+ *
+ * const { queue } = services();
+ * await queue.enqueueScan(sender, {
+ *   kind: 'recheck',
+ *   userId: 7,
+ *   host: 'example.com',
+ *   repo: 'acme/site',
+ * });
  * ```
  */
 
 export { QueueService } from './service';
-export type { QueueDependencies } from './service';
-export { FREE_LIMITS, PAID_LIMITS, PlanLimits } from './limits';
-export type { Limits } from './limits';
-export { ScanFailedError } from './errors';
-export { SCAN_DEAD_LETTER_NAME, SCAN_QUEUE_NAME } from './scan-queue';
+export {
+  ScanFailedError,
+  SCAN_DEAD_LETTER_NAME,
+  SCAN_QUEUE_NAME,
+} from './model';
 export type {
   Deployment,
   ScanJob,
@@ -30,10 +42,4 @@ export type {
   ScannerNamespace,
   SuiteJob,
 } from './model';
-export type {
-  DueSite,
-  DueSites,
-  JobScanner,
-  SiteSync,
-  StaleInstallation,
-} from './ports';
+export type { JobScanner } from './ports';

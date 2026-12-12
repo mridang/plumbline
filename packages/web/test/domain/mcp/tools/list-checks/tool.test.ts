@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 import { Services } from '@/domain/services';
 
-import { CHECKS, checksInGroup } from '@/domain/modules/checks';
+import { CHECKS, CheckCatalogue } from '@/domain/modules/checks';
 import { callTool } from '@/domain/mcp/tool-calls';
 
 import { APP_MIGRATIONS } from '../../../../helpers/db/migrations';
@@ -10,6 +10,8 @@ import { double } from '../../../../helpers/double';
 import type { ToolResult } from '@/lib/mcp';
 import type { User } from '@/domain/modules/identity';
 import type { ToolContent } from '@/domain/mcp/tool-context';
+
+const checkCatalogue = new CheckCatalogue();
 
 /** Matches the groups line that mentions tls. */
 const GROUPS_LINE_PATTERN = /^Groups: .*\btls\b.*\.$/u;
@@ -20,7 +22,7 @@ const UNKNOWN_GROUP_PATTERN =
 
 const USER = double<User>({ id: 1 });
 const TOTAL = CHECKS.length;
-const TLS = checksInGroup('tls').length;
+const TLS = checkCatalogue.checksInGroup('tls').length;
 
 /** A fresh database, and a way to call a tool against it. */
 function setup() {

@@ -200,7 +200,7 @@ describe('RepoPage', () => {
       'theirs.example.com',
       'acme/site',
     );
-    await graphOf(db).repositories.access.replaceAccess(1, ['acme/site']);
+    await graphOf(db).access.replaceAccess(1, ['acme/site']);
     const out = await page();
     expect(out).toContain('Other sites of this repository');
     expect(out).toContain('theirs.example.com');
@@ -213,7 +213,7 @@ describe('RepoPage', () => {
       'theirs.example.com',
       'acme/site',
     );
-    await graphOf(db).repositories.access.replaceAccess(1, ['acme/site']);
+    await graphOf(db).access.replaceAccess(1, ['acme/site']);
     const out = await page();
     expect(out).toContain('site.example.com');
     expect(out).not.toContain('aria-label="theirs.example.com"');

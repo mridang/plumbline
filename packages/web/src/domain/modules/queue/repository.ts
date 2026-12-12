@@ -34,8 +34,17 @@ export type Claim =
   /** A consumer finished it already (a newer message ran it): nothing to do. */
   | { readonly state: 'gone' };
 
-/** Reads and writes pending scans rows through one database. */
+/**
+ * Reads and writes the `pending_scans` rows through one database. A row is a
+ * job that has not finished: the repository puts it, lets one consumer claim it
+ * under a lease, and removes it only when the consumer that holds it is done.
+ */
 export class PendingScanRepository {
+  /**
+   * Make the repository.
+   *
+   * @param db - the database the `pending_scans` table is in
+   */
   constructor(private readonly db: Database) {}
 
   /**
@@ -63,7 +72,6 @@ export class PendingScanRepository {
           enqueued_at: now,
           claimed_at: null,
         },
-        // An unforced put leaves a waiting job alone unless it has gone stale.
         ...(options.force
           ? {}
           : { setWhere: lt(pendingScans.enqueued_at, options.staleBefore) }),

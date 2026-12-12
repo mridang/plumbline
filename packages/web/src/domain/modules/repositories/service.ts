@@ -1,24 +1,23 @@
 /**
  * @packageDocumentation
  *
- * The repositories module's service: which repositories are switched off, which
- * environments reported no address, and which repositories each person may see.
+ * The repositories module's service: it builds the two stores over one
+ * database and hands them out, so callers reach each concern by name.
  */
 
-import { AccessRepository } from './access';
-import { DeployGapRepository } from './gaps';
-import { DisabledRepository } from './disabled';
+import { DeployGapRepository, DisabledRepository } from './repository';
 import type { Database } from '@/lib/cloudflare';
 import type { RepoOwners, SiteChecking } from './ports';
 
-/** Everything the app keeps about repositories as such. */
+/**
+ * Everything the app keeps about repositories as such, one store for each
+ * concern. Build it once per database through `services()`.
+ */
 export class RepositoriesService {
-  /** Which repositories are switched off. */
+  /** Which repositories are switched off, by the switch or by their own file. */
   public readonly disabled: DisabledRepository;
-  /** The deployments that named no address. */
+  /** The environments whose deployment named no address. */
   public readonly deployGaps: DeployGapRepository;
-  /** Who can see which repository. */
-  public readonly access: AccessRepository;
 
   /**
    * Make the service.
@@ -30,6 +29,5 @@ export class RepositoriesService {
   public constructor(db: Database, owners: RepoOwners, sites: SiteChecking) {
     this.disabled = new DisabledRepository(db, owners, sites);
     this.deployGaps = new DeployGapRepository(db);
-    this.access = new AccessRepository(db);
   }
 }

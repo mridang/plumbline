@@ -12,7 +12,7 @@ import {
   DEPLOYED_APP,
   GITHUB_ENV,
   FakeGitHub,
-} from '../../../../../domain/modules/github/github-test-kit';
+} from '../../../../../helpers/github';
 import { AUTH_ENV, signUp } from '../../../../../helpers/session';
 import { captureLogs } from '../../../../../helpers/logs';
 import { graphOf } from '../../../../../helpers/graph';

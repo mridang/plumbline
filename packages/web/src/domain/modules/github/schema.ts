@@ -1,7 +1,8 @@
 /**
  * @packageDocumentation
  *
- * The tables of this area. The GitHub App: linked accounts, installations and repositories.
+ * The tables of the GitHub module: the account a person connected, the
+ * installations of the App and the repositories found in them.
  *
  * The hand-written SQL migrations in `/migrations` remain authoritative; this
  * file mirrors their result so Drizzle can type the queries.
@@ -56,14 +57,4 @@ export const githubRepos = sqliteTable(
     index('idx_github_repos_user').on(table.user_id, table.full_name),
     index('idx_github_repos_name').on(table.full_name),
   ],
-);
-
-/** The id GitHub gave a webhook delivery, kept so a retried delivery is not handled twice. */
-export const webhookDeliveries = sqliteTable(
-  'webhook_deliveries',
-  {
-    delivery_id: text('delivery_id').primaryKey(),
-    received_at: text('received_at').notNull(),
-  },
-  (table) => [index('idx_webhook_deliveries_received').on(table.received_at)],
 );

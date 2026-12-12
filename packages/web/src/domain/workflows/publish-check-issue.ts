@@ -14,9 +14,10 @@
 import { sink } from '@/utils/log';
 
 import type { GitHubClient } from '@/lib/github';
-import type { Deployment } from '@/domain/modules/github';
+import type { Deployment } from '@/domain/modules/detector';
 import type { DomainRepository } from '@/domain/modules/domains';
-import type { RunDispatcher, SuitePublisher } from '@/domain/modules/issues';
+import type { RunDispatcher } from '@/domain/modules/dispatching';
+import type { SuitePublisher } from '@/domain/modules/publishing';
 import type { ResolvedRules } from '@/domain/modules/config';
 import type { RunDeps, SiteOutcome } from './check-sites';
 
@@ -68,16 +69,11 @@ export class PublishCheckIssues {
     const origin = api
       ? publisher.originOf(api, deployed.repo, deployed.sha)
       : undefined;
-    // One budget for the whole repository, so a monorepo's first run is as calm
-    // as a single site's.
 
-    const budget = publisher.newBudget();
+    const budget = publisher.issueBudget();
     const pause = deps.pause ?? (async () => publisher.pauseBetweenWrites());
     // eslint-disable-next-line functional/no-loop-statements -- sites are reported one after another so GitHub writes keep their order and pace
     for (const outcome of outcomes) {
-      // Nothing to say about a site that was not looked at. A site that looks as
-      // it did is still synced, because an issue may not match what it found
-      // (the last update failed, or a person deleted it).
       if (!api || outcome.skipped || !outcome.url) {
         continue;
       }
@@ -118,7 +114,6 @@ export class PublishCheckIssues {
     }
     try {
       await publisher.noteDeferred(api, deployed.repo, budget);
-      // The sites the repository still deploys; the issues of any other are closed.
       const sites = await this.#domains.listDomainsOfRepo(
         userId,
         deployed.repo,

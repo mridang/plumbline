@@ -1,45 +1,46 @@
 /**
  * @packageDocumentation
  *
- * The config module: a repository's `plumbline.yaml`. It reads the file from
- * GitHub, parses it leniently (a mistake is a problem to report, the rest is
- * still used), works out the rules a site is judged by from the rule sets and
- * the file's own rules, applies a rule's level to what a check found, matches
- * environment names with globs, and builds the JSON Schema of the file. It owns
- * no tables and imports no other module: the catalogue of checks, host-name
- * reading and the package registries come in through ports.
+ * The `plumbline.yaml` of a repository: reading it leniently (a mistake is a
+ * problem to report, the rest is still used) and working out the rules a site
+ * is judged by from the rule sets and the file's own rules, for the live site
+ * or for a preview. The module owns no tables and imports no other module: the
+ * catalogue of checks and rule sets, and the reader that tells which addresses
+ * can be a site, come in through ports.
+ *
+ * Other code imports it only through this barrel and gets the instance from
+ * `services()`.
  *
  * @example
  * ```ts
- * const config = new ConfigService({ hosts, registries, catalogue });
- * const { loaded } = await config.loader.loadConfig(api, 'acme/site', 'main');
- * const rules = config.parser.resolveRules(loaded, 'production');
+ * import { services } from '@/domain/services';
+ *
+ * const { config } = services();
+ * const loaded = config.parseConfig(text, 'plumbline.yaml');
+ * const rules = config.resolveRules(loaded, 'production');
  * ```
  */
 
-export { ConfigService } from './service';
-export type { ConfigDependencies } from './service';
-export { DeploymentRulesReader } from './deployment-rules';
-export type { DeploymentRules, RuleTarget } from './deployment-rules';
-export { GlobMatcher } from './globs';
-export { RepoConfigLoader, CONFIG_MAX_BYTES } from './loader';
-export { RuleEngine, ruleSetsOf } from './rules';
-export type { Level } from './rules';
-export { SuiteConfig } from './parser';
+export { SuiteConfig, RuleSetBuilder } from './service';
+export {
+  CONFIG_FILES,
+  ConfigModel,
+  DEFAULT_RULE_SET,
+  DeploymentsModel,
+  ENVIRONMENTS,
+  OverlayModel,
+} from './model';
 export type {
   Environment,
   IssueLevel,
+  Level,
   LoadedConfig,
   ResolvedRules,
-} from './parser';
-export { SiteAddressParser } from './addresses';
-export { buildSchema, SCHEMA_PATH } from './json-schema';
-export type { CheckResult, Finding } from './model';
+  RuleSet,
+} from './model';
 export type {
+  AddressReader,
   Catalogue,
   CatalogueCheck,
   CatalogueRuleSet,
-  HostParser,
-  HostReading,
-  RegistryHosts,
 } from './ports';

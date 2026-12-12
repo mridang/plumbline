@@ -7,14 +7,14 @@
  */
 
 import type { GithubService } from '@/domain/modules/github';
-import type { RepositoriesService } from '@/domain/modules/repositories';
+import type { AccessService } from '@/domain/modules/access';
 
 /** What the workflow is made of. */
 export interface LinkGithubAccountDependencies {
   /** Reads what a person can reach from GitHub. */
   readonly github: Pick<GithubService, 'reachableRepositories'>;
   /** Stores which repositories a person may see. */
-  readonly repositories: Pick<RepositoriesService, 'access'>;
+  readonly access: Pick<AccessService, 'replaceAccess'>;
 }
 
 /** Stores the repositories a person reaches after they sign in with GitHub. */
@@ -37,7 +37,7 @@ export class LinkGithubAccount {
    * @param accessToken - their GitHub token
    */
   public async run(appUserId: number, accessToken: string): Promise<void> {
-    await this.#d.repositories.access.replaceAccess(
+    await this.#d.access.replaceAccess(
       appUserId,
       await this.#d.github.reachableRepositories(accessToken),
     );

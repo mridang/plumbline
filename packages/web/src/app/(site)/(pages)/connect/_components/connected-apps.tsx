@@ -3,7 +3,9 @@
 import { useCallback, useEffect, useState } from 'react';
 
 import { Button, Card, PlugIcon } from '@/lib/ui';
-import { accessLabel } from '@/domain/modules/identity';
+import { ConnectedAppAccess } from '@/domain/modules/identity';
+
+const connectedAppAccess = new ConnectedAppAccess();
 import { intl } from '@/utils/intl';
 import type { ConnectedApp } from '@/domain/modules/identity';
 import type { ReactElement } from 'react';
@@ -69,7 +71,7 @@ export function ConnectedAppItem({
         <p className="min-w-0 leading-tight">
           <span className="block truncate font-semibold">{app.name}</span>
           <span className="block text-sm text-muted">
-            {accessLabel(app.scopes, app.installs)}
+            {connectedAppAccess.accessLabel(app.scopes, app.installs)}
             {` · ${app.domain ?? 'unverified'}`}
             {app.last_used_at
               ? ` · last used ${intl.relativeTime(app.last_used_at)}`

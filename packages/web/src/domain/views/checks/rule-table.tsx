@@ -1,19 +1,12 @@
 import Link from 'next/link';
 
 import { Badge, cn } from '@/lib/ui';
-import {
-  CONTROL_INFO,
-  SECTIONS,
-  areaPath,
-  formatMonth,
-  queryOf,
-  selectorsFor,
-  tagPath,
-  topicTags,
-} from '@/domain/modules/checks';
+import { CONTROL_INFO, SECTIONS, CheckBrowser } from '@/domain/modules/checks';
 import { Chevron, Chip, Label, TierBadge } from './parts';
 import type { Check, Section, View } from '@/domain/modules/checks';
 import type { ReactElement, ReactNode } from 'react';
+
+const checkBrowser = new CheckBrowser();
 
 /** Where a table's links stay, and how it is shown. */
 interface Context {
@@ -77,7 +70,7 @@ function Detail({
 }: Readonly<{ check: Check; columns: number }>): ReactElement {
   const control = CONTROL_INFO.find((c) => c.id === check.control);
   const fix = check.how_to_fix;
-  const tags = topicTags(check);
+  const tags = checkBrowser.topicTags(check);
   return (
     <tr className="bg-ink/3">
       {}
@@ -146,7 +139,7 @@ function Detail({
               </ul>
             </Fact>
             <Fact label="Added">
-              {formatMonth(check.added)}{' '}
+              {checkBrowser.formatMonth(check.added)}{' '}
               <span className="font-mono text-xs text-subtle">
                 catalogue v{check.since}
               </span>
@@ -155,7 +148,7 @@ function Detail({
               <Fact label="Goals">
                 <span className="flex flex-wrap gap-1">
                   {tags.map((tag) => (
-                    <Chip key={tag} href={tagPath(tag)}>
+                    <Chip key={tag} href={checkBrowser.tagPath(tag)}>
                       {tag}
                     </Chip>
                   ))}
@@ -164,7 +157,7 @@ function Detail({
             ) : null}
             <Fact label="Selectors">
               <span className="font-mono text-xs wrap-break-word text-muted">
-                {selectorsFor(check).join(' ')}
+                {checkBrowser.selectorsFor(check).join(' ')}
               </span>
             </Fact>
           </dl>
@@ -187,7 +180,7 @@ function RuleRow({
 }>): ReactElement {
   const { view, path, showTier } = context;
   const open = view.rule === check.id;
-  const href = `${path}${queryOf(view, { rule: open ? undefined : check.id })}#rule-${check.id}`;
+  const href = `${path}${checkBrowser.queryOf(view, { rule: open ? undefined : check.id })}#rule-${check.id}`;
   const section = SECTIONS.find((s) => s.id === check.section);
   return (
     <>
@@ -222,7 +215,7 @@ function RuleRow({
           {home ? (
             <Link
               className="hover:text-ink hover:underline"
-              href={areaPath(check.section)}
+              href={checkBrowser.areaPath(check.section)}
             >
               {section?.title ?? check.section}
             </Link>

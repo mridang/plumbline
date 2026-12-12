@@ -13,7 +13,7 @@ describe('FindDisabledRepos', () => {
     await graphOf(db).domains.repository.addDomain(1, 'a.test', 'o/mine');
     await graphOf(db).domains.repository.addDomain(2, 'b.test', 'o/shared');
     await graphOf(db).domains.repository.addDomain(2, 'c.test', 'o/private');
-    await graphOf(db).repositories.access.replaceAccess(1, ['o/shared']);
+    await graphOf(db).access.replaceAccess(1, ['o/shared']);
     await services(db).repositories.disabled.disableRepo(2, 'o/mine');
     await services(db).repositories.disabled.disableRepo(2, 'o/shared');
     await services(db).repositories.disabled.disableRepo(2, 'o/private');
@@ -28,7 +28,7 @@ describe('FindDisabledRepos', () => {
     await graphOf(db).domains.repository.addDomain(1, 'a.test', 'o/mine');
     await graphOf(db).domains.repository.addDomain(2, 'b.test', 'o/shared');
     await graphOf(db).domains.repository.addDomain(2, 'c.test', 'o/private');
-    await graphOf(db).repositories.access.replaceAccess(1, ['o/shared']);
+    await graphOf(db).access.replaceAccess(1, ['o/shared']);
     for (const repo of ['o/mine', 'o/shared', 'o/private']) {
       await services(db).repositories.disabled.disableRepoByFile(repo);
     }

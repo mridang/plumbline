@@ -82,8 +82,6 @@ export type Counts = Readonly<Record<StatusFilter, number>> & {
 /** Whether a row is in the list under a filter. */
 export function matches(row: SiteRow, filter: Filter): boolean {
   if (row.paused) {
-    // A paused site has no result to filter by: it is listed only when asked
-    // for and only when no status narrows the list.
     return filter.paused && filter.status === null;
   }
   if (filter.status === null) {

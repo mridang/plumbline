@@ -6,7 +6,7 @@
  */
 
 import { McpTool, READS } from '@/lib/mcp';
-import { CHECKS, enabledChecks } from '@/domain/modules/checks';
+import { CHECKS, CheckCatalogue } from '@/domain/modules/checks';
 
 import { DOMAIN_LIST_OUTPUT_SCHEMA, viewMeta, NoArguments } from '../schemas';
 import { DOMAIN_LIST_RESOURCE_URI } from '../../ui-resources';
@@ -17,6 +17,8 @@ import type {
   ToolResult,
 } from '@/lib/mcp';
 import type { ToolContent, ToolContext } from '../../tool-context';
+
+const checkCatalogue = new CheckCatalogue();
 
 export class ListDomainsTool extends McpTool<
   'list_domains',
@@ -58,7 +60,7 @@ export class ListDomainsTool extends McpTool<
         );
         return {
           domain,
-          checks: enabledChecks(domain.checks).length,
+          checks: checkCatalogue.enabledChecks(domain.checks).length,
           ...(latest ? { latest } : {}),
         };
       }),

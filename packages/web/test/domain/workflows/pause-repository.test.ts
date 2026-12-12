@@ -2,17 +2,19 @@ import { describe, expect, it } from '@jest/globals';
 import { services } from '@/domain/services';
 import { createDatabase } from '@/domain/db';
 
-import { GithubApiClient, readGitHubConfig } from '@/domain/modules/github';
-import { DisabledIssueCloser } from '@/domain/modules/issues';
+import { GithubApiClient, GitHubSettings } from '@/domain/modules/client';
+import { FollowingService } from '@/domain/modules/following';
 import { PauseRepository } from '@/domain/workflows';
 import { publisherOf } from '../../helpers/suite-parts';
 
 import { APP_MIGRATIONS } from '../../helpers/db/migrations';
 import { sqliteD1 } from '../../helpers/db/sqlite-d1';
-import { GITHUB_ENV } from '../modules/github/github-test-kit';
+import { GITHUB_ENV } from '../../helpers/github';
 import { graphOf } from '../../helpers/graph';
 
-const config = readGitHubConfig(GITHUB_ENV)!;
+const gitHubSettings = new GitHubSettings();
+
+const config = gitHubSettings.readGitHubConfig(GITHUB_ENV)!;
 
 /** A GitHub that answers every request and remembers them. */
 function github() {
@@ -59,18 +61,13 @@ const pauseOf = (
   const api = new GithubApiClient(config, fetcher);
   return new PauseRepository({
     disabled: graph.repositories.disabled,
-    issues: {
-      disabledCloser: new DisabledIssueCloser(
-        {
-          installationOfRepo: async (repo: string) =>
-            graph.github.links.installationOfRepo(repo),
-          isConfigured: () => api.config !== null,
-          installationClient: async (installationId: number) =>
-            api.installationClient(installationId),
-        },
-        publisherOf(db),
-      ),
-    },
+    following: new FollowingService(graph.issues.state, publisherOf(db), {
+      installationOfRepo: async (repo: string) =>
+        graph.github.links.installationOfRepo(repo),
+      isConfigured: () => api.config !== null,
+      installationClient: async (installationId: number) =>
+        api.installationClient(installationId),
+    }),
     background,
   });
 };

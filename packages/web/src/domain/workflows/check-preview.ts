@@ -14,20 +14,22 @@
 import { sink } from '@/utils/log';
 
 import type { GitHubClient } from '@/lib/github';
-import type { Deployment } from '@/domain/modules/github';
+import type { Deployment } from '@/domain/modules/detector';
 import type {
   DomainRepository,
   DomainsService,
 } from '@/domain/modules/domains';
+import type { RunHistoryRepository } from '@/domain/modules/reports';
 import type {
   FindingDiffer,
   PreviewBaseline,
-  PreviewReportRepository,
   RunFinding,
-  RunHistoryRepository,
-} from '@/domain/modules/reports';
-import type { RunDispatcher, SuitePublisher } from '@/domain/modules/issues';
-import type { DeploymentRules, RuleEngine } from '@/domain/modules/config';
+} from '@/domain/modules/findings';
+import type { PreviewReportRepository } from '@/domain/modules/previews';
+import type { RunDispatcher } from '@/domain/modules/dispatching';
+import type { SuitePublisher } from '@/domain/modules/publishing';
+import type { DeploymentRules } from '@/domain/modules/loader';
+import type { RuleEngine } from '@/domain/modules/levels';
 import type { RunDeps } from './check-sites';
 
 /** What the step is made of. */
@@ -125,8 +127,6 @@ export class CheckPreview {
     if (!api || !url || !sha || !this.#d.domainsService.parseHost(url).ok) {
       return;
     }
-    // A report is kept by commit: the same commit of the same preview is checked
-    // once, however often its deployment is reported (unless the rules changed).
     if (
       !deps.force &&
       (await this.#d.previewReports.reportOfCommit(repo, sha, url))
@@ -165,7 +165,6 @@ export class CheckPreview {
           : undefined,
       )
       .catch((error: unknown) => {
-        // Without a baseline the preview is judged on its own, as it was before.
         sink.error('baseline not read', repo, error);
         return null;
       });

@@ -13,7 +13,7 @@ import { Api, ApiError } from '@/lib/api';
 import { appOrigins } from '@/lib/cloudflare';
 import { ScannerError } from '@/domain/modules/scans';
 import { services } from '@/domain/services';
-import type { ScanClaim } from '@/domain/modules/scans';
+import type { ScanClaim } from '@/domain/modules/tokens';
 
 export const dynamic = 'force-dynamic';
 
@@ -42,8 +42,8 @@ const scanRun = new Api<RunContext>({
   origin: (request) => appOrigins.of(request),
   auth: {
     authenticate: async (_request, params) => {
-      const { scans } = services();
-      if (!scans.tokensConfigured) {
+      const { tokens } = services();
+      if (!tokens.configured) {
         throw new ApiError(
           503,
           '/problems/not-configured',
@@ -51,7 +51,7 @@ const scanRun = new Api<RunContext>({
           'Scans are not set up on this server.',
         );
       }
-      const scan = await scans.readToken(params['id'] ?? '');
+      const scan = await tokens.read(params['id'] ?? '');
       if (!scan) {
         throw ApiError.notFound('scan, or it has ended');
       }
@@ -60,11 +60,11 @@ const scanRun = new Api<RunContext>({
   },
 }).on('POST', {
   handle: async ({ caller, request }) => {
-    const { scans } = services();
-    if (!scans.scannerAvailable) {
+    const { cooldown, scans } = services();
+    if (!scans.available) {
       throw notAvailable();
     }
-    const decision = await scans.claimRun(caller.id);
+    const decision = await cooldown.claimRun(caller.id);
     if (!decision.allowed) {
       throw ApiError.rateLimited(
         'This scan has already run its checks. Start a new scan.',
@@ -72,7 +72,7 @@ const scanRun = new Api<RunContext>({
       );
     }
     try {
-      return await scans.runScan(caller.scan.url, request.signal);
+      return await scans.run(caller.scan.url, request.signal);
     } catch (error) {
       if (error instanceof ScannerError) {
         throw notAvailable();

@@ -41,8 +41,6 @@ export function useInstallPrompt(): Readonly<{
       if (!isInstallPromptEvent(promptEvent)) {
         return;
       }
-      // Hold the prompt back until the person asks for it, rather than letting
-      // the browser show its own mini-infobar.
       promptEvent.preventDefault();
       setEvent(promptEvent);
     };

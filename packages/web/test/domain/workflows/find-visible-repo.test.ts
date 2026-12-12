@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 import { services } from '@/domain/services';
-import { ACCESS_TTL_MS } from '@/domain/modules/repositories';
+import { ACCESS_TTL_MS } from '@/domain/modules/access';
 
 import { APP_MIGRATIONS } from '../../helpers/db/migrations';
 import { sqliteDatabase } from '../../helpers/db/sqlite-db';
@@ -21,7 +21,7 @@ describe('FindVisibleRepo', () => {
       'shared.example.com',
       'o/shared',
     );
-    await graphOf(db).repositories.access.replaceAccess(1, ['o/shared']);
+    await graphOf(db).access.replaceAccess(1, ['o/shared']);
     expect(await services(db).findVisibleRepo.canSee(1, 'o/mine')).toBe(true);
     expect(await services(db).findVisibleRepo.canSee(1, 'o/shared')).toBe(true);
   });
@@ -38,7 +38,7 @@ describe('FindVisibleRepo', () => {
       'old.example.com',
       'o/old',
     );
-    await graphOf(db).repositories.access.replaceAccess(
+    await graphOf(db).access.replaceAccess(
       1,
       ['o/old'],
       '2026-01-01T00:00:00.000Z',

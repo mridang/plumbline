@@ -8,7 +8,7 @@ import { packageDirectorySync } from 'package-directory';
 import { domains } from '@/domain/modules/domains/schema';
 import {
   DomainRepository,
-  domainOf,
+  DomainRows,
 } from '@/domain/modules/domains/repository';
 import { intl } from '@/utils/intl';
 import { createDatabase } from '@/domain/db';
@@ -16,6 +16,8 @@ import { graphOf } from '../../../helpers/graph';
 import { sqliteD1 } from '../../../helpers/db/sqlite-d1';
 import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
 import { sqliteDatabase } from '../../../helpers/db/sqlite-db';
+
+const domainRows = new DomainRows();
 
 /** Matches a 36 character lowercase hexadecimal identifier with dashes. */
 const UUID_LIKE_PATTERN = /^[0-9a-f-]{36}$/u;
@@ -49,31 +51,35 @@ const row = (checks: string | null) => ({
 
 describe('domainOf', () => {
   it('reads the chosen checks out of the JSON column', () => {
-    expect(domainOf(row('["hsts","csp"]')).checks).toEqual(['hsts', 'csp']);
+    expect(domainRows.domainOf(row('["hsts","csp"]')).checks).toEqual([
+      'hsts',
+      'csp',
+    ]);
   });
 
   it('does not show when the site was last checked', () => {
     expect(
-      domainOf({ ...row(null), checked_at: '2026-01-01' } as ReturnType<
-        typeof row
-      >),
+      domainRows.domainOf({
+        ...row(null),
+        checked_at: '2026-01-01',
+      } as ReturnType<typeof row>),
     ).not.toHaveProperty('checked_at');
   });
 
   it('reads no choice as every check', () => {
-    expect(domainOf(row(null)).checks).toBeNull();
+    expect(domainRows.domainOf(row(null)).checks).toBeNull();
   });
 
   it('reads text that is not JSON as every check', () => {
-    expect(domainOf(row('not json')).checks).toBeNull();
+    expect(domainRows.domainOf(row('not json')).checks).toBeNull();
   });
 
   it('reads JSON that is not a list of strings as every check', () => {
-    expect(domainOf(row('[1, 2]')).checks).toBeNull();
+    expect(domainRows.domainOf(row('[1, 2]')).checks).toBeNull();
   });
 
   it('reads a JSON object as every check', () => {
-    expect(domainOf(row('{"a":1}')).checks).toBeNull();
+    expect(domainRows.domainOf(row('{"a":1}')).checks).toBeNull();
   });
 });
 
@@ -501,8 +507,6 @@ describe('migration 0012_registry_domains', () => {
       (file) => intl.compareText(file, '0012_registry_domains.sql') < 0,
     );
     const { raw } = sqliteDatabase(...before);
-    // The database is as it was before the migration, so the rows are written
-    // with the columns it had then.
     raw.exec(
       `INSERT INTO domains (id, user_id, host, repo, created_at, updated_at) VALUES
         ('1', 1, 'www.npmjs.com', 'o/lib', 't', 't'),

@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { GET } from '@/app/schemas/plumbline.schema.json/route';
-import { SCHEMA_PATH } from '@/domain/modules/config';
+import { SCHEMA_PATH } from '@/domain/modules/jsonschema';
 import { SITE_URL } from '@/domain/shell/site';
 import {
   APP_CACHE_CONTROL,

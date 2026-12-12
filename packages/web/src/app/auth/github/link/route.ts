@@ -11,11 +11,8 @@ import { NextResponse } from 'next/server';
 import { appOrigins } from '@/lib/cloudflare';
 
 import { services } from '@/domain/services';
-import {
-  GITHUB_PATH,
-  GITHUB_STATE_COOKIE,
-  GitHubOAuthClient,
-} from '@/domain/modules/github';
+import { GITHUB_PATH, GITHUB_STATE_COOKIE } from '@/domain/modules/github';
+import { GitHubOAuthClient } from '@/domain/modules/client';
 import { GitHubAppClient } from '@/lib/github';
 import { getCurrentUser } from '@/domain/shell/session';
 

@@ -3,9 +3,11 @@
 import { useRouter } from 'next/navigation';
 import { useState } from 'react';
 
-import { ensureOk, problemText } from '@/domain/modules/http';
+import { ProblemResponses } from '@/domain/modules/http';
 import { Button } from '@/lib/ui';
 import type { ReactElement, SubmitEvent } from 'react';
+
+const problemResponses = new ProblemResponses();
 
 /** One check as the form lists it. */
 export interface CheckChoice {
@@ -45,7 +47,7 @@ export async function saveChecks(
     headers: { 'Content-Type': 'application/merge-patch+json' },
     body: JSON.stringify({ checks }),
   });
-  await ensureOk(response);
+  await problemResponses.ensureOk(response);
 }
 
 /**
@@ -92,7 +94,10 @@ export function CheckForm({
     } catch (error) {
       setMessage({
         ok: false,
-        text: problemText(error, 'The checks could not be saved.'),
+        text: problemResponses.problemText(
+          error,
+          'The checks could not be saved.',
+        ),
       });
     } finally {
       setBusy(false);

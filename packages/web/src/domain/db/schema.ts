@@ -28,17 +28,18 @@ export {
   githubInstallations,
   githubLinks,
   githubRepos,
-  webhookDeliveries,
 } from '../modules/github/schema';
+export { webhookDeliveries } from '../modules/webhooks/schema';
 export { liveEvents } from '../modules/live/schema';
 export {
   configDisabledRepos,
   deployUrlGaps,
   disabledRepos,
-  userRepositories,
 } from '../modules/repositories/schema';
+export { userRepositories } from '../modules/access/schema';
 export { pushSubscriptions } from '../modules/push/schema';
-export { previewReports, reports, suiteRuns } from '../modules/reports/schema';
+export { reports, suiteRuns } from '../modules/reports/schema';
+export { previewReports } from '../modules/previews/schema';
 export { pendingScans } from '../modules/queue/schema';
 export {
   suiteCheckIssues,

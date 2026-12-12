@@ -62,7 +62,7 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     }
     // What the person can reach is read now, so the dashboard shows them
     // the sites of every repository they can see, not only their own.
-    await services().repositories.access.replaceAccess(
+    await services().access.replaceAccess(
       user.id,
       await github.accessibleRepositories(token, identity.installations),
     );

@@ -2,14 +2,14 @@
  * @packageDocumentation
  *
  * Domains on the wire: the representation `/api/domains` sends, and checking
- * what a client posts to add a domain or to choose its checks.
+ * what a client posts to add a domain or to choose its checks. Domains are
+ * the sites a person keeps an eye on; the stored form is in `repository.ts`.
  */
 
 import { ApiError } from '@/lib/api';
 import { DomainRepository } from './repository';
-import { SiteReconciler } from './reconciler';
 import type { AddressReader, CheckSelection } from './ports';
-import type { Domain } from './repository';
+import type { Domain, DomainResource, Parsed } from './model';
 import type { Database } from '@/lib/cloudflare';
 
 /** A single trailing dot, as in a fully qualified host name. */
@@ -19,33 +19,17 @@ const TRAILING_DOT = /\.$/u;
 const UUID_PATTERN =
   /^[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}$/u;
 
-/** A domain as the API shows it. */
-export interface DomainResource {
-  readonly id: string;
-  /** The host name, such as `example.com`. */
-  readonly host: string;
-  /** Whether every check runs (then `checks` lists them all, including ones added later). */
-  readonly all_checks: boolean;
-  /** The ids of the checks that run for the domain. */
-  readonly checks: readonly string[];
-  readonly created_at: string;
-  readonly updated_at: string;
-}
-
-/** What checking an input came to: the value, or what was wrong with it. */
-export type Parsed<T> =
-  | { readonly ok: true; readonly value: T }
-  | { readonly ok: false; readonly errors: readonly string[] };
-
 /** The longest list of check ids or groups taken in one request. */
 const MAX_NAMES = 500;
 
-/** Reads and writes domains on the wire, and finds the domain a request names. */
+/**
+ * Reads and writes domains on the wire, and finds the domain a request
+ * names. It checks what a client sends with the same rules the scanner
+ * uses for addresses, so a domain that can be added can be scanned.
+ */
 export class DomainsService {
-  /** The stored domains. */
+  /** The stored domains, for code that works on the table directly. */
   public readonly repository: DomainRepository;
-  /** Settles a repository's sites from what its sources say. */
-  public readonly reconciler: SiteReconciler;
   readonly #targets: AddressReader;
   readonly #checks: CheckSelection;
   readonly #domains: DomainRepository;
@@ -66,7 +50,6 @@ export class DomainsService {
     this.#checks = checks;
     this.repository = new DomainRepository(db);
     this.#domains = this.repository;
-    this.reconciler = new SiteReconciler(this.repository);
   }
 
   /**
@@ -89,7 +72,12 @@ export class DomainsService {
     return domain;
   }
 
-  /** The API's view of a stored domain. */
+  /**
+   * The API's view of a stored domain.
+   *
+   * @param domain - the stored domain
+   * @returns what `/api/domains` sends for it
+   */
   public domainResource(domain: Readonly<Domain>): DomainResource {
     return {
       id: domain.id,
@@ -105,6 +93,10 @@ export class DomainsService {
    * The host a person typed (a bare domain or any URL on it), lower-cased and
    * without a trailing dot, or why it is not a public domain. The same rules as
    * scanning, so a domain that can be added can be scanned.
+   *
+   * @param raw - what the client sent
+   * @param field - the name to report errors against
+   * @returns the host, or what is wrong with it
    */
   public parseHost(raw?: unknown, field = 'host'): Parsed<string> {
     if (typeof raw !== 'string' || raw.trim() === '') {
@@ -117,7 +109,13 @@ export class DomainsService {
     return { ok: true, value: target.url.hostname.replace(TRAILING_DOT, '') };
   }
 
-  /** What is wrong with the fields of `body` that `known` does not name, one sentence each. */
+  /**
+   * What is wrong with the fields of `body` that `known` does not name.
+   *
+   * @param body - the request body
+   * @param known - the field names the endpoint accepts
+   * @returns one sentence for each unknown field
+   */
   public unknownFields(
     body: Readonly<Record<string, unknown>>,
     known: readonly string[],
@@ -127,7 +125,12 @@ export class DomainsService {
       .map((name) => `${name}: is not a field of this request.`);
   }
 
-  /** Check the body of `POST /api/domains`: a `host`. */
+  /**
+   * Check the body of `POST /api/domains`, which is a `host`.
+   *
+   * @param body - the request body
+   * @returns the host, or what is wrong with the body
+   */
   public parseDomainInput(
     body: Readonly<Record<string, unknown>>,
   ): Parsed<string> {
@@ -141,6 +144,10 @@ export class DomainsService {
    * A list of check ids and group names, expanded to check ids, or what is wrong
    * with it: not a list of strings, too long, or naming something that is
    * neither a check nor a group.
+   *
+   * @param raw - what the client sent
+   * @param field - the name to report errors against
+   * @returns the check ids, or what is wrong with the list
    */
   public parseCheckNames(
     raw: unknown,
@@ -178,6 +185,9 @@ export class DomainsService {
    * Check the body of `PATCH /api/domains/{id}` (a JSON Merge Patch): `checks`
    * is the full list of checks to run (check ids or group names), or null for
    * every check. Nothing else of a domain can be changed.
+   *
+   * @param body - the request body
+   * @returns the check ids, null for every check, or what is wrong with the body
    */
   public parseDomainPatch(
     body: Readonly<Record<string, unknown>>,
@@ -198,7 +208,12 @@ export class DomainsService {
     return this.parseCheckNames(body['checks'], 'checks');
   }
 
-  /** Whether a path segment can be a domain id (the ids are UUIDs). */
+  /**
+   * Whether a path segment can be a domain id, since the ids are UUIDs.
+   *
+   * @param raw - the path segment
+   * @returns whether it has the shape of an id
+   */
   public isDomainId(raw: string): boolean {
     return UUID_PATTERN.test(raw);
   }

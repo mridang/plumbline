@@ -5,14 +5,15 @@ import { services } from '@/domain/services';
 import { createDatabase } from '@/domain/db';
 
 import { MAX_SITES } from '@/domain/workflows/check-sites';
-import { PAID_LIMITS, ScanFailedError } from '@/domain/modules/queue';
+import { PAID_LIMITS } from '@/domain/modules/limits';
+import { ScanFailedError } from '@/domain/modules/queue';
 import { SiteUnreachableError } from '@/domain/modules/scans';
 
 import { RULE_SETS } from '../../helpers/config';
 import { APP_MIGRATIONS } from '../../helpers/db/migrations';
 import { sqliteD1 } from '../../helpers/db/sqlite-d1';
 import { graphOf } from '../../helpers/graph';
-import type { SuiteRun } from '@/domain/modules/reports';
+import type { SuiteRun } from '@/domain/modules/outcomes';
 
 const deployed = { repo: 'acme/site', sha: 'abc123' };
 

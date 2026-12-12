@@ -9,7 +9,7 @@ import {
 } from '@/lib/ui';
 import { RunPicker } from '@/domain/views/reports';
 import { issuesByCheck, ScanResults } from '@/domain/views/scans';
-import { CHECKS, enabledChecks } from '@/domain/modules/checks';
+import { CHECKS, CheckCatalogue } from '@/domain/modules/checks';
 import { intl } from '@/utils/intl';
 import { savedScan } from '../saved-scan';
 import { CheckForm } from './check-form';
@@ -27,6 +27,8 @@ import type {
   ReportsService,
 } from '@/domain/modules/reports';
 import type { ReactElement } from 'react';
+
+const checkCatalogue = new CheckCatalogue();
 
 /** Every check, grouped by report section in the report's own order. */
 export function sections(): CheckSection[] {
@@ -138,7 +140,7 @@ export function SiteView({
   /** The server's clock when the page was made, in milliseconds. */
   now: number;
 }>): ReactElement {
-  const enabled = enabledChecks(domain.checks);
+  const enabled = checkCatalogue.enabledChecks(domain.checks);
   const byCheck = issuesByCheck(issues);
   const repo = domain.repo ?? undefined;
   const settings = view === 'settings';

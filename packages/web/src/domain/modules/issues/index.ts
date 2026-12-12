@@ -1,66 +1,36 @@
 /**
  * @packageDocumentation
  *
- * The issues module: the GitHub issue the app keeps for each check that finds
- * a problem on a site, the check run it leaves on a preview, and the events it
- * sends to the repository's workflows. It owns `suite_issues`,
- * `suite_check_issues` and `suite_issue_history`, writes the words of every
- * issue, comment and check run, follows what people do to the issues, and
- * closes the issues of a repository that is turned off. It imports no other
- * module: the catalogue of checks, how a preview compares with its live site,
- * which repositories are off and GitHub as the app come in through ports.
+ * The memory of the issues the app opened on GitHub. For each check of each
+ * host of a repository it keeps the issue that tracks it and what became of it
+ * (open, closed by the app, closed by a person while the problem is still
+ * there, or being opened by a delivery that holds the claim), the
+ * short-lived claim that stops two deliveries opening the same issue, the old
+ * issues of the kind that covered a whole site, and a history of what was said
+ * of each issue that the pages list. It owns `suite_issues`,
+ * `suite_check_issues` and `suite_issue_history`, and imports no other module.
+ * Writing the issues on GitHub is the publishing module's job.
+ *
+ * Other code imports it only through this barrel and gets the instance from
+ * `services()`.
  *
  * @example
  * ```ts
- * const issues = new IssuesService(db, { checks, comparisons, github });
- * const actions = await issues.publisher.syncIssues(api, report);
- * const history = await issues.history.issuesOf('acme/site', 'site.test');
+ * import { services } from '@/domain/services';
+ *
+ * const { issues } = services();
+ * const stored = await issues.state.issueOf('acme/site', 'site.test', 'hsts');
+ * const listed = await issues.history.issuesOf('acme/site', 'site.test');
  * ```
  */
 
 export { IssuesService } from './service';
-export { CLAIM_MS, IssueRepository } from './state';
-export type { IssueOfCheck, IssueState, StoredIssue } from './state';
-export type { IssueRef } from './history';
-export { IssueHistoryRepository } from './history';
-export { RunReportWriter } from './report-writer';
+export { CLAIM_MS, ISSUES_LISTED } from './model';
 export type {
-  CheckIssueInput,
-  CloseReason,
-  Conclusion,
-  RunReport,
-} from './report-writer';
-export {
-  CHECK_NAME,
-  ISSUE_LABEL,
-  MAX_NEW_ISSUES,
-  MAX_REOPENS,
-  SuitePublisher,
-  WRITE_PAUSE_MS,
-} from './publisher';
-export type {
-  IssueAction,
-  IssueBudget,
-  PreviewReport,
-  SiteReport,
-} from './publisher';
-export { RunDispatcher } from './dispatcher';
-export type { DispatchRun } from './dispatcher';
-export { IssueEventHandler } from './events';
-export { DisabledIssueCloser } from './disabled-closer';
-export type { CloseDeps } from './disabled-closer';
-export type {
-  Comparison,
-  Environment,
-  IssueDelivery,
-  IssueLevel,
-  Level,
-  StoredFinding,
+  IssueHistoryState,
+  IssueOfCheck,
+  IssueRef,
+  IssueState,
+  StoredIssue,
 } from './model';
-export type {
-  CheckLookup,
-  ComparisonJudge,
-  GithubAccess,
-  IssueCheck,
-  IssuesPorts,
-} from './ports';
+export type { IssueHistoryRepository, IssueRepository } from './repository';

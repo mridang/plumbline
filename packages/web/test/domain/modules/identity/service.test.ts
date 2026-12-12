@@ -1,18 +1,17 @@
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
-
 import { SITE_URL } from '@/domain/shell/site';
 import { services } from '@/domain/services';
+import { ClientMetadataClient } from '@/domain/modules/identity/service';
 import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
 import {
   installCloudflareContext,
   sqliteD1,
 } from '../../../helpers/db/sqlite-d1';
 import { AUTH_ENV, signUp } from '../../../helpers/session';
-import {
-  DEPLOYED_APP,
-  GITHUB_ENV,
-  FakeGitHub,
-} from '../github/github-test-kit';
+import { DEPLOYED_APP, GITHUB_ENV, FakeGitHub } from '../../../helpers/github';
+import { double } from '../../../helpers/double';
+import { testServices } from '../../../helpers/graph';
+import type { User } from '@/domain/modules/identity';
 
 let restore: () => void;
 
@@ -110,5 +109,138 @@ describe('redirect URIs', () => {
     expect(await redirectUriOf('github')).toBe(
       `${SITE_URL}/auth/github/callback`,
     );
+  });
+});
+
+const { account } = testServices().identity;
+
+describe('afterDeleted', () => {
+  it('has nothing more to do', () => {
+    expect(() =>
+      account.afterDeleted(
+        double<User>({ id: 7, email: 'someone@example.com' }),
+      ),
+    ).not.toThrow();
+  });
+});
+
+describe('userResource', () => {
+  const person: User = {
+    id: 7,
+    email: 'ada@example.com',
+    name: 'Ada',
+    picture: 'https://pics.example/ada',
+    created_at: '2026-01-01T00:00:00.000Z',
+    updated_at: '2026-01-02T00:00:00.000Z',
+  };
+
+  it('shows who the person is and nothing internal', () => {
+    expect(account.userResource(person)).toEqual({
+      email: 'ada@example.com',
+      name: 'Ada',
+      picture: 'https://pics.example/ada',
+      created_at: '2026-01-01T00:00:00.000Z',
+    });
+  });
+
+  it('leaves out a name and picture Google did not share', () => {
+    expect(
+      account.userResource({ ...person, name: null, picture: null }),
+    ).toEqual({
+      email: 'ada@example.com',
+      created_at: '2026-01-01T00:00:00.000Z',
+    });
+  });
+});
+
+describe('mcpUrl', () => {
+  it('puts the MCP path on the origin it is served from', () => {
+    expect(account.mcpUrl('https://plumbline.example')).toBe(
+      'https://plumbline.example/mcp',
+    );
+  });
+
+  it('does not double the slash when the origin ends with one', () => {
+    expect(account.mcpUrl('http://localhost:3737/')).toBe(
+      'http://localhost:3737/mcp',
+    );
+  });
+});
+
+describe('connectedAppResource', () => {
+  const stored = {
+    id: 'k1',
+    name: 'Claude',
+    scopes: ['checks:read'],
+    uri: 'https://claude.ai/about',
+    logo: 'https://claude.ai/logo.png',
+    connectedAt: new Date('2026-01-01T00:00:00.000Z'),
+  };
+
+  it('renames the members to the wire form', () => {
+    expect(account.connectedAppResource(stored)).toEqual({
+      id: 'k1',
+      name: 'Claude',
+      scopes: ['checks:read'],
+      installs: 1,
+      uri: 'https://claude.ai/about',
+      domain: 'claude.ai',
+      logo_uri: 'https://claude.ai/logo.png',
+      connected_at: '2026-01-01T00:00:00.000Z',
+    });
+  });
+
+  it('leaves the address and domain out for an app that publishes none', () => {
+    const resource = account.connectedAppResource({ ...stored, uri: null });
+    expect(resource).not.toHaveProperty('uri');
+    expect(resource).not.toHaveProperty('domain');
+  });
+
+  it('leaves logo_uri out for an app with no picture', () => {
+    expect(
+      account.connectedAppResource({ ...stored, logo: null }),
+    ).not.toHaveProperty('logo_uri');
+  });
+});
+
+/** A client whose `fetch` answers with `answer` and notes what it was asked. */
+function clientAnswering(answer: () => Response, asked: string[] = []) {
+  return new ClientMetadataClient(async (input) => {
+    asked.push(input instanceof Request ? input.url : String(input));
+    return answer();
+  });
+}
+
+describe('fetchResource', () => {
+  it('fetches a document from a public https address', async () => {
+    const asked: string[] = [];
+    const response = await clientAnswering(
+      () => new Response('{"client_id":"x"}', { status: 200 }),
+      asked,
+    ).fetchResource('https://app.example.com/client.json');
+    expect(response.status).toBe(200);
+    expect(await response.text()).toBe('{"client_id":"x"}');
+    expect(asked).toEqual(['https://app.example.com/client.json']);
+  });
+
+  it.each([
+    ['an http address', 'http://app.example.com/client.json'],
+    ['an IP address', 'https://203.0.113.9/client.json'],
+    ['a name on this machine', 'https://localhost/client.json'],
+  ])('refuses %s without asking anyone', async (_label, address) => {
+    const asked: string[] = [];
+    const response = await clientAnswering(
+      () => new Response('x'),
+      asked,
+    ).fetchResource(address);
+    expect(response.status).toBe(400);
+    expect(asked).toEqual([]);
+  });
+
+  it('cuts off a document that is too large', async () => {
+    const response = await clientAnswering(
+      () => new Response('x'.repeat(70_000)),
+    ).fetchResource('https://app.example.com/client.json');
+    expect(response.status).toBe(502);
   });
 });

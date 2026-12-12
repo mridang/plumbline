@@ -47,7 +47,7 @@ afterEach(() => restore());
 
 /** The id of a new scan of example.com. */
 async function scanId(): Promise<string> {
-  const { id } = await services().scans.issueToken('https://example.com/');
+  const { id } = await services().tokens.issue('https://example.com/');
   return id;
 }
 

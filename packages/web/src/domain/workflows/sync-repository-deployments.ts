@@ -8,10 +8,12 @@
  * for a refresh.
  */
 
-import { MAX_REPOS } from '@/domain/modules/github';
+import { MAX_REPOS } from '@/domain/modules/syncing';
 import type { GitHubClient } from '@/lib/github';
 import type { AnalysedRepo, GithubService } from '@/domain/modules/github';
+import type { GithubSyncService } from '@/domain/modules/syncing';
 import type { DomainsService } from '@/domain/modules/domains';
+import type { SitesService } from '@/domain/modules/sites';
 
 /** What a sync found. */
 export interface SyncResult {
@@ -26,9 +28,12 @@ export interface SyncResult {
 /** What the workflow is made of. */
 export interface SyncRepositoryDeploymentsDependencies {
   /** Reads installations and remembers what was found. */
-  readonly github: Pick<GithubService, 'analyseInstallation' | 'links'>;
-  /** Settles a repository's sites. */
-  readonly domains: Pick<DomainsService, 'reconciler' | 'repository'>;
+  readonly github: Pick<GithubService, 'links'>;
+  /** Reads an installation's repositories. */
+  readonly syncing: Pick<GithubSyncService, 'analyseInstallation'>;
+  readonly domains: Pick<DomainsService, 'repository'>;
+  /** Settles a repository's sites from what its sources say. */
+  readonly sites: Pick<SitesService, 'settle'>;
 }
 
 /** Reads an installation's repositories and settles the sites of each. */
@@ -61,18 +66,15 @@ export class SyncRepositoryDeployments {
     installationId: number,
     api: GitHubClient,
   ): Promise<SyncResult> {
-    const { github, domains } = this.#d;
-    const { listed, analysed } = await github.analyseInstallation(api);
-    // Settle each repository's sites from what its file and routes say, and what
-    // its deployments have already reported (those are in the database).
+    const { github, syncing, domains, sites } = this.#d;
+    const { listed, analysed } = await syncing.analyseInstallation(api);
     const { domainsAdded, settled } = await analysed.reduce(
       async (previous, repo) => {
         const state = await previous;
-        const { added, hosts } = await domains.reconciler.settle(
-          userId,
-          repo.full_name,
-          { declared: repo.declared, fallback: repo.fallback },
-        );
+        const { added, hosts } = await sites.settle(userId, repo.full_name, {
+          declared: repo.declared,
+          fallback: repo.fallback,
+        });
         return {
           domainsAdded: state.domainsAdded + added,
           settled: [
@@ -88,8 +90,6 @@ export class SyncRepositoryDeployments {
       Promise.resolve({ domainsAdded: 0, settled: [] as AnalysedRepo[] }),
     );
     await github.links.saveRepos(userId, installationId, settled);
-    // An archived repository still exists, so its sites stay, and a listing cut
-    // short by the limit proves nothing about the rest.
     if (listed.length < MAX_REPOS) {
       const stored = await github.links.listRepos(userId);
       const names = new Set(listed.map((repo) => repo.full_name)).union(

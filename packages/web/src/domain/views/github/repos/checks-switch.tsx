@@ -3,13 +3,15 @@
 import { useRouter } from 'next/navigation';
 import { useId, useState } from 'react';
 
-import { problemText } from '@/domain/modules/http';
+import { ProblemResponses } from '@/domain/modules/http';
 import { cn, POPOVER_ITEM } from '@/lib/ui';
 import { ConfirmDialog } from '@/domain/views/site';
 import { lockedReason } from './checks-control';
 import { setRepoChecks } from './repo-checks';
 import type { ChecksControl } from './checks-control';
 import type { ReactElement } from 'react';
+
+const problemResponses = new ProblemResponses();
 
 /** What turning checks off means, said plainly before it is done. */
 export const PAUSE_WARNING =
@@ -48,7 +50,7 @@ export function useRepoChecks(
     try {
       await setRepoChecks(repo, on);
     } catch (error: unknown) {
-      setProblem(problemText(error, 'Could not change that.'));
+      setProblem(problemResponses.problemText(error, 'Could not change that.'));
       return;
     }
     router.refresh();

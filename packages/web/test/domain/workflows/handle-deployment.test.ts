@@ -1,29 +1,22 @@
 import { describe, expect, it } from '@jest/globals';
-import { GithubApiClient, readGitHubConfig } from '@/domain/modules/github';
-import {
-  CheckResults,
-  FindingDiffer,
-  PreviewBaseline,
-  SuiteRunBuilder,
-} from '@/domain/modules/reports';
+import { GithubApiClient, GitHubSettings } from '@/domain/modules/client';
+import { FindingDiffer, PreviewBaseline } from '@/domain/modules/findings';
+import { CheckResults, SuiteRunBuilder } from '@/domain/modules/outcomes';
 import { CheckSites } from '@/domain/workflows/check-sites';
 import { CheckPreview } from '@/domain/workflows/check-preview';
 import { PublishCheckIssues } from '@/domain/workflows/publish-check-issue';
+import { SuiteConfig } from '@/domain/modules/config';
+import { SiteAddressParser } from '@/domain/modules/addresses';
+import { GlobMatcher } from '@/domain/modules/globs';
+import { RuleEngine } from '@/domain/modules/levels';
 import {
   DeploymentRulesReader,
-  GlobMatcher,
   RepoConfigLoader,
-  RuleEngine,
-  SiteAddressParser,
-  SuiteConfig,
-} from '@/domain/modules/config';
-import { PlanLimits } from '@/domain/modules/queue';
-import {
-  MAX_NEW_ISSUES,
-  RunDispatcher,
-  RunReportWriter,
-  SuitePublisher,
-} from '@/domain/modules/issues';
+} from '@/domain/modules/loader';
+import { PlanLimits } from '@/domain/modules/limits';
+import { RunDispatcher } from '@/domain/modules/dispatching';
+import { RunReportWriter } from '@/domain/modules/wording';
+import { MAX_NEW_ISSUES, SuitePublisher } from '@/domain/modules/publishing';
 import { Services, services } from '@/domain/services';
 import { createDatabase } from '@/domain/db';
 
@@ -34,13 +27,16 @@ import { HandleDeployment } from '@/domain/workflows/handle-deployment';
 import { RULE_SETS, configCatalogue } from '../../helpers/config';
 import { APP_MIGRATIONS } from '../../helpers/db/migrations';
 import { sqliteD1 } from '../../helpers/db/sqlite-d1';
-import { GITHUB_ENV } from '../modules/github/github-test-kit';
+import { GITHUB_ENV } from '../../helpers/github';
 import { captureLogs } from '../../helpers/logs';
 import { graphOf } from '../../helpers/graph';
 import { checkLookup } from '../../helpers/suite-parts';
 import type { RunDeps } from '@/domain/workflows/check-sites';
-import type { SuiteRun } from '@/domain/modules/reports';
-import type { Deployment, GitHubConfig } from '@/domain/modules/github';
+import type { SuiteRun } from '@/domain/modules/outcomes';
+import type { Deployment } from '@/domain/modules/detector';
+import type { GitHubConfig } from '@/domain/modules/client';
+
+const gitHubSettings = new GitHubSettings();
 
 const logs = captureLogs();
 
@@ -55,7 +51,7 @@ const ISSUE_TITLE = /^\[Plumbline\] .+ on site\.test$/u;
 /** Matches a run report link. */
 const RUN_REPORT_LINK = /^https:\/\/plumbline\.test\/r\/[0-9a-f-]{36}$/u;
 
-const config = readGitHubConfig(GITHUB_ENV)!;
+const config = gitHubSettings.readGitHubConfig(GITHUB_ENV)!;
 
 /** A check of the advanced rules that the recommended rules (the live site's) leave out. */
 const ONLY_ADVANCED = Object.keys(RULE_SETS['plumbline:advanced']!).find(
@@ -158,14 +154,14 @@ const handlerOf = (
     domains: graph.domains.repository,
     deployGaps: graph.repositories.deployGaps,
     disabled: graph.repositories.disabled,
-    previewReports: graph.reports.previews,
+    previewReports: graph.previews,
   };
   const api = new GithubApiClient(cfg, fetcher);
   const globs = new GlobMatcher();
   const differ = new FindingDiffer();
   const rules = new RuleEngine(configCatalogue);
   const baseline = new PreviewBaseline(globs);
-  const addresses = new SiteAddressParser(graph.domains, graph.github);
+  const addresses = new SiteAddressParser(graph.domains, graph.detector);
   const suiteConfig = new SuiteConfig(addresses, configCatalogue);
   const writer = new RunReportWriter(baseline, checkLookup);
   const publisher = new SuitePublisher(repos.suite, writer, checkLookup);
@@ -174,7 +170,7 @@ const handlerOf = (
     deployGaps: repos.deployGaps,
     disabled: repos.disabled,
     github: { installationClient: async (id) => api.installationClient(id) },
-    reconciler: graph.domains.reconciler,
+    reconciler: graph.sites,
     rulesReader: new DeploymentRulesReader(
       suiteConfig,
       new RepoConfigLoader(suiteConfig),
@@ -185,7 +181,7 @@ const handlerOf = (
     checkSites: new CheckSites(
       repos.runs,
       repos.domains,
-      new SuiteRunBuilder(graph.reports, new CheckResults()),
+      new SuiteRunBuilder(graph.intake, new CheckResults()),
       suiteConfig,
       rules,
       differ,
@@ -976,9 +972,7 @@ describe('HandleDeployment of a preview', () => {
     expect(link).toMatch(RUN_REPORT_LINK);
     const id = link.split('/').pop()!;
     expect(check?.body['external_id']).toBe(id);
-    expect(
-      await graphOf(db).reports.previews.getPreviewReport(id),
-    ).toMatchObject({
+    expect(await graphOf(db).previews.getPreviewReport(id)).toMatchObject({
       repo: 'acme/site',
       sha: 'abc1234',
       errors: 1,

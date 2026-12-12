@@ -13,7 +13,7 @@
  *
  * `POST /run` streams one line of JSON for each check as it finishes (the page
  * reads them). `POST /jobs` runs the checks of one queued job (see
- * `domain/modules/queue/scan-queue.ts`): the scan queue's consumer gives each job a Durable
+ * `domain/modules/queue/service.ts`): the scan queue's consumer gives each job a Durable
  * Object name of its own, so each job gets a container of its own and jobs run at
  * the same time; the request lives until the job is done and answers 200, or 500
  * so the queue tries again. The container is told to stop soon after its job,
@@ -31,7 +31,7 @@ import { createDatabase } from '@/domain/db';
 
 import { JOBS_PATH } from '@/domain/modules/scans';
 import type { ScanJob } from '@/domain/modules/scans';
-import type { SuiteRun } from '@/domain/modules/reports';
+import type { SuiteRun } from '@/domain/modules/outcomes';
 
 /** The first `=` of a line, splitting a key from its value. */
 const KEY_VALUE_SEPARATOR = /=(.*)/su;
@@ -59,7 +59,6 @@ export const SLOW_PROBE_MS = 3000;
 
 /** What a probe request is about, for a log: the route and the host, port and path it names. */
 export function aboutRequest(path: string, body: string): string {
-  // For a batch, the first item stands for it.
   const fields = Object.fromEntries(
     (body.split('--\n', 1)[0] ?? '')
       .split('\n')
@@ -195,7 +194,6 @@ export class ProbeScanner extends DurableObject<CloudflareEnv> {
         { status: 500 },
       );
     } finally {
-      // Free the container's place for the next job.
       await this.ctx.container
         ?.setInactivityTimeout(AFTER_JOB_IDLE_MS)
         .catch(() => undefined);
@@ -223,8 +221,6 @@ export class ProbeScanner extends DurableObject<CloudflareEnv> {
     if (!container.running) {
       container.start({ enableInternet: true });
     }
-    // Every request renews the idle time, so a scan that goes on for a while
-    // is never cut short by the timeout set when the container started.
     await container.setInactivityTimeout(IDLE_MS);
     const port = container.getTcpPort(PORT);
     const deadline = Date.now() + START_TIMEOUT_MS;
@@ -236,7 +232,7 @@ export class ProbeScanner extends DurableObject<CloudflareEnv> {
           break;
         }
       } catch {
-        // Not listening yet.
+        // the probe is not up yet; try again until the deadline
       }
       if (Date.now() > deadline) {
         return new Response('The probe did not start.', { status: 503 });

@@ -1,57 +1,56 @@
 /**
  * @packageDocumentation
  *
- * Reports and runs: checking a posted report, listing and reading them, the
- * paths of one, and the history of the runs the server made (kept per host)
- * and the reports of pull-request previews.
+ * Reports and runs: listing and reading them, the paths of one, saving the
+ * report a person's browser made, and the history of the runs the server made
+ * (kept per host, the newest 20) with the reports side by side as one list of
+ * runs, newest first. A report is saved against the commit the site was last
+ * known to be at, and a site may be run by hand once every five minutes.
+ *
+ * The module owns the `reports` and `suite_runs` tables and imports no other
+ * module: checking a posted report, the manual-run limit and how a domain is
+ * addressed come in through ports. Other code imports it only through this
+ * barrel and gets the instance from `services()`.
  *
  * @example
  * ```ts
- * const reports = new ReportsService({ checks, limit, domains }, db);
+ * import { services } from '@/domain/services';
+ *
+ * const { reports } = services();
  * const [latest] = await reports.history.latestRuns(userId, host, 1);
+ * const page = await reports.listReports(userId, domainId, 20);
  * ```
  */
 
-export { ReportsService, MAX_REPORT_BYTES } from './service';
-export type { ReportResource } from './service';
-export { runAsReport, suiteRunNumber } from './repositories/runs';
-export type { Run, RunKind, RunSummary } from './repositories/runs';
+export { ReportsService } from './service';
+export {
+  ReportRepository,
+  RunHistoryRepository,
+  RunRecords,
+  RunRepository,
+} from './repository';
+export { RUNS_KEPT } from './model';
 export type {
+  OutcomeResource,
   Report,
   ReportCounts,
-  ReportRepository,
+  ReportResource,
   ReportSummary,
-} from './repositories/records';
-/** The server's runs of a host: recording one and reading the latest. */
-export { RunHistoryRepository, RUNS_KEPT } from './repositories/history';
-export type {
+  Run,
+  RunFinding,
+  RunKind,
+  RunResource,
+  RunSummary,
   RunToStore,
   StoredRun,
   SuiteRunKind,
-} from './repositories/history';
-/** A finding as a server run stores it, and the guard for one read back. */
-export { isRunFinding } from './repositories/findings';
-export type { RunFinding } from './repositories/findings';
-/** The reports behind the checks on pull requests. */
-export { PreviewReportRepository } from './repositories/previews';
-export type { PreviewReportRow } from './repositories/previews';
-/** What a run found, compared with the run before and with a live site. */
-export { PreviewBaseline } from './findings/baseline';
-export type { Baseline, BaselineSite, Comparison } from './findings/baseline';
-export { FindingDiffer } from './findings/differ';
-export type { Changes } from './findings/differ';
-export { CheckResults } from './findings/check-results';
-export type { CheckResult, Finding } from './findings/check-results';
-/** Turning what a scan came to into the run that is stored and reported. */
-export { SuiteRunBuilder } from './run-builder';
-export type { CheckStatus, SuiteRun } from './run-builder';
-export type { ScannedOutcome, ScannedResult } from './scanned';
+} from './model';
 export type {
-  CheckCatalogue,
+  CheckedReport,
   Domain,
   DomainAddressing,
-  EnvironmentMatcher,
   ManualRunLimit,
-  Parsed,
+  NamedOutcome,
+  ReportIntake,
   ReportsPorts,
 } from './ports';

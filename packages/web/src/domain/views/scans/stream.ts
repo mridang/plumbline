@@ -12,7 +12,7 @@
 
 import { ProblemError } from '@/domain/modules/http';
 
-import type { HintInfo, HintOutcome } from '../../modules/scans/outcome';
+import type { HintInfo, HintOutcome } from '../../modules/scans';
 
 /** One line of the stream. */
 export type ScanLine =
@@ -44,8 +44,6 @@ function parseLine(text: string): ScanLine | undefined {
     if (typeof value !== 'object' || value === null || !('type' in value)) {
       throw new ProblemError('The scan sent something unreadable.');
     }
-    // A line of a kind this page does not know is skipped, so the scanner can
-    // grow new lines without breaking pages that are already open.
     return isScanLine(value) ? value : undefined;
   } catch {
     throw new ProblemError('The scan sent something unreadable.');
@@ -96,8 +94,6 @@ export async function readScan(
     try {
       return await readFrom('', false);
     } catch (error) {
-      // Stop reading: cancelling the body tells the Worker, and through it the
-      // scanner, to stop the scan.
       await reader.cancel().catch(() => undefined);
       throw error;
     } finally {

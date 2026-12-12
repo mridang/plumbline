@@ -15,7 +15,7 @@ import {
   appOrigins,
   runtime,
 } from '@/lib/cloudflare';
-import { identifiedFetch } from '@/domain/modules/http';
+import { OutboundFetch } from '@/domain/modules/http';
 import { systemClock } from '@/utils/clock';
 import {
   Aes128GcmEncryptor,
@@ -31,39 +31,58 @@ import {
 import { rateStore } from '@/domain/shell/limits';
 import { settingsOf } from '@/domain/shell/settings';
 import { IdentityService } from '@/domain/modules/identity';
+import { GuardsService } from '@/domain/modules/guards';
 import { BadgeService } from '@/domain/modules/badges';
+import { CHECKS, RULE_SET_DEFS, CheckCatalogue } from '@/domain/modules/checks';
 import {
-  CHECKS,
-  RULE_SET_DEFS,
-  checksInGroup,
-  enabledChecks,
-  expandSelection,
-  findCheck,
-  isCheckId,
-  isGroup,
-} from '@/domain/modules/checks';
-import { ConfigService } from '@/domain/modules/config';
+  CONFIG_FILES,
+  ConfigModel,
+  DEFAULT_RULE_SET,
+  ENVIRONMENTS,
+  OverlayModel,
+  SuiteConfig,
+} from '@/domain/modules/config';
+import { SiteAddressParser } from '@/domain/modules/addresses';
+import { GlobMatcher } from '@/domain/modules/globs';
+import { RuleEngine } from '@/domain/modules/levels';
+import { ConfigSchema } from '@/domain/modules/jsonschema';
+import {
+  DeploymentRulesReader,
+  RepoConfigLoader,
+} from '@/domain/modules/loader';
 import { QueueService } from '@/domain/modules/queue';
-import { DomainsService } from '@/domain/modules/domains';
-import { GithubService, readGitHubConfig } from '@/domain/modules/github';
-import { Broadcaster, LiveService } from '@/domain/modules/live';
+import { PlanLimits } from '@/domain/modules/limits';
+import { TriggerService } from '@/domain/modules/trigger';
+import { DomainsService, MAX_DOMAINS } from '@/domain/modules/domains';
+import { GithubService } from '@/domain/modules/github';
+import { GithubApiClient, GitHubSettings } from '@/domain/modules/client';
+import {
+  DeploymentClassifier,
+  DeploymentDetector,
+} from '@/domain/modules/detector';
+import { GithubSyncService } from '@/domain/modules/syncing';
+import { GithubDeliveryService } from '@/domain/modules/webhooks';
+import { LiveService } from '@/domain/modules/live';
+import { Broadcaster } from '@/domain/modules/streams';
+import { AccessService } from '@/domain/modules/access';
+import { SitesService } from '@/domain/modules/sites';
 import { RepositoriesService } from '@/domain/modules/repositories';
 import { McpService } from '@/domain/mcp';
 import { PushService } from '@/domain/modules/push';
-import {
-  CheckResults,
-  FindingDiffer,
-  PreviewBaseline,
-  ReportsService,
-  SuiteRunBuilder,
-} from '@/domain/modules/reports';
+import { ReportsService } from '@/domain/modules/reports';
+import { ReportIntake } from '@/domain/modules/intake';
+import { PreviewReportRepository } from '@/domain/modules/previews';
+import { FindingDiffer, PreviewBaseline } from '@/domain/modules/findings';
+import { CheckResults, SuiteRunBuilder } from '@/domain/modules/outcomes';
 import { IssuesService } from '@/domain/modules/issues';
-import {
-  ScannerService,
-  ScansService,
-  secondsUntilNextRun,
-  waitMessage,
-} from '@/domain/modules/scans';
+import { RunReportWriter } from '@/domain/modules/wording';
+import { SuitePublisher } from '@/domain/modules/publishing';
+import { FollowingService } from '@/domain/modules/following';
+import { RunDispatcher } from '@/domain/modules/dispatching';
+import { ScannerService, ScansService } from '@/domain/modules/scans';
+import { CooldownService, ManualRunLimit } from '@/domain/modules/cooldown';
+import { TargetsService } from '@/domain/modules/targets';
+import { TokensService } from '@/domain/modules/tokens';
 import {
   ApplyIssueEvent,
   CheckPreview,
@@ -88,9 +107,16 @@ import { getDatabase } from '@/domain/db';
 import type { AppSettings } from '@/domain/shell/settings';
 import type { Catalogue } from '@/domain/modules/config';
 import type { PushSubscriptionStore } from '@/lib/push';
-import type { HubNamespace, HubNotifier } from '@/domain/modules/live';
+import type { HubNotifier } from '@/domain/modules/live';
+import type { HubNamespace } from '@/domain/modules/streams';
 import type { IdentityDependencies } from '@/domain/modules/identity';
 import type { Database } from '@/domain/db';
+import type { SiteStore } from '@/domain/modules/sites';
+
+const outboundFetch = new OutboundFetch();
+const checkCatalogue = new CheckCatalogue();
+const gitHubSettings = new GitHubSettings();
+const manualRunLimit = new ManualRunLimit();
 
 /** What the services reach outside the Worker through, which a test replaces with a real function of its own. */
 export interface ServiceSeams {
@@ -167,23 +193,97 @@ function hubsOf(env: ServiceEnv): HubNamespace | null {
 export const configCatalogue: Catalogue = {
   checks: CHECKS,
   ruleSets: RULE_SET_DEFS,
-  findCheck: (id) => findCheck(id),
-  isCheckId: (id) => isCheckId(id),
-  isGroup: (name) => isGroup(name),
-  checksInGroup: (group) => checksInGroup(group),
+  findCheck: (id) => checkCatalogue.findCheck(id),
+  isCheckId: (id) => checkCatalogue.isCheckId(id),
+  isGroup: (name) => checkCatalogue.isGroup(name),
+  checksInGroup: (group) => checkCatalogue.checksInGroup(group),
 };
+
+/** The JSON Schema of `plumbline.yaml`, built from the reader's own definitions and the catalogue. */
+export const configSchema = new ConfigSchema({
+  files: CONFIG_FILES,
+  environments: ENVIRONMENTS,
+  keys: ConfigModel.schema.shape,
+  overlayKeys: OverlayModel.schema.shape,
+  defaultRuleSet: DEFAULT_RULE_SET,
+});
+
+/**
+ * The intake of posted reports, over the catalogue of checks.
+ *
+ * @param domains - checks a body for fields nobody asked for
+ * @returns the intake
+ */
+function intakeOf(domains: DomainsService): ReportIntake {
+  return new ReportIntake(
+    {
+      has: (id) => checkCatalogue.isCheckId(id),
+      nameOf: (id) => checkCatalogue.findCheck(id)?.name,
+    },
+    { unknownFields: (body, known) => domains.unknownFields(body, known) },
+  );
+}
+
+/**
+ * The services that read `plumbline.yaml` and judge a site by it, built over
+ * the domains and the GitHub module they need.
+ *
+ * @param domains - parses host names
+ * @param detector - knows which hosts are package registries
+ * @returns the address parser, glob matcher, rule engine, reader, loader and rules reader
+ */
+function configParts(domains: DomainsService, detector: DeploymentDetector) {
+  const addresses = new SiteAddressParser(
+    { parseHost: (raw) => domains.parseHost(raw) },
+    { isRegistryHost: (host) => detector.isRegistryHost(host) },
+  );
+  const config = new SuiteConfig(addresses, configCatalogue);
+  const loader = new RepoConfigLoader(config);
+  return {
+    addresses,
+    globs: new GlobMatcher(),
+    levels: new RuleEngine(configCatalogue),
+    config,
+    loader,
+    deploymentRules: new DeploymentRulesReader(config, loader),
+  };
+}
 
 /** Every service of the app, over one database and one set of settings. */
 export class Services {
   readonly scans: ScansService;
+  readonly targets: TargetsService;
+  readonly tokens: TokensService;
+  readonly cooldown: CooldownService;
   readonly domains: DomainsService;
+  readonly intake: ReportIntake;
   readonly reports: ReportsService;
+  readonly previews: PreviewReportRepository;
   readonly github: GithubService;
+  readonly client: GithubApiClient;
+  readonly detector: DeploymentDetector;
+  readonly classifier: DeploymentClassifier;
+  readonly syncing: GithubSyncService;
+  readonly webhooks: GithubDeliveryService;
+  readonly access: AccessService;
+  readonly sites: SitesService;
   readonly repositories: RepositoriesService;
-  readonly config: ConfigService;
+  readonly addresses: SiteAddressParser;
+  readonly globs: GlobMatcher;
+  readonly levels: RuleEngine;
+  readonly config: SuiteConfig;
+  readonly loader: RepoConfigLoader;
+  readonly deploymentRules: DeploymentRulesReader;
   readonly queue: QueueService;
+  readonly limits: PlanLimits;
+  readonly trigger: TriggerService;
   readonly issues: IssuesService;
+  readonly wording: RunReportWriter;
+  readonly publishing: SuitePublisher;
+  readonly following: FollowingService;
+  readonly dispatching: RunDispatcher;
   readonly identity: IdentityService;
+  readonly guards: GuardsService;
   readonly badges: BadgeService;
   readonly live: LiveService;
   readonly push: PushService;
@@ -211,125 +311,122 @@ export class Services {
    * @param env - the Worker's settings
    */
   constructor(db: Database, env: ServiceEnv) {
-    // The settings are checked once here; a bad value fails the graph's build.
     const settings = settingsOf(env);
     const background = (work: Promise<unknown>): void => {
       runtime.runInBackground(work);
     };
-    // The scan queue, when the Worker has one: built here, the one place that connects a binding.
     const scanQueue = env.SCAN_QUEUE
       ? new CloudflareQueue(env.SCAN_QUEUE)
       : undefined;
     const scanner = new ScannerService();
-    const outbound: typeof fetch = identifiedFetch(
+    const outbound: typeof fetch = outboundFetch.identifiedFetch(
       env.fetcher ?? (async (input, init) => fetch(input, init)),
     );
     const webPush = (
       subject: string,
       store: PushSubscriptionStore,
     ): WebPush | null => webPusher(settings, subject, store);
-    this.scans = new ScansService({
-      store: rateStore(db),
-      secret: settings.SCAN_SECRET,
-      probe: env.PROBE,
-      clock: systemClock,
-      random: Math.random,
-      background,
-    });
+    this.scans = new ScansService(env.PROBE, Math.random);
+    this.targets = new TargetsService();
+    this.tokens = new TokensService(settings.SCAN_SECRET, systemClock);
+    this.cooldown = cooldownOf(db, background);
     this.domains = new DomainsService(
-      { read: (input) => this.scans.read(input) },
-      { enabledChecks, expandSelection },
+      { read: (input) => this.targets.read(input) },
+      checkCatalogue,
       db,
     );
+    this.intake = intakeOf(this.domains);
     this.reports = new ReportsService(
       {
-        checks: {
-          has: (id) => isCheckId(id),
-          nameOf: (id) => findCheck(id)?.name,
-        },
-        limit: { secondsUntilNextRun, waitMessage },
-        domains: {
-          unknownFields: (body, known) =>
-            this.domains.unknownFields(body, known),
-          domainPath: (id) => this.domains.domainPath(id),
-        },
+        intake: this.intake,
+        limit: manualRunLimit,
+        domains: { domainPath: (id) => this.domains.domainPath(id) },
       },
       db,
     );
+    this.previews = new PreviewReportRepository(db);
     this.findDueSites = new FindDueSites(db);
-    this.identity = new IdentityService({
-      githubLinks: {
-        hasLink: async (userId) =>
-          (await this.github.links.getLink(userId)) !== undefined,
-      },
-      onGitHubSignIn: async (appUserId, accessToken) =>
-        this.linkGithubAccount.run(appUserId, accessToken),
-      db,
-      config: authSettings(settings),
-      origins: appOrigins,
-      fetcher: outbound,
-    });
+    const identity = identityParts(this, db, settings, outbound);
+    this.identity = identity.identity;
+    this.guards = identity.guards;
+    this.access = new AccessService(db);
+    this.sites = new SitesService(siteStoreOf(this.domains));
     this.repositories = new RepositoriesService(db, ...repositoriesPorts(this));
-    this.github = new GithubService({
+    this.client = new GithubApiClient(
+      gitHubSettings.readGitHubConfig(settings),
+      outbound,
+    );
+    this.github = new GithubService({ db, api: this.client });
+    this.detector = new DeploymentDetector({
+      parseHost: (raw) => this.domains.parseHost(raw),
+    });
+    this.classifier = new DeploymentClassifier({
+      parse: (value) => this.addresses.parse(value),
+    });
+    this.syncing = new GithubSyncService(this.detector, {
+      loadConfig: async (...args) => this.loader.loadConfig(...args),
+    });
+    this.webhooks = new GithubDeliveryService({
       db,
+      classifier: this.classifier,
+      github: this.github.links,
+      deployments: this.detector,
+      githubApi: this.client,
       disabled: this.repositories.disabled,
-      hosts: { parseHost: (raw) => this.domains.parseHost(raw) },
-      addresses: { parse: (value) => this.config.addresses.parse(value) },
-      configs: {
-        loadConfig: async (...args) => this.config.loader.loadConfig(...args),
-      },
-      config: readGitHubConfig(settings),
-      fetcher: outbound,
-      ...githubWorkflowPorts(this, scanQueue),
       origins: appOrigins,
-      background,
+      runInBackground: background,
+      ...githubWorkflowPorts(this, scanQueue),
     });
-    this.config = new ConfigService({
-      hosts: { parseHost: (raw) => this.domains.parseHost(raw) },
-      registries: {
-        isRegistryHost: (host) => this.github.isRegistryHost(host),
-      },
-      catalogue: configCatalogue,
+    const parts = configParts(this.domains, this.detector);
+    this.addresses = parts.addresses;
+    this.globs = parts.globs;
+    this.levels = parts.levels;
+    this.config = parts.config;
+    this.loader = parts.loader;
+    this.deploymentRules = parts.deploymentRules;
+    this.limits = new PlanLimits();
+    this.queue = new QueueService(db, {
+      keyOf: (job) => scanner.keyOf(job),
+      runJobThrough: async (namespace, name, job) =>
+        scanner.runJobThrough(namespace, name, job),
     });
-    this.queue = new QueueService({
-      db,
-      dueSites: this.findDueSites,
-      installations: queueInstallations(this),
-      scanner: {
-        keyOf: (job) => scanner.keyOf(job),
-        runJobThrough: async (namespace, name, job) =>
-          scanner.runJobThrough(namespace, name, job),
-      },
-      sender: scanQueue,
-    });
-    const baseline = new PreviewBaseline(this.config.globs);
-    this.issues = new IssuesService(db, {
-      checks: { lookup: (id) => findCheck(id), has: (id) => isCheckId(id) },
-      comparisons: baseline,
-      github: issuesGithub(this),
-    });
+    this.trigger = new TriggerService(
+      this.findDueSites,
+      triggerInstallations(this),
+      this.queue,
+      this.limits,
+      scanQueue,
+    );
+    const baseline = new PreviewBaseline(this.globs);
+    const issueGroup = issuePartsOf(this, db, baseline);
+    this.issues = issueGroup.issues;
+    this.wording = issueGroup.wording;
+    this.publishing = issueGroup.publishing;
+    this.dispatching = issueGroup.dispatching;
+    this.following = issueGroup.following;
     const differ = new FindingDiffer();
-    const runBuilder = new SuiteRunBuilder(this.reports, new CheckResults());
+    const runBuilder = new SuiteRunBuilder(this.intake, new CheckResults());
     this.checkSites = new CheckSites(
       this.reports.history,
       this.domains.repository,
       runBuilder,
-      this.config.parser,
-      this.config.rules,
+      this.config,
+      this.levels,
       differ,
-      this.issues.report,
-      this.queue.limits,
+      this.wording,
+      this.limits,
     );
-    const { publisher, dispatcher } = this.issues;
+    const publisher = this.publishing;
+    const dispatcher = this.dispatching;
     this.handleDeployment = new HandleDeployment({
       deployGaps: this.repositories.deployGaps,
       disabled: this.repositories.disabled,
       github: this.github,
-      reconciler: this.domains.reconciler,
-      rulesReader: this.config.deploymentRules,
+      reconciler: this.sites,
+      rulesReader: this.deploymentRules,
       publisher,
-      globs: this.config.globs,
-      addresses: this.config.addresses,
+      globs: this.globs,
+      addresses: this.addresses,
       checkSites: this.checkSites,
       publishCheckIssues: new PublishCheckIssues({
         domains: this.domains.repository,
@@ -341,14 +438,16 @@ export class Services {
     this.runQueuedScan = new RunQueuedScan({
       disabled: this.repositories.disabled,
       github: this.github,
-      limits: this.queue.limits,
+      limits: this.limits,
       checkSites: this.checkSites,
       handleDeployment: this.handleDeployment,
     });
     this.collectScanRun = new CollectScanRun({ scanner, runBuilder });
     this.syncRepositoryDeployments = new SyncRepositoryDeployments({
       github: this.github,
+      syncing: this.syncing,
       domains: this.domains,
+      sites: this.sites,
     });
     this.syncInstallation = new SyncInstallation({
       github: this.github,
@@ -360,16 +459,16 @@ export class Services {
     });
     this.applyIssueEvent = new ApplyIssueEvent({
       disabled: this.repositories.disabled,
-      issues: this.issues,
+      following: this.following,
     });
     this.pauseRepository = new PauseRepository({
       disabled: this.repositories.disabled,
-      issues: this.issues,
+      following: this.following,
       background,
     });
     this.linkGithubAccount = new LinkGithubAccount({
       github: this.github,
-      repositories: this.repositories,
+      access: this.access,
     });
     this.push = new PushService(
       db,
@@ -383,7 +482,7 @@ export class Services {
       db,
       this.domains.repository,
       this.push.repository,
-      this.repositories.access,
+      this.access,
       hubNotifierOf(env),
       settings.VAPID_SUBJECT
         ? webPush(settings.VAPID_SUBJECT, this.push.repository)
@@ -479,14 +578,14 @@ function webPusher(
 }
 
 /**
- * What the queue asks of the GitHub module and the installation sync.
+ * What the trigger asks of the GitHub module and the installation sync.
  *
  * @param graph - the services, whose members are read when a call is made
- * @returns the queue's installations port
+ * @returns the trigger's installations port
  */
-function queueInstallations(
+function triggerInstallations(
   graph: Services,
-): ConstructorParameters<typeof QueueService>[0]['installations'] {
+): ConstructorParameters<typeof TriggerService>[1] {
   return {
     isConfigured: () => graph.github.config !== null,
     staleInstallation: async (before) =>
@@ -500,6 +599,72 @@ function queueInstallations(
 }
 
 /**
+ * Builds the sign-in service and the guards that read its sessions.
+ *
+ * @param graph - the graph being built, read for the GitHub link and account workflows
+ * @param db - the database
+ * @param settings - the checked settings
+ * @param outbound - the fetch the services call out with
+ * @returns the identity service and the guards
+ */
+function identityParts(
+  graph: Services,
+  db: Database,
+  settings: ReturnType<typeof settingsOf>,
+  outbound: typeof fetch,
+) {
+  const identity = new IdentityService({
+    githubLinks: {
+      hasLink: async (userId) =>
+        (await graph.github.links.getLink(userId)) !== undefined,
+    },
+    onGitHubSignIn: async (appUserId, accessToken) =>
+      graph.linkGithubAccount.run(appUserId, accessToken),
+    db,
+    config: authSettings(settings),
+    origins: appOrigins,
+    fetcher: outbound,
+  });
+  const guards = new GuardsService({
+    sessions: {
+      session: async (headers, live) => identity.session(headers, live),
+    },
+    users: identity.users,
+    origins: appOrigins,
+  });
+  return { identity, guards };
+}
+
+/**
+ * Builds the issue modules in the order they depend on each other.
+ *
+ * @param graph - the graph being built, read for GitHub access
+ * @param db - the database
+ * @param baseline - compares a preview with its live site
+ * @returns the store, the words, the publisher, the dispatcher and the follow-up
+ */
+function issuePartsOf(
+  graph: Services,
+  db: Database,
+  baseline: PreviewBaseline,
+) {
+  const checkLookup = {
+    lookup: (id: string) => checkCatalogue.findCheck(id),
+    has: (id: string) => checkCatalogue.isCheckId(id),
+  };
+  const issues = new IssuesService(db);
+  const wording = new RunReportWriter(baseline, checkLookup);
+  const publishing = new SuitePublisher(issues.state, wording, checkLookup);
+  const dispatching = new RunDispatcher(wording);
+  const following = new FollowingService(
+    issues.state,
+    publishing,
+    issuesGithub(graph),
+  );
+  return { issues, wording, publishing, dispatching, following };
+}
+
+/**
  * What the issues module asks of the GitHub module.
  *
  * @param graph - the services, whose members are read when a call is made
@@ -507,7 +672,7 @@ function queueInstallations(
  */
 function issuesGithub(
   graph: Services,
-): ConstructorParameters<typeof IssuesService>[1]['github'] {
+): ConstructorParameters<typeof FollowingService>[2] {
   return {
     installationOfRepo: async (repo) =>
       graph.github.links.installationOfRepo(repo),
@@ -530,15 +695,14 @@ function previewChecker(
   baseline: PreviewBaseline,
   differ: FindingDiffer,
 ): CheckPreview {
-  const { publisher, dispatcher } = graph.issues;
   return new CheckPreview({
     runs: graph.reports.history,
     domains: graph.domains.repository,
-    previewReports: graph.reports.previews,
+    previewReports: graph.previews,
     domainsService: graph.domains,
-    publisher,
-    dispatcher,
-    rules: graph.config.rules,
+    publisher: graph.publishing,
+    dispatcher: graph.dispatching,
+    rules: graph.levels,
     baseline,
     differ,
   });
@@ -553,15 +717,15 @@ function previewChecker(
  */
 function githubWorkflowPorts(
   graph: Services,
-  scanQueue: Parameters<QueueService['scans']['enqueueScan']>[0],
+  scanQueue: Parameters<QueueService['enqueueScan']>[0],
 ): Pick<
-  ConstructorParameters<typeof GithubService>[0],
+  ConstructorParameters<typeof GithubDeliveryService>[0],
   'jobs' | 'issueEvents' | 'rereads'
 > {
   return {
     jobs: {
       enqueue: async (job) =>
-        graph.queue.scans.enqueueScan(scanQueue, {
+        graph.queue.enqueueScan(scanQueue, {
           kind: 'deployment',
           ...job,
         }),
@@ -575,6 +739,46 @@ function githubWorkflowPorts(
         await graph.syncInstallation.run(userId, installationId);
       },
     },
+  };
+}
+
+/**
+ * The cooldown between scans, counting in the shared counters of the database.
+ *
+ * @param db - the database the counters are in
+ * @param background - runs work after the response has been sent
+ * @returns the cooldown service
+ */
+function cooldownOf(
+  db: Database,
+  background: (work: Promise<unknown>) => void,
+): CooldownService {
+  return new CooldownService(
+    rateStore(db),
+    systemClock,
+    Math.random,
+    background,
+  );
+}
+
+/**
+ * What the sites module asks of the domains: the person's stored sites.
+ *
+ * @param domains - the domains service that owns the table
+ * @returns the store the sites module reads and changes sites through
+ */
+function siteStoreOf(domains: DomainsService): SiteStore {
+  const { repository } = domains;
+  return {
+    maxSites: MAX_DOMAINS,
+    countSites: async (userId) => repository.countDomains(userId),
+    findSiteByHost: async (userId, host) =>
+      repository.findDomainByHost(userId, host),
+    listSitesOfRepo: async (userId, repo) =>
+      repository.listDomainsOfRepo(userId, repo),
+    addSite: async (userId, host, repo, origin) =>
+      repository.addDomain(userId, host, repo, origin),
+    deleteSites: async (userId, ids) => repository.deleteSites(userId, ids),
   };
 }
 

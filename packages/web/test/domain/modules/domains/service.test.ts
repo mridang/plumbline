@@ -1,8 +1,10 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { CHECKS, checksInGroup } from '@/domain/modules/checks';
+import { CHECKS, CheckCatalogue } from '@/domain/modules/checks';
 import { testServices } from '../../../helpers/graph';
 import type { Domain } from '@/domain/modules/domains';
+
+const checkCatalogue = new CheckCatalogue();
 
 const resources = testServices().domains;
 
@@ -118,7 +120,7 @@ describe('parseCheckNames', () => {
   it('expands a group into its checks', () => {
     expect(resources.parseCheckNames(['email'], 'checks')).toEqual({
       ok: true,
-      value: checksInGroup('email').map((check) => check.id),
+      value: checkCatalogue.checksInGroup('email').map((check) => check.id),
     });
   });
 

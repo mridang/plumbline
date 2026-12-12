@@ -1,8 +1,10 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { CHECKS, findCheck } from '@/domain/modules/checks';
+import { CHECKS, CheckCatalogue } from '@/domain/modules/checks';
 import { savedScan } from '@/domain/views/github/saved-scan';
 import type { ReportResource } from '@/domain/modules/reports';
+
+const checkCatalogue = new CheckCatalogue();
 
 const REPORT: ReportResource = {
   id: 'r1',
@@ -55,7 +57,7 @@ describe('savedScan', () => {
   });
 
   it('describes a known check from the list of checks', () => {
-    const check = findCheck('csp');
+    const check = checkCatalogue.findCheck('csp');
     expect(scan.hints[0]).toEqual({
       id: 'csp',
       name: check?.name,

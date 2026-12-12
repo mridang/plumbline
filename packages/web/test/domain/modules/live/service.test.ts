@@ -1,9 +1,8 @@
 import { describe, expect, it } from '@jest/globals';
 import { createDatabase } from '@/domain/db';
-
-import { Broadcaster } from '@/domain/modules/live/hub/broadcaster';
+import { Broadcaster } from '@/domain/modules/streams';
 import { DurableObjectChannel } from '@/lib/cloudflare';
-import { LiveService } from '@/domain/modules/live/service';
+import { ChangeNarrator, LiveService } from '@/domain/modules/live/service';
 import {
   Aes128GcmEncryptor,
   Es256VapidSigner,
@@ -14,14 +13,13 @@ import {
   WebPushSender,
 } from '@/lib/push';
 import { systemClock } from '@/utils/clock';
-
 import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
 import { sqliteD1 } from '../../../helpers/db/sqlite-d1';
 import { double } from '../../../helpers/double';
 import { captureLogs } from '../../../helpers/logs';
 import { graphOf } from '../../../helpers/graph';
+import type { HubNamespace } from '@/domain/modules/streams';
 import type { PushTransport } from '@/lib/push';
-import type { HubNamespace } from '@/domain/modules/live/hub/broadcaster';
 
 captureLogs();
 
@@ -122,7 +120,7 @@ async function setup(withPush = true, push = pushService()) {
       db,
       graphOf(db).domains.repository,
       store,
-      graphOf(db).repositories.access,
+      graphOf(db).access,
       namespace
         ? new Broadcaster(
             new DurableObjectChannel(
@@ -149,8 +147,8 @@ const found = (errors: number, warnings = 0) => ({
 describe('LiveService, for everyone who can see the repository', () => {
   it('tells the person it belongs to and each person who can see its repository, and no one else', async () => {
     const { db, raw, live } = await setup();
-    await graphOf(db).repositories.access.replaceAccess(2, ['acme/site']);
-    await graphOf(db).repositories.access.replaceAccess(3, ['acme/other']);
+    await graphOf(db).access.replaceAccess(2, ['acme/site']);
+    await graphOf(db).access.replaceAccess(3, ['acme/other']);
     const hub = hubs();
     await live(hub.namespace).started(1, site, 'now');
     expect(hub.told.toSorted((a, b) => Number(a > b) - Number(a < b))).toEqual([
@@ -167,7 +165,7 @@ describe('LiveService, for everyone who can see the repository', () => {
   it('sends the push to their subscriptions too', async () => {
     const push = pushService();
     const { db, store, live } = await setup(true, push);
-    await graphOf(db).repositories.access.replaceAccess(2, ['acme/site']);
+    await graphOf(db).access.replaceAccess(2, ['acme/site']);
     const device = await keys();
     await store.upsert(
       {
@@ -295,5 +293,55 @@ describe('LiveService', () => {
         at: 'now',
       }),
     ).resolves.toBeUndefined();
+  });
+});
+
+const narrator = new ChangeNarrator();
+
+describe('problemsIn', () => {
+  it('counts errors and warnings, not hints', () => {
+    expect(narrator.problemsIn({ errors: 2, warnings: 3, hints: 9 })).toBe(5);
+  });
+});
+
+describe('describeChange', () => {
+  it('says a site that did not answer', () => {
+    expect(narrator.describeChange('a.test', found(0), null)?.title).toBe(
+      'a.test did not answer',
+    );
+  });
+
+  it('says nothing about a first check that found no errors', () => {
+    expect(narrator.describeChange('a.test', null, found(0, 4))).toBeNull();
+  });
+
+  it('says a first check that found errors', () => {
+    expect(narrator.describeChange('a.test', null, found(2, 1))?.title).toBe(
+      'a.test is broken',
+    );
+  });
+
+  it('says a site broke, with the number it had before', () => {
+    const message = narrator.describeChange('a.test', found(0, 2), found(3, 2));
+    expect(message?.title).toBe('a.test is broken');
+    expect(message?.body).toBe('Now 5 problems, 3 of them errors (was 2).');
+  });
+
+  it('says a site was fixed', () => {
+    const message = narrator.describeChange('a.test', found(2), found(0, 1));
+    expect(message?.title).toBe('a.test is fixed');
+    expect(message?.body).toContain('1 problem left (was 2)');
+  });
+
+  it('says the number of problems changed while it stayed broken', () => {
+    const message = narrator.describeChange('a.test', found(2), found(5));
+    expect(message?.title).toBe('a.test changed');
+    expect(message?.body).toBe('Now 5 problems (was 2).');
+  });
+
+  it('says nothing when the number is the same', () => {
+    expect(
+      narrator.describeChange('a.test', found(2, 1), found(1, 2)),
+    ).toBeNull();
   });
 });

@@ -6,8 +6,10 @@ import {
   HowItWorks,
   WaysIn,
 } from '@/domain/views/site';
-import { CHECKS, SECTIONS, checksPerSection } from '@/domain/modules/checks';
+import { CHECKS, SECTIONS, CheckCatalogue } from '@/domain/modules/checks';
 import type { ReactElement } from 'react';
+
+const checkCatalogue = new CheckCatalogue();
 
 /**
  * The front page: the scanner first, then what it checks, how a scan works,
@@ -16,7 +18,7 @@ import type { ReactElement } from 'react';
  * about a scan is stored. The page is the same for everyone, so it can be cached.
  */
 export default function Home(): ReactElement {
-  const counts = checksPerSection();
+  const counts = checkCatalogue.checksPerSection();
   return (
     <>
       <script

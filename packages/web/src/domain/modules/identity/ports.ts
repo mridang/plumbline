@@ -5,6 +5,17 @@
  * port with an object built from another module's service.
  */
 
+/** The session a cookie stands for, as far as other modules read it. */
+export interface AuthSession {
+  /** The person the session belongs to. */
+  readonly user: {
+    /** The sign-in system's id for the person. */
+    readonly id: string;
+    /** The app's own id for the person, once their record is linked. */
+    readonly appUserId?: unknown;
+  };
+}
+
 /** Whether a person has linked a GitHub account to theirs. */
 export interface GithubLinkLookup {
   /**

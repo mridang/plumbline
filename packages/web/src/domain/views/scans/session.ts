@@ -7,10 +7,12 @@
  * here knows how.
  */
 
-import { ensureOk, ProblemError } from '@/domain/modules/http';
+import { ProblemError, ProblemResponses } from '@/domain/modules/http';
 
 import { readScan } from './stream';
-import type { HintInfo, HintOutcome } from '../../modules/scans/outcome';
+import type { HintInfo, HintOutcome } from '../../modules/scans';
+
+const problemResponses = new ProblemResponses();
 
 /** What the page is told as a scan goes on. */
 export interface ScanCallbacks {
@@ -42,7 +44,7 @@ async function startScan(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify({ url: input }),
   });
-  await ensureOk(response);
+  await problemResponses.ensureOk(response);
   return response.json<{ id: string }>();
 }
 
@@ -62,7 +64,7 @@ export async function runScan(
     `/api/scans/${encodeURIComponent(scan.id)}/run`,
     { method: 'POST' },
   );
-  await ensureOk(response);
+  await problemResponses.ensureOk(response);
   if (!response.body) {
     throw new ProblemError('The scan stopped.');
   }
@@ -88,7 +90,7 @@ export async function runScan(
     ) {
       callbacks.onOutcome(line.outcome);
     } else {
-      // Other lines, and outcomes this run did not choose, are not shown.
+      // other lines carry nothing for the callbacks
     }
   });
 

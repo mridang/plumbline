@@ -19,10 +19,13 @@ import {
   suiteRuns,
   userRepositories,
 } from '@/domain/db/schema';
-import { cutoffOf } from '@/domain/modules/repositories';
-import { stateOf } from '@/domain/modules/domains';
+import { AccessWindow } from '@/domain/modules/access';
+import { SiteStanding } from '@/domain/modules/domains';
 import type { SiteState } from '@/domain/modules/domains';
 import type { Database } from '@/lib/cloudflare';
+
+const accessWindow = new AccessWindow();
+const siteStanding = new SiteStanding();
 
 /** Orders repository names as `localeCompare` does, without a collator per call. */
 const collator = new Intl.Collator();
@@ -196,7 +199,7 @@ export class SiteOverview {
                 .where(
                   and(
                     eq(userRepositories.user_id, userId),
-                    sql`${userRepositories.granted_at} > ${cutoffOf(now)}`,
+                    sql`${userRepositories.granted_at} > ${accessWindow.cutoffOf(now)}`,
                   ),
                 ),
             ),
@@ -221,7 +224,7 @@ export class SiteOverview {
         const site: SiteStatus = {
           id: row.id,
           host: row.host,
-          state: stateOf(row, now),
+          state: siteStanding.stateOf(row, now),
           errors: row.errors ?? 0,
           warnings: row.warnings ?? 0,
           hints: row.hints ?? 0,

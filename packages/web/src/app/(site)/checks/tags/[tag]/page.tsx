@@ -2,10 +2,12 @@ import { notFound } from 'next/navigation';
 
 import { pageMetadata } from '@/app/_metadata';
 import { ChecksShell, TagView, usedTags } from '@/domain/views/checks';
-import { parseView, tagPath } from '@/domain/modules/checks';
+import { CheckBrowser } from '@/domain/modules/checks';
 import type { SearchParams } from '@/domain/modules/checks';
 import type { ReactElement } from 'react';
 import type { Metadata } from 'next';
+
+const checkBrowser = new CheckBrowser();
 
 /** The dynamic part of the address: the tag. */
 interface Props {
@@ -24,7 +26,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return pageMetadata({
     title: `Rules tagged ${tag}`,
     description: `Every Plumbline rule that carries the ${tag} tag, across areas.`,
-    path: tagPath(tag),
+    path: checkBrowser.tagPath(tag),
     index: true,
   });
 }
@@ -40,7 +42,7 @@ export default async function TagPage({
   }
   return (
     <ChecksShell here={{ kind: 'tags' }}>
-      <TagView tag={tag} view={parseView(await searchParams)} />
+      <TagView tag={tag} view={checkBrowser.parseView(await searchParams)} />
     </ChecksShell>
   );
 }

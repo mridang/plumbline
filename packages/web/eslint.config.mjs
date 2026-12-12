@@ -590,21 +590,40 @@ export default [
     ]),
   ),
   {
-    // The Worker's entry additions export the Durable Objects by name. They
-    // are kept out of the barrels so that nothing built for the pages imports
-    // `cloudflare:workers`, so this one file reaches `UserHub` by its module.
-    files: ['src/domain/worker-extras.ts'],
+    // Modules and workflows export classes, plus the types and constants their
+    // callers need. Behaviour lives in a class that gets what it uses through
+    // its constructor; there is no exported free function and no exported
+    // arrow function.
+    files: [
+      'src/domain/modules/**/*.ts',
+      'src/domain/modules/**/*.tsx',
+      'src/domain/workflows/**/*.ts',
+    ],
     rules: {
-      'no-restricted-imports': [
+      'no-restricted-syntax': [
         'error',
-        restrict(
-          libraryDeep(null),
-          {
-            regex: '^@/domain/modules/(?!live/hub/user-hub$)[^/]+/.+',
-            message: 'Import a module through its index.ts.',
-          },
-          NO_APP,
-        ),
+        {
+          selector: 'ExportNamedDeclaration > FunctionDeclaration',
+          message:
+            'Export a class, not a function: put the behaviour in a class with constructor injection.',
+        },
+        {
+          selector: 'ExportDefaultDeclaration > FunctionDeclaration',
+          message:
+            'Export a class, not a function: put the behaviour in a class with constructor injection.',
+        },
+        {
+          selector:
+            'ExportNamedDeclaration > VariableDeclaration > VariableDeclarator[init.type=/^(ArrowFunctionExpression|FunctionExpression)$/]',
+          message:
+            'Export a class, not a function constant: put the behaviour in a class with constructor injection.',
+        },
+        {
+          selector:
+            'ExportDefaultDeclaration > :matches(ArrowFunctionExpression, FunctionExpression)',
+          message:
+            'Export a class, not a function: put the behaviour in a class with constructor injection.',
+        },
       ],
     },
   },
@@ -613,7 +632,7 @@ export default [
     files: [
       'test/domain/mcp/http.test.ts',
       'test/domain/workflows/handle-deployment.test.ts',
-      'test/domain/modules/issues/publisher.test.ts',
+      'test/domain/modules/publishing/service.test.ts',
     ],
     rules: { 'sonarjs/max-lines': 'off' },
   },

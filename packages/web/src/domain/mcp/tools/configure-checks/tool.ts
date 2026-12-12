@@ -7,12 +7,7 @@
 
 import { z } from 'zod';
 import { toolArgs, toolEffects, toolResults } from '@/lib/mcp';
-import {
-  applyChoice,
-  CHECKS,
-  enabledChecks,
-  expandSelection,
-} from '@/domain/modules/checks';
+import { CHECKS, CheckCatalogue } from '@/domain/modules/checks';
 
 import { DomainTool } from '../domain-tool';
 import { CHECK_NAMES, DOMAIN } from '../schemas';
@@ -24,6 +19,8 @@ import type {
 } from '@/lib/mcp';
 import type { Domain } from '@/domain/modules/domains';
 import type { ToolContent, ToolContext } from '../../tool-context';
+
+const checkCatalogue = new CheckCatalogue();
 
 export class ConfigureChecksTool extends DomainTool<'configure_checks'> {
   readonly name = 'configure_checks';
@@ -63,8 +60,12 @@ export class ConfigureChecksTool extends DomainTool<'configure_checks'> {
     args: ToolArgs,
     { user, graph }: ToolContext,
   ): Promise<ToolResult<ToolContent>> {
-    const enable = expandSelection(toolArgs.stringListArg(args['enable']));
-    const disable = expandSelection(toolArgs.stringListArg(args['disable']));
+    const enable = checkCatalogue.expandSelection(
+      toolArgs.stringListArg(args['enable']),
+    );
+    const disable = checkCatalogue.expandSelection(
+      toolArgs.stringListArg(args['disable']),
+    );
     const unknown = [...enable.unknown, ...disable.unknown];
     if (unknown.length > 0) {
       return toolResults.errorResult(
@@ -75,7 +76,7 @@ export class ConfigureChecksTool extends DomainTool<'configure_checks'> {
       );
     }
     const start = args['all'] === true ? null : domain.checks;
-    const chosen = applyChoice(start, {
+    const chosen = checkCatalogue.applyChoice(start, {
       enable: enable.ids,
       disable: disable.ids,
     });
@@ -84,7 +85,7 @@ export class ConfigureChecksTool extends DomainTool<'configure_checks'> {
       domain.id,
       chosen,
     );
-    const count = enabledChecks(chosen).length;
+    const count = checkCatalogue.enabledChecks(chosen).length;
     const changed = [
       ...enable.ids
         .slice(0, 5)

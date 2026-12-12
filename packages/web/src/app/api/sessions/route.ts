@@ -9,7 +9,7 @@ import { NextResponse } from 'next/server';
 import { services } from '@/domain/services';
 
 export async function DELETE(request: Request): Promise<NextResponse> {
-  const caller = await services().identity.requireSignedIn(request);
+  const caller = await services().guards.request.requireSignedIn(request);
   if (!caller.ok) {
     return caller.response;
   }

@@ -1,19 +1,7 @@
 import Link from 'next/link';
 
 import { Badge, CodeBlock } from '@/lib/ui';
-import {
-  SECTIONS,
-  areaPath,
-  byArea,
-  bySubsection,
-  filterRules,
-  rulesOfArea,
-  rulesOfSet,
-  setPath,
-  tierCounts,
-  yamlFor,
-  findRuleSet,
-} from '@/domain/modules/checks';
+import { SECTIONS, CheckBrowser, RuleSets } from '@/domain/modules/checks';
 import { intl } from '@/utils/intl';
 import { Kicker, Label, Lead, PageTitle, Rich } from './parts';
 import { AreaFolds, SubsectionTable, hasManyTiers } from './rule-table';
@@ -21,6 +9,9 @@ import { setTitle } from './side-nav';
 import { Toolbar } from './toolbar';
 import type { View } from '@/domain/modules/checks';
 import type { ReactElement } from 'react';
+
+const checkBrowser = new CheckBrowser();
+const ruleSets = new RuleSets();
 
 /** The kicker over a set's title, by what kind of set it is. */
 const KICKERS = {
@@ -34,17 +25,17 @@ export function SetView({
   id,
   view,
 }: Readonly<{ id: string; view: View }>): ReactElement {
-  const set = findRuleSet(id);
-  const rules = rulesOfSet(id);
-  const shown = filterRules(rules, view);
-  const path = setPath(id);
-  const tiers = tierCounts(rules);
+  const set = ruleSets.findRuleSet(id);
+  const rules = checkBrowser.rulesOfSet(id);
+  const shown = checkBrowser.filterRules(rules, view);
+  const path = checkBrowser.setPath(id);
+  const tiers = checkBrowser.tierCounts(rules);
   const parts = (['recommended', 'advanced', 'experimental'] as const)
     .flatMap((tier) =>
       tiers[tier] > 0 ? [`${intl.formatCount(tiers[tier])} ${tier}`] : [],
     )
     .join(' · ');
-  const areas = byArea(rules);
+  const areas = checkBrowser.byArea(rules);
   const many = hasManyTiers(rules);
   return (
     <>
@@ -85,7 +76,9 @@ export function SetView({
           <div className="p-6">
             <Label>Use it</Label>
             <div className="mt-2 max-w-md">
-              <CodeBlock label={`Using ${id}`}>{yamlFor(id)}</CodeBlock>
+              <CodeBlock label={`Using ${id}`}>
+                {checkBrowser.yamlFor(id)}
+              </CodeBlock>
             </div>
           </div>
         </div>
@@ -95,7 +88,7 @@ export function SetView({
             {areas.map(({ section, rules: inArea }) => (
               <Link
                 key={section.id}
-                href={areaPath(section.id)}
+                href={checkBrowser.areaPath(section.id)}
                 className="focus-ring-flush inline-flex items-center gap-1.5 rounded-full px-2.5 py-1 text-sm text-muted ring-1 ring-ink/10 ring-inset hover:bg-ink/6 hover:text-ink"
               >
                 {section.title}{' '}
@@ -128,7 +121,7 @@ export function SetView({
       />
       <div className="mt-4">
         <AreaFolds
-          groups={byArea(shown)}
+          groups={checkBrowser.byArea(shown)}
           view={view}
           path={path}
           showTier={many}
@@ -148,11 +141,11 @@ export function AreaView({
   if (!section) {
     return null;
   }
-  const all = rulesOfArea(id);
-  const shown = filterRules(all, view);
-  const path = areaPath(id);
+  const all = checkBrowser.rulesOfArea(id);
+  const shown = checkBrowser.filterRules(all, view);
+  const path = checkBrowser.areaPath(id);
   const sets = ['recommended', 'advanced', 'experimental'].flatMap((tier) => {
-    const set = findRuleSet(`plumbline:${id}/${tier}`);
+    const set = ruleSets.findRuleSet(`plumbline:${id}/${tier}`);
     return set && set.members.length > 0 ? [set] : [];
   });
   const many = hasManyTiers(all);
@@ -181,7 +174,7 @@ export function AreaView({
                 <Link
                   key={set.id}
                   className="font-mono text-xs text-accent hover:underline"
-                  href={setPath(set.id)}
+                  href={checkBrowser.setPath(set.id)}
                 >
                   {set.id.replace('plumbline:', '')} · {set.members.length}
                 </Link>
@@ -204,7 +197,7 @@ export function AreaView({
       />
       <div className="mt-4">
         <SubsectionTable
-          groups={bySubsection(shown)}
+          groups={checkBrowser.bySubsection(shown)}
           view={view}
           path={path}
           showTier={many}

@@ -14,7 +14,7 @@ export const dynamic = 'force-dynamic';
 const link = new Api<number>({
   origin: (request) => appOrigins.of(request),
   auth: {
-    authenticate: async (request) => services().identity.liveUid(request),
+    authenticate: async (request) => services().guards.api.liveUid(request),
   },
 }).on('DELETE', {
   handle: async ({ caller: uid }) => {

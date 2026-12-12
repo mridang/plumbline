@@ -33,7 +33,7 @@ export async function getCurrentUser(
   requestHeaders?: Headers,
 ): Promise<User | null> {
   const source = requestHeaders ?? (await getRequestHeaders());
-  return services().identity.currentUser(source);
+  return services().guards.sessions.currentUser(source);
 }
 
 /**
@@ -46,7 +46,7 @@ export async function getSessionUid(
   requestHeaders?: Headers,
 ): Promise<number | null> {
   const source = requestHeaders ?? (await getRequestHeaders());
-  return services().identity.sessionUid(source);
+  return services().guards.sessions.sessionUid(source);
 }
 
 /**
@@ -59,5 +59,5 @@ export async function getLiveSessionUid(
   requestHeaders?: Headers,
 ): Promise<number | null> {
   const source = requestHeaders ?? (await getRequestHeaders());
-  return services().identity.liveSessionUid(source);
+  return services().guards.sessions.liveSessionUid(source);
 }

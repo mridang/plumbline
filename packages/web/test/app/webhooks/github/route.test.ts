@@ -17,7 +17,7 @@ import {
   GITHUB_ENV,
   FakeGitHub,
   signed,
-} from '../../../domain/modules/github/github-test-kit';
+} from '../../../helpers/github';
 import { captureLogs } from '../../../helpers/logs';
 import { graphOf } from '../../../helpers/graph';
 

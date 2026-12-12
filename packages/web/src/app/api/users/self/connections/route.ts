@@ -15,7 +15,7 @@ export const dynamic = 'force-dynamic';
 const connections = new Api<number>({
   origin: (request) => appOrigins.of(request),
   auth: {
-    authenticate: async (request) => services().identity.liveUid(request),
+    authenticate: async (request) => services().guards.api.liveUid(request),
   },
 }).on('GET', {
   list: true,
