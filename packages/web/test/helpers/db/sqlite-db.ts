@@ -37,7 +37,7 @@ export function sqliteDatabase(
   const exec = (sql: string, params: readonly unknown[], method: Method) => {
     const statement = raw.prepare(sql);
 
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the test reads this value as SQLInputValue[], which the values it was built from or the checks around it establish
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- bound parameters are SQLite input values
     const values = params as SQLInputValue[];
     if (method === 'run') {
       const outcome = statement.run(...values);
@@ -47,7 +47,7 @@ export function sqliteDatabase(
     const rows = statement.all(...values);
     // For `get`, Drizzle wants the one row (itself an array), not a list.
     return {
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the test reads this value as unknown[], which the values it was built from or the checks around it establish
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the driver rows are read as unknown[]
       rows: (method === 'get' ? rows[0] : rows) as unknown as unknown[],
     };
   };

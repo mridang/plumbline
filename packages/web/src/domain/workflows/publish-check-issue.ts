@@ -72,10 +72,10 @@ export class PublishCheckIssues {
 
     const budget = publisher.issueBudget();
     const pause = deps.pause ?? (async () => publisher.pauseBetweenWrites());
-    // eslint-disable-next-line functional/no-loop-statements -- sites are reported one after another so GitHub writes keep their order and pace
-    for (const outcome of outcomes) {
+    await outcomes.reduce<Promise<void>>(async (previous, outcome) => {
+      await previous;
       if (!api || outcome.skipped || !outcome.url) {
-        continue;
+        return;
       }
       try {
         await publisher.syncIssues(api, {
@@ -108,7 +108,7 @@ export class PublishCheckIssues {
           findings: outcome.findings ?? [],
         });
       }
-    }
+    }, Promise.resolve());
     if (!api) {
       return;
     }

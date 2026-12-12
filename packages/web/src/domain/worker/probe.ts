@@ -224,22 +224,25 @@ export class ProbeScanner extends DurableObject<CloudflareEnv> {
     await container.setInactivityTimeout(IDLE_MS);
     const port = container.getTcpPort(PORT);
     const deadline = Date.now() + START_TIMEOUT_MS;
-    // eslint-disable-next-line functional/no-loop-statements -- polls in turn, awaited, until the probe answers or the deadline passes
-    for (;;) {
+    const untilHealthy = async (): Promise<boolean> => {
       try {
         const health = await port.fetch(`${CHANNEL}/healthz`);
         if (health.ok) {
-          break;
+          return true;
         }
       } catch {
         // the probe is not up yet; try again until the deadline
       }
       if (Date.now() > deadline) {
-        return new Response('The probe did not start.', { status: 503 });
+        return false;
       }
       await new Promise((resolve) => {
         setTimeout(resolve, RETRY_MS);
       });
+      return untilHealthy();
+    };
+    if (!(await untilHealthy())) {
+      return new Response('The probe did not start.', { status: 503 });
     }
     const url = new URL(request.url);
     return port.fetch(`${CHANNEL}${url.pathname}`, {

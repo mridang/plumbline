@@ -90,7 +90,7 @@ function github(
       method,
       path,
 
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- JSON.parse returns any, and the test reads the parsed text as the shape its fixture wrote
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the parsed JSON is read as the shape the fixture wrote
       body: JSON.parse(
         typeof init?.body === 'string' ? init.body : '{}',
       ) as Record<string, unknown>,
@@ -998,10 +998,11 @@ describe('HandleDeployment of a preview', () => {
       errors: 1,
     });
 
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the test reads this value as { text: string; }, which the values it was built from or the checks around it establish
-    expect((check?.body['output'] as { text: string }).text).toContain(
-      `https://plumbline.test/api/previews/${id}`,
-    );
+    expect(check?.body['output']).toMatchObject({
+      text: expect.stringContaining(
+        `https://plumbline.test/api/previews/${id}`,
+      ),
+    });
   });
 
   it('checks a commit of a preview once, however often its deployment is reported', async () => {
@@ -1068,11 +1069,13 @@ describe('HandleDeployment of a preview', () => {
     const check = calls.at(-1);
     expect(check?.body['conclusion']).toBe('failure');
 
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the test reads this value as { summary: string; }, which the values it was built from or the checks around it establish
-    const summary = (check?.body['output'] as { summary: string }).summary;
     // A DNS check, which the server could not make before, is reported at the level the file gives it.
-    expect(summary).toContain('- **error**: it is wrong');
-    expect(summary).toContain('Rules from `plumbline.yaml`.');
+    expect(check?.body['output']).toMatchObject({
+      summary: expect.stringContaining('- **error**: it is wrong'),
+    });
+    expect(check?.body['output']).toMatchObject({
+      summary: expect.stringContaining('Rules from `plumbline.yaml`.'),
+    });
   });
 });
 
@@ -1383,7 +1386,7 @@ describe('HandleDeployment of a preview, against the live site', () => {
       skipped: [],
     });
   const outcome = (calls: Call[]) => {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- JSON.parse returns any, and the test reads the parsed text as the shape its fixture wrote
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the check payload is read as the shape the workflow posts
     const body = calls.at(-1)?.body as {
       conclusion: string;
       output: { title: string; summary: string };

@@ -152,7 +152,7 @@ async function lines(
       .split('\n')
       .filter((line) => line !== '')
 
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- JSON.parse returns any, and the test reads the parsed text as the shape its fixture wrote
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- each stream line is JSON the server wrote, read as this shape
       .map((line) => JSON.parse(line) as { type: string })
   );
 }

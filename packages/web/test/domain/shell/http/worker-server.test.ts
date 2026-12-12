@@ -94,7 +94,7 @@ function refusing() {
 function memoryCache(): Cache & { readonly stored: Map<string, Response> } {
   const stored = new Map<string, Response>();
 
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the test reads this value as Cache & { readonly stored: Map<string, Response>; }, which the values it was built from or the checks around it establish
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- a cache double carries only the methods the code calls
   return {
     stored,
     match: async (request: RequestInfo | URL) =>

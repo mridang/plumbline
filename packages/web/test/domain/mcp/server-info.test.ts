@@ -39,11 +39,10 @@ async function pngSize(file: string): Promise<string> {
 
 describe('SERVER_VERSION', () => {
   it('is the version in package.json', async () => {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- JSON.parse returns any, and the test reads the parsed text as the shape its fixture wrote
-    const manifest = JSON.parse(
+    const manifest: unknown = JSON.parse(
       await readFile(path.join(root, 'package.json'), 'utf8'),
-    ) as { version: string };
-    expect(SERVER_VERSION).toBe(manifest.version);
+    );
+    expect(manifest).toMatchObject({ version: SERVER_VERSION });
   });
 });
 

@@ -4,13 +4,26 @@ import { useEffect, useRef, useState } from 'react';
 
 import { Button } from '@/lib/ui';
 import { ProblemResponses } from '@/domain/modules/http';
-import { runScan } from './session';
+import { Latch, runScan } from './session';
 
 import { ScanResults } from './scan-results';
 import type { ReactElement, SubmitEvent } from 'react';
 import type { Scan } from './scan-results';
 
 const problemResponses = new ProblemResponses();
+
+/** A value that the callbacks of a running scan set, read once it has run. */
+class Slot<T> {
+  #value: T | undefined;
+
+  set(value: T): void {
+    this.#value = value;
+  }
+
+  get(): T | undefined {
+    return this.#value;
+  }
+}
 
 /** Where the scan is. */
 export type ScanState =
@@ -48,10 +61,9 @@ export function useScan({ only, onFinished }: ScanRequest = {}): ScanRun {
     }
     setState({ kind: 'starting', domain: trimmed });
     const startedAt = Date.now();
-    // eslint-disable-next-line functional/no-let -- updated by the callbacks of the running scan
-    let current: Scan | undefined;
+    const current = new Slot<Scan>();
     const show = (scan: Scan): void => {
-      current = scan;
+      current.set(scan);
       setState({ kind: 'scanning', scan });
     };
     try {
@@ -67,15 +79,17 @@ export function useScan({ only, onFinished }: ScanRequest = {}): ScanRun {
               startedAt,
             }),
           onOutcome: (outcome) => {
-            if (current) {
-              show({ ...current, hints: [...current.hints, outcome] });
+            const latest = current.get();
+            if (latest) {
+              show({ ...latest, hints: [...latest.hints, outcome] });
             }
           },
         },
         only === undefined ? {} : { only },
       );
-      if (current) {
-        const finished: Scan = { ...current, finishedAt: Date.now() };
+      const latest = current.get();
+      if (latest) {
+        const finished: Scan = { ...latest, finishedAt: Date.now() };
         show(finished);
         onFinished?.(finished);
       }
@@ -140,7 +154,7 @@ export function Scanner({
 }> = {}): ReactElement {
   const { state, run } = useScan();
   const input = useRef<HTMLInputElement>(null);
-  const started = useRef(false);
+  const started = useRef(new Latch());
 
   const scan = async (value: string): Promise<void> => {
     if (value.trim() !== '') {
@@ -152,11 +166,10 @@ export function Scanner({
   };
 
   useEffect(() => {
-    if (started.current) {
+    if (started.current.isSet()) {
       return;
     }
-    // eslint-disable-next-line functional/immutable-data -- a ref is written by assignment
-    started.current = true;
+    started.current.set();
     const given = new URLSearchParams(globalThis.location.search).get('domain');
     if (given && input.current) {
       // eslint-disable-next-line functional/immutable-data -- sets the value of the form field itself

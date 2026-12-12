@@ -151,10 +151,11 @@ export class IssueCloser {
     const reason = input.reason ?? 'undeployed';
     const pause = input.pause ?? (async () => {});
     const origin = this.#origins.originOf(api, repo, sha);
-    // eslint-disable-next-line functional/no-loop-statements -- issues are closed one after another, and a throttled GitHub stops the rest
-    for (const issue of await this.#suite.openIssuesOf(repo)) {
+    const openIssues = await this.#suite.openIssuesOf(repo);
+    await openIssues.reduce(async (previous, issue) => {
+      await previous;
       if (hosts.has(issue.host)) {
-        continue;
+        return;
       }
       try {
         await this.closeIssue(
@@ -177,11 +178,12 @@ export class IssueCloser {
         }
         sink.error('issue close failed', repo, issue.host, issue.check, error);
       }
-    }
-    // eslint-disable-next-line functional/no-loop-statements -- old issues are retired one after another, and a throttled GitHub stops the rest
-    for (const legacy of await this.#suite.legacyIssuesOf(repo)) {
+    }, Promise.resolve());
+    const legacyIssues = await this.#suite.legacyIssuesOf(repo);
+    await legacyIssues.reduce(async (previous, legacy) => {
+      await previous;
       if (hosts.has(legacy.host)) {
-        continue;
+        return;
       }
       try {
         await this.retireLegacy(
@@ -202,7 +204,7 @@ export class IssueCloser {
         }
         sink.error('issue retire failed', repo, legacy.host, error);
       }
-    }
+    }, Promise.resolve());
   }
 
   /**

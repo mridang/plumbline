@@ -9,7 +9,7 @@ export type DeepPartial<T> = {
  * member the type does not have is refused.
  */
 export function double<T>(value: NoInfer<DeepPartial<T>>): T {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- a double has only the members the code under test reads, which is what makes it a double
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- a double carries only the members the code under test reads
   return value as T;
 }
 
@@ -18,6 +18,6 @@ export function double<T>(value: NoInfer<DeepPartial<T>>): T {
  * that has members the type does not describe.
  */
 export function stub<T>(value: unknown): T {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- a double has only the members the code under test reads, which is what makes it a double
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- a double carries only the members the code under test reads
   return value as T;
 }

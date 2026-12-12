@@ -30,7 +30,7 @@ async function pngChunks(file: string): Promise<readonly string[]> {
 }
 
 describe('web app manifest', () => {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the test reads this value as MetadataRoute.Manifest, which the values it was built from or the checks around it establish
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the manifest data is read as MetadataRoute.Manifest
   const m = APP_FILES.manifest.data() as MetadataRoute.Manifest;
 
   it('writes the app’s name with a capital letter, on the home screen and in the install dialog', () => {

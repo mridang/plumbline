@@ -34,6 +34,23 @@ import type { RepoStatus } from '@/domain/workflows';
 const streamConnection = new StreamConnection();
 const liveEvents = new LiveEvents();
 
+/** A value that the callbacks of an effect reassign, read by the cleanup. */
+class Slot<T> {
+  #value: T;
+
+  constructor(value: T) {
+    this.#value = value;
+  }
+
+  set(value: T): void {
+    this.#value = value;
+  }
+
+  get(): T {
+    return this.#value;
+  }
+}
+
 /** How long the page waits for a burst of events before it shows them, in milliseconds. */
 const READ_AGAIN_MS = 250;
 
@@ -79,15 +96,15 @@ export function LiveOverview({
       return undefined;
     }
 
-    // eslint-disable-next-line functional/no-let -- the open stream and the pending timer are reassigned by the callbacks of this effect
-    let source: EventSource | null = null;
-    // eslint-disable-next-line functional/no-let -- the open stream and the pending timer are reassigned by the callbacks of this effect
-    let timer: ReturnType<typeof setTimeout> | undefined;
+    const source = new Slot<EventSource | null>(null);
+    const timer = new Slot<ReturnType<typeof setTimeout> | undefined>(
+      undefined,
+    );
     // What the page was drawn with is read again by the server, not by a call
     // of ours: the page is the one place that knows how to read it.
     const reread = (): void => {
-      clearTimeout(timer);
-      timer = setTimeout(() => router.refresh(), READ_AGAIN_MS);
+      clearTimeout(timer.get());
+      timer.set(setTimeout(() => router.refresh(), READ_AGAIN_MS));
     };
     // The stream is open only while the tab is showing (and for a short while
     // after it is hidden): a tab nobody looks at must not hold a connection.
@@ -95,7 +112,7 @@ export function LiveOverview({
       {
         open: () => {
           const opened = new EventSource('/events');
-          source = opened;
+          source.set(opened);
           // A fresh stream starts from now, so read once on every (re)connection to
           // pick up whatever happened while it was away.
           opened.addEventListener('open', () => {
@@ -116,15 +133,15 @@ export function LiveOverview({
           opened.addEventListener('reset', reread);
         },
         close: () => {
-          source?.close();
-          source = null;
+          source.get()?.close();
+          source.set(null);
           setConnection('offline');
         },
       },
       streamConnection.browserEnvironment(),
     );
     return () => {
-      clearTimeout(timer);
+      clearTimeout(timer.get());
       stopKeeping();
     };
   }, [router]);

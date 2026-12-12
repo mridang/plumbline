@@ -168,18 +168,15 @@ export function AreaView({
         <div>
           <dt className="text-xs text-subtle">Rule sets</dt>
           <dd className="mt-0.5 flex flex-wrap gap-x-3 gap-y-1">
-            {sets.map((set) =>
-              // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- a set id that no longer exists in the catalogue is skipped rather than rendered
-              set ? (
-                <Link
-                  key={set.id}
-                  className="font-mono text-xs text-accent hover:underline"
-                  href={checkBrowser.setPath(set.id)}
-                >
-                  {set.id.replace('plumbline:', '')} · {set.members.length}
-                </Link>
-              ) : null,
-            )}
+            {sets.map((set) => (
+              <Link
+                key={set.id}
+                className="font-mono text-xs text-accent hover:underline"
+                href={checkBrowser.setPath(set.id)}
+              >
+                {set.id.replace('plumbline:', '')} · {set.members.length}
+              </Link>
+            ))}
           </dd>
         </div>
         <div>

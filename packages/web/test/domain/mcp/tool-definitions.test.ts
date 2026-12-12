@@ -234,7 +234,7 @@ describe('the Views', () => {
     for (const tool of withViews) {
       const meta = metaOf(tool.name);
 
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the test reads this value as { resourceUri: string; }, which the values it was built from or the checks around it establish
+      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the UI meta entry is read as { resourceUri: string }
       const uri = (meta['ui'] as { resourceUri: string }).resourceUri;
       expect(uris).toContain(uri);
       expect(meta['openai/outputTemplate']).toBe(uri);
@@ -257,12 +257,13 @@ describe('the Views', () => {
   });
 
   it.each(
-    TOOLS.filter((t) => 'outputSchema' in t).map((t) => [t.name, t] as const),
-  )('%s has an output schema Ajv compiles in strict mode', (_name, tool) => {
-    expect(() =>
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the test reads this value as { outputSchema: object; }, which the values it was built from or the checks around it establish
-      createAjv().compile((tool as { outputSchema: object }).outputSchema),
-    ).not.toThrow();
+    TOOLS.flatMap((t) =>
+      'outputSchema' in t && t.outputSchema !== undefined
+        ? [[t.name, t.outputSchema] as const]
+        : [],
+    ),
+  )('%s has an output schema Ajv compiles in strict mode', (_name, schema) => {
+    expect(() => createAjv().compile(schema)).not.toThrow();
   });
 
   it('lets a View call back only get_report, the read tool the domain list reads from', () => {

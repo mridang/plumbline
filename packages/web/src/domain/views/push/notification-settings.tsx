@@ -62,6 +62,19 @@ function wordsFor(error: unknown): string {
       );
 }
 
+/** A flag that is on until the effect that made it is cleaned up. */
+class Attention {
+  #on = true;
+
+  turnOff(): void {
+    this.#on = false;
+  }
+
+  isOn(): boolean {
+    return this.#on;
+  }
+}
+
 /**
  * Turns notifications about your sites on and off for this browser, and sends a test
  * one. Whether the browser can do it at all is only known in the browser, so the
@@ -81,17 +94,16 @@ export function NotificationSettings(): ReactElement {
   );
 
   useEffect(() => {
-    // eslint-disable-next-line functional/no-let -- flipped by the cleanup so a late answer is dropped
-    let current = true;
+    const current = new Attention();
     const load = async (): Promise<void> => {
       const next = await detect();
-      if (current) {
+      if (current.isOn()) {
         setStatus(next);
       }
     };
     void load();
     return () => {
-      current = false;
+      current.turnOff();
     };
   }, []);
 

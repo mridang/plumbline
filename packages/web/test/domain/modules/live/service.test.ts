@@ -199,12 +199,11 @@ describe('a check that broke on our side', () => {
       failed: true,
     });
 
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the test reads this value as Record<string, unknown>, which the values it was built from or the checks around it establish
-    const row = raw
+    const row: unknown = raw
       .prepare('select checking_since, reachable from domains where host = ?')
-      .get(site.host) as Record<string, unknown>;
-    expect(row['checking_since']).toBeNull();
-    expect(row['reachable']).not.toBe(0);
+      .get(site.host);
+    expect(row).toMatchObject({ checking_since: null });
+    expect(row).not.toMatchObject({ reachable: 0 });
     expect(push.posted).toEqual([]);
   });
 });

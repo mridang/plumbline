@@ -19,7 +19,7 @@ class Statement {
 
   /** The same statement with values bound to its placeholders. */
   bind(...params: readonly unknown[]): Statement {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the test reads this value as SQLInputValue[], which the values it was built from or the checks around it establish
+    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- bound parameters are SQLite input values
     return new Statement(this.conn, this.sql, params as SQLInputValue[]);
   }
 
@@ -123,7 +123,7 @@ export function installCloudflareContext(
 ): () => void {
   const key = Symbol.for('__cloudflare-context__');
 
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the test reads this value as Record<symbol, unknown>, which the values it was built from or the checks around it establish
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- globalThis is read as a record keyed by symbol
   const holder = globalThis as unknown as Record<symbol, unknown>;
   const previous = holder[key];
   holder[key] = {

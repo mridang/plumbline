@@ -52,14 +52,17 @@ export async function GET(request: NextRequest): Promise<NextResponse> {
     if (!(await services().github.links.linkAccount(user.id, identity))) {
       return back(origin, 'taken');
     }
-    // eslint-disable-next-line functional/no-loop-statements -- installations are saved one after another, in order
-    for (const installation of identity.installations) {
-      await services().github.links.saveInstallation(
-        user.id,
-        installation.id,
-        installation.account,
-      );
-    }
+    await identity.installations.reduce<Promise<void>>(
+      async (previous, installation) => {
+        await previous;
+        await services().github.links.saveInstallation(
+          user.id,
+          installation.id,
+          installation.account,
+        );
+      },
+      Promise.resolve(),
+    );
     // What the person can reach is read now, so the dashboard shows them
     // the sites of every repository they can see, not only their own.
     await services().access.replaceAccess(

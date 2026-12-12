@@ -181,14 +181,11 @@ export class CheckSites {
     if (!result) {
       return { host: site.host, skipped: 'unreachable' };
     }
-    const carried =
-      // eslint-disable-next-line @typescript-eslint/no-unnecessary-condition -- a first run has no previous result, and the guard keeps that path from reading one
-      same && previous
-        ? previous.findings.filter(
-            (found) =>
-              result.skipped.includes(found.id) && levels.has(found.id),
-          )
-        : [];
+    const carried = same
+      ? previous.findings.filter(
+          (found) => result.skipped.includes(found.id) && levels.has(found.id),
+        )
+      : [];
     const findings = [
       ...this.#differ.findingsOf(
         this.#rules.applyLevels(result.checks, levels),

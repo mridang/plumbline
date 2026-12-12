@@ -25,22 +25,19 @@ export interface ToolContext {
   readonly graph: () => ToolGraph;
 }
 
-/**
- * The context for a call.
- * @param user - Who is calling.
- * @param toolServices - What this app's tools reach for.
- */
-export function toolContext(
-  user: Readonly<User>,
-  toolServices: ToolServices,
-): ToolContext {
-  // eslint-disable-next-line functional/no-let -- the graph is built on first use and reused for the rest of the call
-  let graph: ToolGraph | undefined;
-  return {
-    user,
-    services: toolServices,
-    graph: () => (graph ??= toolServices.graph()),
-  };
+/** A graph built on first use and reused for the rest of one call. */
+class GraphOnce {
+  readonly #build: () => ToolGraph;
+  #graph: ToolGraph | undefined;
+
+  constructor(build: () => ToolGraph) {
+    this.#build = build;
+  }
+
+  get(): ToolGraph {
+    this.#graph ??= this.#build();
+    return this.#graph;
+  }
 }
 
 /** Which sign-in a call needs, by what the tool says about its own effects. */
@@ -50,3 +47,20 @@ export const TOOL_SCOPES = new ReadWriteScopes(SCOPE_READ, SCOPE_WRITE);
 export const TOOL_FAILURES: FailureExplainer = { explain: explainFailure };
 
 export { type ToolContent } from './ui-types';
+
+/**
+ * The context for a call.
+ * @param user - Who is calling.
+ * @param toolServices - What this app's tools reach for.
+ */
+export function toolContext(
+  user: Readonly<User>,
+  toolServices: ToolServices,
+): ToolContext {
+  const graph = new GraphOnce(() => toolServices.graph());
+  return {
+    user,
+    services: toolServices,
+    graph: () => graph.get(),
+  };
+}
