@@ -37,7 +37,7 @@ export default async function ReportPage({
   params,
 }: Props): Promise<ReactElement> {
   const { id } = await params;
-  const report = await services().reports.previews.getPreviewReport(id);
+  const report = await services().previews.getPreviewReport(id);
   if (!report) {
     notFound();
   }

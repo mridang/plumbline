@@ -27,7 +27,7 @@ const get = async (id: string) =>
 
 describe('GET /api/previews/{id}', () => {
   it('gives the report to whoever has the link, without signing in', async () => {
-    const id = await graphOf(db).reports.previews.savePreviewReport({
+    const id = await graphOf(db).previews.savePreviewReport({
       repo: 'acme/site',
       sha: 'abc1234',
       url: 'https://pr-3.site.test/',

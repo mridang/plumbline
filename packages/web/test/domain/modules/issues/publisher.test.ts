@@ -17,7 +17,7 @@ import { sqliteD1 } from '../../../helpers/db/sqlite-d1';
 import { captureLogs } from '../../../helpers/logs';
 import { graphOf } from '../../../helpers/graph';
 import type { SiteReport } from '@/domain/modules/issues/publisher';
-import type { Level } from '@/domain/modules/config';
+import type { Level } from '@/domain/modules/levels';
 import type { StoredFinding } from '@/domain/modules/issues';
 
 const logs = captureLogs();

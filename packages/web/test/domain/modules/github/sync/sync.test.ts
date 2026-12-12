@@ -11,7 +11,7 @@ import { githubWith } from '../../../../helpers/fake-installation';
 function syncOf(): GithubSyncService {
   const graph = new Services(sqliteDatabase(...APP_MIGRATIONS).db, {});
   return new GithubSyncService(new DeploymentDetector(graph.domains), {
-    loadConfig: async (...args) => graph.config.loader.loadConfig(...args),
+    loadConfig: async (...args) => graph.loader.loadConfig(...args),
   });
 }
 

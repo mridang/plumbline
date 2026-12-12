@@ -11,7 +11,7 @@ import { z } from 'zod';
 
 import { appOrigins } from '@/lib/cloudflare';
 import { Api } from '@/lib/api';
-import { MAX_REPORT_BYTES } from '@/domain/modules/reports';
+import { MAX_REPORT_BYTES } from '@/domain/modules/intake';
 import { services } from '@/domain/services';
 import type { Report } from '@/domain/modules/reports';
 

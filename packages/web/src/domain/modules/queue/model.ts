@@ -2,14 +2,27 @@
  * @packageDocumentation
  *
  * What goes through the scan queue: the jobs, the messages that name them and
- * the scanner namespace they are run in.
+ * the scanner namespace they are run in, the names and timings the queue runs
+ * by, and the one failure it raises itself.
  */
 
 import type { Queue } from '@/lib/core';
 
 /** The part of the container's Durable Object namespace the server side uses. */
 export interface ScannerNamespace {
+  /**
+   * The id of the scanner object called `name`.
+   *
+   * @param name - the object's name, one per job
+   * @returns the object's id
+   */
   idFromName(name: string): DurableObjectId | string;
+  /**
+   * The scanner object with this id.
+   *
+   * @param id - the id from {@link ScannerNamespace.idFromName}
+   * @returns the object, as far as sending it a request goes
+   */
   get(id: DurableObjectId | string): {
     fetch(request: Request): Promise<Response>;
   };
@@ -57,3 +70,39 @@ export interface ScanMessage {
 
 /** The queue the producers send scan messages to: the platform's queue, behind the core interface. */
 export type ScanQueue = Queue<ScanMessage>;
+
+/** The queue the scans go through; create it with `wrangler queues create`. */
+export const SCAN_QUEUE_NAME = 'plumbline-scans';
+
+/** Where a message goes after its last retry; it is logged there (see {@link QueueService.handle}). */
+export const SCAN_DEAD_LETTER_NAME = 'plumbline-scans-dlq';
+
+/** How long a consumer may hold a job before another may take it: longer than a consumer invocation lives (15 minutes). */
+export const LEASE_MS = 20 * 60 * 1000;
+
+/** A job that has waited this long has lost its message and is sent again. */
+export const STALE_MS = 60 * 60 * 1000;
+
+/** The most jobs the sweep sends again in one go. */
+export const SWEEP_LIMIT = 50;
+
+/** What a consumer needs; the real one is given by {@link QueueService.handle}. */
+export interface ConsumerDeps {
+  /** Runs a job in the scanner Durable Object called `name`; throws when it fails. */
+  readonly run: (name: string, job: ScanJob) => Promise<void>;
+  /** Where the time comes from; the real clock when absent. */
+  readonly now?: () => Date;
+}
+
+/** The scanner could not be reached, or the site could not be scanned. */
+export class ScanFailedError extends Error {
+  /**
+   * Make the error.
+   *
+   * @param detail - what went wrong, for the person reading the log
+   */
+  public constructor(detail: string) {
+    super(detail);
+    this.name = 'ScanFailedError';
+  }
+}

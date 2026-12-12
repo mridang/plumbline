@@ -19,15 +19,16 @@ import type {
   DomainRepository,
   DomainsService,
 } from '@/domain/modules/domains';
+import type { RunHistoryRepository } from '@/domain/modules/reports';
 import type {
   FindingDiffer,
   PreviewBaseline,
-  PreviewReportRepository,
   RunFinding,
-  RunHistoryRepository,
-} from '@/domain/modules/reports';
+} from '@/domain/modules/findings';
+import type { PreviewReportRepository } from '@/domain/modules/previews';
 import type { RunDispatcher, SuitePublisher } from '@/domain/modules/issues';
-import type { DeploymentRules, RuleEngine } from '@/domain/modules/config';
+import type { DeploymentRules } from '@/domain/modules/loader';
+import type { RuleEngine } from '@/domain/modules/levels';
 import type { RunDeps } from './check-sites';
 
 /** What the step is made of. */

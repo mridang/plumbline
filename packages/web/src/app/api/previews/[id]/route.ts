@@ -30,7 +30,7 @@ const previews = new Api<{ readonly id: string }>({
   },
   handle: async ({ caller }) =>
     ID.test(caller.id)
-      ? services().reports.previews.getPreviewReport(caller.id)
+      ? services().previews.getPreviewReport(caller.id)
       : undefined,
   view: (report) => ({
     id: report.id,

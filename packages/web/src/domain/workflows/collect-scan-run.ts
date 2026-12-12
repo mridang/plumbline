@@ -6,7 +6,7 @@
  */
 
 import type { ScannerService } from '@/domain/modules/scans';
-import type { SuiteRun, SuiteRunBuilder } from '@/domain/modules/reports';
+import type { SuiteRun, SuiteRunBuilder } from '@/domain/modules/outcomes';
 
 /** What the workflow is made of. */
 export interface CollectScanRunDependencies {

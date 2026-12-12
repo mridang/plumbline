@@ -25,7 +25,7 @@ import {
   SearchField,
   SegmentedLinks,
 } from '@/lib/ui';
-import { StreamConnection, LiveEvents } from '@/domain/modules/live';
+import { StreamConnection, LiveEvents } from '@/domain/modules/feed';
 import type { Filter, Sort, View } from '@/domain/views/github';
 import type { Connection } from '@/lib/ui';
 import type { ReactElement } from 'react';

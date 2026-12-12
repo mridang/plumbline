@@ -1,7 +1,7 @@
 import { CheckCatalogue } from '@/domain/modules/checks';
-import { GlobMatcher } from '@/domain/modules/config';
+import { GlobMatcher } from '@/domain/modules/globs';
 import { RunReportWriter } from '@/domain/modules/issues';
-import { PreviewBaseline } from '@/domain/modules/reports';
+import { PreviewBaseline } from '@/domain/modules/findings';
 import { graphOf } from './graph';
 import type { CheckLookup, SuitePublisher } from '@/domain/modules/issues';
 import type { Database } from '@/domain/db';

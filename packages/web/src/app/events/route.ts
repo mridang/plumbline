@@ -11,8 +11,8 @@
 
 import { runtime } from '@/lib/cloudflare';
 import { services } from '@/domain/services';
-import { HubEventStreams, SseResume } from '@/domain/modules/live';
-import type { HubNamespace } from '@/domain/modules/live';
+import { HubEventStreams, SseResume } from '@/domain/modules/streams';
+import type { HubNamespace } from '@/domain/modules/streams';
 
 export const dynamic = 'force-dynamic';
 

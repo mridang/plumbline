@@ -10,11 +10,8 @@
  * and web tools fetch it from other origins), an ETag and a short public cache.
  */
 
-import { ConfigSchema } from '@/domain/modules/config';
-import { configCatalogue } from '@/domain/services';
+import { configCatalogue, configSchema } from '@/domain/services';
 import { SITE_URL } from '@/domain/shell/site';
-
-const configSchema = new ConfigSchema();
 
 /** The `W/` that marks a weak ETag. */
 const WEAK_ETAG_PREFIX = /^W\//u;

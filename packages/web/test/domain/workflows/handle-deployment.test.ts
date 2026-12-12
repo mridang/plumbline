@@ -1,23 +1,19 @@
 import { describe, expect, it } from '@jest/globals';
 import { GithubApiClient, GitHubSettings } from '@/domain/modules/github';
-import {
-  CheckResults,
-  FindingDiffer,
-  PreviewBaseline,
-  SuiteRunBuilder,
-} from '@/domain/modules/reports';
+import { FindingDiffer, PreviewBaseline } from '@/domain/modules/findings';
+import { CheckResults, SuiteRunBuilder } from '@/domain/modules/outcomes';
 import { CheckSites } from '@/domain/workflows/check-sites';
 import { CheckPreview } from '@/domain/workflows/check-preview';
 import { PublishCheckIssues } from '@/domain/workflows/publish-check-issue';
+import { SuiteConfig } from '@/domain/modules/config';
+import { SiteAddressParser } from '@/domain/modules/addresses';
+import { GlobMatcher } from '@/domain/modules/globs';
+import { RuleEngine } from '@/domain/modules/levels';
 import {
   DeploymentRulesReader,
-  GlobMatcher,
   RepoConfigLoader,
-  RuleEngine,
-  SiteAddressParser,
-  SuiteConfig,
-} from '@/domain/modules/config';
-import { PlanLimits } from '@/domain/modules/queue';
+} from '@/domain/modules/loader';
+import { PlanLimits } from '@/domain/modules/limits';
 import {
   MAX_NEW_ISSUES,
   RunDispatcher,
@@ -39,7 +35,7 @@ import { captureLogs } from '../../helpers/logs';
 import { graphOf } from '../../helpers/graph';
 import { checkLookup } from '../../helpers/suite-parts';
 import type { RunDeps } from '@/domain/workflows/check-sites';
-import type { SuiteRun } from '@/domain/modules/reports';
+import type { SuiteRun } from '@/domain/modules/outcomes';
 import type { Deployment, GitHubConfig } from '@/domain/modules/github';
 
 const gitHubSettings = new GitHubSettings();
@@ -160,7 +156,7 @@ const handlerOf = (
     domains: graph.domains.repository,
     deployGaps: graph.repositories.deployGaps,
     disabled: graph.repositories.disabled,
-    previewReports: graph.reports.previews,
+    previewReports: graph.previews,
   };
   const api = new GithubApiClient(cfg, fetcher);
   const globs = new GlobMatcher();
@@ -187,7 +183,7 @@ const handlerOf = (
     checkSites: new CheckSites(
       repos.runs,
       repos.domains,
-      new SuiteRunBuilder(graph.reports, new CheckResults()),
+      new SuiteRunBuilder(graph.intake, new CheckResults()),
       suiteConfig,
       rules,
       differ,
@@ -978,9 +974,7 @@ describe('HandleDeployment of a preview', () => {
     expect(link).toMatch(RUN_REPORT_LINK);
     const id = link.split('/').pop()!;
     expect(check?.body['external_id']).toBe(id);
-    expect(
-      await graphOf(db).reports.previews.getPreviewReport(id),
-    ).toMatchObject({
+    expect(await graphOf(db).previews.getPreviewReport(id)).toMatchObject({
       repo: 'acme/site',
       sha: 'abc1234',
       errors: 1,

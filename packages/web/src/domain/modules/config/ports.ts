@@ -1,10 +1,13 @@
 /**
  * @packageDocumentation
  *
- * What the config module needs from outside it. The composition root satisfies
- * each port with an object built from another module's service, so the module
- * imports no other module.
+ * What the config module needs from outside it: the catalogue of checks and
+ * rule sets a file can name, and the reader that tells which addresses can be
+ * a site. The composition root satisfies each port with an object built from
+ * another module's service, so the module imports no other module.
  */
+
+import type { SiteAddress } from './model';
 
 /** One check of the catalogue, as far as the configuration is concerned. */
 export interface CatalogueCheck {
@@ -61,28 +64,13 @@ export interface Catalogue {
   checksInGroup(group: string): readonly { readonly id: string }[];
 }
 
-/** What reading a host name gives. */
-export type HostReading =
-  { readonly ok: true; readonly value: string } | { readonly ok: false };
-
-/** Reads host names the way the app does everywhere else. */
-export interface HostParser {
+/** Tells which addresses can be a site. */
+export interface AddressReader {
   /**
-   * The host a person wrote (a bare domain or any URL on it), or why it is not a public domain.
+   * The host of `value`, or why it cannot be a site.
    *
-   * @param raw - the text
-   * @returns the host
+   * @param value - an https address or a bare host name
+   * @returns the host, or the reason it is refused
    */
-  parseHost(raw?: unknown): HostReading;
-}
-
-/** Knows the hosts of package registries and app stores. */
-export interface RegistryHosts {
-  /**
-   * Whether `host` is a package registry or an app store.
-   *
-   * @param host - the host name
-   * @returns whether it is one
-   */
-  isRegistryHost(host: string): boolean;
+  parse(value?: unknown): SiteAddress;
 }

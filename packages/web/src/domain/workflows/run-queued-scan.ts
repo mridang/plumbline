@@ -11,9 +11,10 @@ import { sink } from '@/utils/log';
 import { SiteUnreachableError } from '@/domain/modules/scans';
 import type { GithubService } from '@/domain/modules/github';
 import type { Live } from '@/domain/modules/live';
-import type { PlanLimits, ScanJob } from '@/domain/modules/queue';
+import type { PlanLimits } from '@/domain/modules/limits';
+import type { ScanJob } from '@/domain/modules/queue';
 import type { DisabledRepository } from '@/domain/modules/repositories';
-import type { SuiteRun } from '@/domain/modules/reports';
+import type { SuiteRun } from '@/domain/modules/outcomes';
 import type { CheckSites } from './check-sites';
 import type { HandleDeployment } from './handle-deployment';
 

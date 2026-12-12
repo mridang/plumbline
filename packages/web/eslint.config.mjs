@@ -590,25 +590,6 @@ export default [
     ]),
   ),
   {
-    // The Worker's entry additions export the Durable Objects by name. They
-    // are kept out of the barrels so that nothing built for the pages imports
-    // `cloudflare:workers`, so this one file reaches `UserHub` by its module.
-    files: ['src/domain/worker-extras.ts'],
-    rules: {
-      'no-restricted-imports': [
-        'error',
-        restrict(
-          libraryDeep(null),
-          {
-            regex: '^@/domain/modules/(?!live/hub/user-hub$)[^/]+/.+',
-            message: 'Import a module through its index.ts.',
-          },
-          NO_APP,
-        ),
-      ],
-    },
-  },
-  {
     // Modules and workflows export classes, plus the types and constants their
     // callers need. Behaviour lives in a class that gets what it uses through
     // its constructor; there is no exported free function and no exported

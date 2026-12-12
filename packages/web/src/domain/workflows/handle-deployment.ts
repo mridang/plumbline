@@ -27,12 +27,12 @@ import type {
 } from '@/domain/modules/repositories';
 import type { SitesService } from '@/domain/modules/sites';
 import type { SuitePublisher } from '@/domain/modules/issues';
+import type { SiteAddressParser } from '@/domain/modules/addresses';
+import type { GlobMatcher } from '@/domain/modules/globs';
 import type {
   DeploymentRules,
   DeploymentRulesReader,
-  GlobMatcher,
-  SiteAddressParser,
-} from '@/domain/modules/config';
+} from '@/domain/modules/loader';
 import type { CheckPreview } from './check-preview';
 import type { CheckSites, RunDeps } from './check-sites';
 import type { PublishCheckIssues } from './publish-check-issue';

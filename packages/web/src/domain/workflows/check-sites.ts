@@ -18,22 +18,24 @@
 
 import { sink } from '@/utils/log';
 
-import { FREE_LIMITS } from '@/domain/modules/queue';
+import { FREE_LIMITS } from '@/domain/modules/limits';
 import { SiteUnreachableError } from '@/domain/modules/scans';
-import type { Limits, PlanLimits } from '@/domain/modules/queue';
-import type { Level, RuleEngine, SuiteConfig } from '@/domain/modules/config';
+import type { Limits, PlanLimits } from '@/domain/modules/limits';
+import type { SuiteConfig } from '@/domain/modules/config';
+import type { Level, RuleEngine } from '@/domain/modules/levels';
 import type { RunReportWriter } from '@/domain/modules/issues';
 import type { DomainRepository } from '@/domain/modules/domains';
+import type {
+  RunHistoryRepository,
+  StoredRun,
+  SuiteRunKind,
+} from '@/domain/modules/reports';
 import type {
   Changes,
   FindingDiffer,
   RunFinding,
-  RunHistoryRepository,
-  SuiteRun,
-  SuiteRunBuilder,
-  StoredRun,
-  SuiteRunKind,
-} from '@/domain/modules/reports';
+} from '@/domain/modules/findings';
+import type { SuiteRun, SuiteRunBuilder } from '@/domain/modules/outcomes';
 import type { Live } from '@/domain/modules/live';
 
 /** Sites checked for one deployment on the Free plan. */

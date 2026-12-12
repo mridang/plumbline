@@ -13,7 +13,7 @@
  *
  * `POST /run` streams one line of JSON for each check as it finishes (the page
  * reads them). `POST /jobs` runs the checks of one queued job (see
- * `domain/modules/queue/scan-queue.ts`): the scan queue's consumer gives each job a Durable
+ * `domain/modules/queue/service.ts`): the scan queue's consumer gives each job a Durable
  * Object name of its own, so each job gets a container of its own and jobs run at
  * the same time; the request lives until the job is done and answers 200, or 500
  * so the queue tries again. The container is told to stop soon after its job,
@@ -31,7 +31,7 @@ import { createDatabase } from '@/domain/db';
 
 import { JOBS_PATH } from '@/domain/modules/scans';
 import type { ScanJob } from '@/domain/modules/scans';
-import type { SuiteRun } from '@/domain/modules/reports';
+import type { SuiteRun } from '@/domain/modules/outcomes';
 
 /** The first `=` of a line, splitting a key from its value. */
 const KEY_VALUE_SEPARATOR = /=(.*)/su;
