@@ -12,15 +12,13 @@
  */
 
 import { BackendFailureError } from '@/lib/mcp';
-import {
-  SCOPE_READ,
-  SCOPE_WRITE,
-  mcpResource,
-} from '@/domain/modules/identity';
+import { SCOPE_READ, SCOPE_WRITE, McpScopes } from '@/domain/modules/identity';
 import { SITE_URL } from '@/domain/shell/site';
 
+const mcpScopes = new McpScopes();
+
 /** Where the MCP endpoint is: the resource an access token is issued for. */
-export const MCP_RESOURCE = mcpResource(SITE_URL);
+export const MCP_RESOURCE = mcpScopes.mcpResource(SITE_URL);
 
 /** What each scope lets the app do, in plain words, for the approval screen. */
 export const SCOPE_TEXT = {

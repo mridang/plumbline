@@ -1,10 +1,12 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { CHECKS, PROFILES, SECTIONS } from '@/domain/modules/checks/catalogue';
-import { RULE_SET_DEFS, findRuleSet } from '@/domain/modules/checks/sets';
+import { RULE_SET_DEFS, RuleSets } from '@/domain/modules/checks/sets';
+
+const ruleSets = new RuleSets();
 
 const members = (id: string): readonly string[] =>
-  findRuleSet(id)?.members ?? [];
+  ruleSets.findRuleSet(id)?.members ?? [];
 
 describe('the rule sets', () => {
   it('have each name once, in the plumbline: namespace', () => {
@@ -75,9 +77,9 @@ describe('the rule sets', () => {
       expect(experimental).toHaveLength(
         own.filter((c) => c.tier === 'experimental').length,
       );
-      expect(findRuleSet(`plumbline:${section.id}/advanced`)?.section).toBe(
-        section.id,
-      );
+      expect(
+        ruleSets.findRuleSet(`plumbline:${section.id}/advanced`)?.section,
+      ).toBe(section.id);
     }
   });
 
@@ -102,11 +104,11 @@ describe('the rule sets', () => {
       expect(members(profile.id)).toEqual(
         profile.members.toSorted((a, b) => Number(a > b) - Number(a < b)),
       );
-      expect(findRuleSet(profile.id)?.kind).toBe('profile');
+      expect(ruleSets.findRuleSet(profile.id)?.kind).toBe('profile');
     }
   });
 
   it('know nothing of a name that is not a set', () => {
-    expect(findRuleSet('plumbline:nope')).toBeUndefined();
+    expect(ruleSets.findRuleSet('plumbline:nope')).toBeUndefined();
   });
 });

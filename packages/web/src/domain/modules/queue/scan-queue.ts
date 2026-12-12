@@ -49,11 +49,6 @@ export const STALE_MS = 60 * 60 * 1000;
 /** The most jobs the sweep sends again in one go. */
 const SWEEP_LIMIT = 50;
 
-/** Seconds a message waits before its next try: 30, 60, 120 … up to ten minutes. */
-export function backoffSeconds(attempts: number): number {
-  return Math.min(600, 30 * 2 ** Math.max(0, attempts - 1));
-}
-
 /** What a consumer needs; the real one is given by {@link ScanQueueService.handle}. */
 export interface ConsumerDeps {
   /** Runs a job in the scanner Durable Object called `name`; throws when it fails. */
@@ -63,6 +58,7 @@ export interface ConsumerDeps {
 
 /** Leaves jobs for the scanners and runs the ones the queue hands out. */
 export class ScanQueueService {
+  readonly #backoff = new RetryBackoff();
   readonly #pendingScans: PendingScanRepository;
   readonly #scanner: JobScanner;
 
@@ -177,7 +173,9 @@ export class ScanQueueService {
       return;
     }
     if (claimed.state === 'busy') {
-      message.retry({ delaySeconds: backoffSeconds(message.attempts) });
+      message.retry({
+        delaySeconds: this.#backoff.backoffSeconds(message.attempts),
+      });
       return;
     }
     const { seq, job: text } = claimed.claim;
@@ -210,7 +208,9 @@ export class ScanQueueService {
         .catch((failure: unknown) =>
           sink.error('scan job lease not released', key, failure),
         );
-      message.retry({ delaySeconds: backoffSeconds(message.attempts) });
+      message.retry({
+        delaySeconds: this.#backoff.backoffSeconds(message.attempts),
+      });
     }
   }
 
@@ -252,5 +252,13 @@ export class ScanQueueService {
       run: async (name, job) =>
         this.#scanner.runJobThrough(namespace, name, job),
     });
+  }
+}
+
+/** Works out how long a failed scan job waits before it is tried again. */
+export class RetryBackoff {
+  /** Seconds a message waits before its next try: 30, 60, 120 … up to ten minutes. */
+  public backoffSeconds(attempts: number): number {
+    return Math.min(600, 30 * 2 ** Math.max(0, attempts - 1));
   }
 }

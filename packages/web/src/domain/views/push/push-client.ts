@@ -8,11 +8,13 @@
  * stand in for it.
  */
 
-import { problemError } from '@/domain/modules/http';
+import { ProblemResponses } from '@/domain/modules/http';
 import { base64 } from '@/utils/base64';
 import { SubscriptionIds } from '@/lib/push';
 import { isIosSafari } from './ios-install';
 import { WORKER_URL } from './worker-url';
+
+const problemResponses = new ProblemResponses();
 
 /** Works out the id a subscription has in a path. */
 const subscriptionIds = new SubscriptionIds();
@@ -83,7 +85,7 @@ async function checked(response: Response): Promise<Response> {
     globalThis.window.location.assign('/login');
   }
   if (!response.ok) {
-    throw await problemError(response);
+    throw await problemResponses.problemError(response);
   }
   return response;
 }

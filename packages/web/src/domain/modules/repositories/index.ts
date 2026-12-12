@@ -16,7 +16,7 @@
  */
 
 export { RepositoriesService } from './service';
-export { ACCESS_TTL_MS, MAX_REPOSITORIES, cutoffOf } from './access';
+export { ACCESS_TTL_MS, MAX_REPOSITORIES, AccessWindow } from './access';
 export type { AccessRepository } from './access';
 export type { DisabledRepository } from './disabled';
 export type { DeployGapRepository } from './gaps';

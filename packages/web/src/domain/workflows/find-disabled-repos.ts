@@ -20,10 +20,12 @@ import {
   domains,
   userRepositories,
 } from '@/domain/db/schema';
-import { cutoffOf } from '@/domain/modules/repositories';
+import { AccessWindow } from '@/domain/modules/repositories';
 import type { SQL } from 'drizzle-orm';
 import type { Database } from '@/lib/cloudflare';
 import type { SQLiteColumn } from 'drizzle-orm/sqlite-core';
+
+const accessWindow = new AccessWindow();
 
 /** The repositories a person sees that have their checks turned off. */
 export interface DisabledRepos {
@@ -65,7 +67,7 @@ function visibleTo(
         .where(
           and(
             eq(userRepositories.user_id, userId),
-            sql`${userRepositories.granted_at} > ${cutoffOf(now)}`,
+            sql`${userRepositories.granted_at} > ${accessWindow.cutoffOf(now)}`,
           ),
         ),
     ),

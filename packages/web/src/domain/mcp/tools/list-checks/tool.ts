@@ -7,16 +7,13 @@
 
 import { z } from 'zod';
 import { McpTool, READS, toolArgs, toolResults } from '@/lib/mcp';
-import {
-  CHECKS,
-  checksInGroup,
-  GROUPS,
-  isGroup,
-} from '@/domain/modules/checks';
+import { CHECKS, GROUPS, CheckCatalogue } from '@/domain/modules/checks';
 import { intl } from '@/utils/intl';
 import { CHECKS_PAGE_DEFAULT, CHECKS_PAGE_MAX, OFFSET } from '../schemas';
 import type { ToolAnnotations, ToolArgs, ToolResult } from '@/lib/mcp';
 import type { ToolContent, ToolContext } from '../../tool-context';
+
+const checkCatalogue = new CheckCatalogue();
 
 export class ListChecksTool extends McpTool<
   'list_checks',
@@ -61,13 +58,15 @@ export class ListChecksTool extends McpTool<
     _context: ToolContext,
   ): Promise<ToolResult<ToolContent>> {
     const group = toolArgs.stringArg(args['group']);
-    if (group !== '' && !isGroup(group)) {
+    if (group !== '' && !checkCatalogue.isGroup(group)) {
       return toolResults.errorResult(
         `There is no group "${group.slice(0, 80)}". The groups are ${GROUPS.join(', ')}.`,
       );
     }
     const query = toolArgs.stringArg(args['query']).toLowerCase();
-    const pool = (group === '' ? CHECKS : checksInGroup(group)).filter(
+    const pool = (
+      group === '' ? CHECKS : checkCatalogue.checksInGroup(group)
+    ).filter(
       (check) =>
         query === '' ||
         `${check.id} ${check.name} ${check.description}`

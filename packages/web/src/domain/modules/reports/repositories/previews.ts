@@ -11,9 +11,11 @@
 import { and, eq, lt } from 'drizzle-orm';
 
 import { previewReports } from '../schema';
-import { isRunFinding } from './findings';
+import { RunFindings } from './findings';
 import type { RunFinding } from './findings';
 import type { Database } from '@/lib/cloudflare';
+
+const runFindings = new RunFindings();
 
 /** How long a report is kept, in days. */
 export const KEEP_DAYS = 30;
@@ -108,7 +110,9 @@ export class PreviewReportRepository {
       const value: unknown = JSON.parse(row.findings);
       return {
         ...row,
-        findings: Array.isArray(value) ? value.filter(isRunFinding) : [],
+        findings: Array.isArray(value)
+          ? value.filter((item) => runFindings.isRunFinding(item))
+          : [],
       };
     } catch {
       return { ...row, findings: [] };

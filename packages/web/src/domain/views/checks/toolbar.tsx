@@ -1,11 +1,13 @@
 import Link from 'next/link';
 
 import { cn, SearchIcon } from '@/lib/ui';
-import { TIERS, queryOf } from '@/domain/modules/checks';
+import { TIERS, CheckBrowser } from '@/domain/modules/checks';
 import { intl } from '@/utils/intl';
 import { BTN_GHOST } from './parts';
 import type { View } from '@/domain/modules/checks';
 import type { ReactElement } from 'react';
+
+const checkBrowser = new CheckBrowser();
 
 /** The class of a segment of the tier switch. */
 function segment(on: boolean): string {
@@ -74,7 +76,7 @@ export function Toolbar({
           {[undefined, ...TIERS].map((tier) => (
             <Link
               key={tier ?? 'all'}
-              href={`${path}${queryOf(view, { tier, rule: '' })}`}
+              href={`${path}${checkBrowser.queryOf(view, { tier, rule: '' })}`}
               aria-current={view.tier === tier ? 'true' : undefined}
               className={segment(view.tier === tier)}
             >
@@ -91,13 +93,13 @@ export function Toolbar({
       {folds ? (
         <div className="ml-auto flex gap-1">
           <Link
-            href={`${path}${queryOf(view, { open: 'all' })}`}
+            href={`${path}${checkBrowser.queryOf(view, { open: 'all' })}`}
             className={BTN_GHOST}
           >
             Expand all
           </Link>
           <Link
-            href={`${path}${queryOf(view, { open: 'none' })}`}
+            href={`${path}${checkBrowser.queryOf(view, { open: 'none' })}`}
             className={BTN_GHOST}
           >
             Collapse all

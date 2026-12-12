@@ -9,13 +9,15 @@
  */
 
 import { OAuth } from '@/lib/oauth';
-import { SCOPE_READ, SCOPE_WRITE, mcpResource } from './scopes';
+import { SCOPE_READ, SCOPE_WRITE, McpScopes } from './scopes';
 import { authTables } from './schema';
 import type { OAuthInstance, OAuthProvider } from '@/lib/oauth';
 import type { Database } from '@/lib/cloudflare';
 import type { Site } from './ports';
 import type { UserRepository } from './repository';
 import type { ClientMetadataClient } from './client-metadata';
+
+const mcpScopes = new McpScopes();
 
 /** The extra columns of this app's sign-in user: the link to its own row. */
 const USER_FIELDS = {
@@ -80,7 +82,7 @@ function build(
     },
     trustedProviders: ['google', 'github'],
     scopes: ['openid', SCOPE_READ, SCOPE_WRITE],
-    resource: mcpResource(config.site.url),
+    resource: mcpScopes.mcpResource(config.site.url),
     // MCP assistants register their own client without a session, as they did
     // before sign-in moved to Better Auth; off, /oauth2/register answers 403.
     dynamicClientRegistration: true,

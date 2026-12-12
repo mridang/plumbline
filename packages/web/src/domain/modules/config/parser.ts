@@ -40,10 +40,12 @@ import { parse } from 'yaml';
 import { z } from 'zod';
 import { Model } from '@/lib/core';
 
-import { DEFAULT_RULE_SET, ruleSetsOf } from './rules';
+import { DEFAULT_RULE_SET, RuleSetBuilder } from './rules';
 import type { Level, RuleSet } from './rules';
 import type { SiteAddressParser } from './addresses';
 import type { Catalogue } from './ports';
+
+const ruleSetBuilder = new RuleSetBuilder();
 
 /** The file names looked for in the root of a repository, in order. */
 export const CONFIG_FILES = [
@@ -227,7 +229,7 @@ export class SuiteConfig {
   public constructor(addresses: SiteAddressParser, catalogue: Catalogue) {
     this.#addresses = addresses;
     this.#catalogue = catalogue;
-    this.#ruleSets = ruleSetsOf(catalogue);
+    this.#ruleSets = ruleSetBuilder.ruleSetsOf(catalogue);
   }
 
   /**

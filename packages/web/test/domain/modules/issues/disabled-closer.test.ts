@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 import { services } from '@/domain/services';
 import { createDatabase } from '@/domain/db';
 
-import { GithubApiClient, readGitHubConfig } from '@/domain/modules/github';
+import { GithubApiClient, GitHubSettings } from '@/domain/modules/github';
 import { DisabledIssueCloser } from '@/domain/modules/issues/disabled-closer';
 import { publisherOf } from '../../../helpers/suite-parts';
 
@@ -12,12 +12,14 @@ import { GITHUB_ENV } from '../github/github-test-kit';
 import { captureLogs } from '../../../helpers/logs';
 import { graphOf } from '../../../helpers/graph';
 
+const gitHubSettings = new GitHubSettings();
+
 const logs = captureLogs();
 
 /** Matches check run or issue call. */
 const CHECK_RUN_OR_ISSUE_CALL = /(?:check-runs|issues$)/u;
 
-const config = readGitHubConfig(GITHUB_ENV)!;
+const config = gitHubSettings.readGitHubConfig(GITHUB_ENV)!;
 
 /** A GitHub that answers every request and remembers them. */
 function github() {

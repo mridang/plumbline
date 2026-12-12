@@ -7,9 +7,11 @@
  * removed from the hints package is still shown, under its id.
  */
 
-import { findCheck } from '../../modules/checks/catalogue';
+import { CheckCatalogue } from '../../modules/checks/catalogue';
 import type { HintOutcome } from '@/domain/modules/scans';
 import type { ReportResource } from '@/domain/modules/reports';
+
+const checkCatalogue = new CheckCatalogue();
 
 /** What the results view needs from a saved report. */
 export interface SavedScan {
@@ -25,7 +27,7 @@ export interface SavedScan {
 export function savedScan(report: Readonly<ReportResource>): SavedScan {
   const at = Date.parse(report.created_at);
   const hints: HintOutcome[] = report.outcomes.map((outcome) => {
-    const check = findCheck(outcome.id);
+    const check = checkCatalogue.findCheck(outcome.id);
     return {
       id: outcome.id,
       name: check?.name ?? outcome.id,

@@ -107,14 +107,6 @@ const ENVIRONMENT_DOCS = new Map(
   }),
 );
 
-/** The keys of the file that have no help written for them yet; the tests keep this empty. */
-export function undocumentedKeys(): string[] {
-  return [
-    ...Object.keys(ConfigModel.schema.shape),
-    ...Object.keys(OverlayModel.schema.shape),
-  ].filter((key) => !KEY_DOCS.has(key));
-}
-
 /** Files that show what a file looks like, checked against the reader by the tests and shown in the editor's completion. */
 export const EXAMPLES: readonly JsonSchema[] = [
   {
@@ -290,58 +282,69 @@ const OWN = new Map(
   }),
 );
 
-/**
- * The schema of `plumbline.yaml` (and `plumbline.yml` and `plumbline.json`,
- * which are read the same way). Keys the reader takes that need no more than
- * their type, such as `issues` and `dispatch`, are generated straight from its
- * zod schema.
- *
- * @param catalogue - the checks and rule sets the schema lists
- * @param siteUrl - the app's public address, which the schema is served from
- * @returns the schema
- */
-export function buildSchema(
-  catalogue: Pick<Catalogue, 'checks' | 'ruleSets'>,
-  siteUrl: string,
-) {
-  const properties = Object.fromEntries(
-    Object.entries(ConfigModel.schema.shape).map(([key, type]) => {
-      const own = OWN.get(key);
-      return [
-        key,
-        own
-          ? { $ref: own }
-          : {
-              title: KEY_DOCS.get(key)?.title,
-              description: KEY_DOCS.get(key)?.text,
-              ...jsonOf(type),
-            },
-      ];
-    }),
-  );
-  return {
-    $schema: 'https://json-schema.org/draft/2020-12/schema',
-    $id: `${siteUrl}${SCHEMA_PATH}`,
-    title: 'plumbline.yaml',
-    description: `The rules Plumbline checks a repository's sites with (${CONFIG_FILES.join(', ')}, in the root of the repository). Everything is optional: with no file, a site gets ${DEFAULT_RULE_SET}.`,
-    type: 'object',
-    properties,
-    additionalProperties: false,
-    examples: EXAMPLES,
-    $defs: {
-      level: {
-        title: 'Level',
-        description:
-          'off turns the rule off; warn and error report everything it finds as that severity; on reports each finding with the severity the check gave it. true, false, 0, 1 and 2 work too, as in ESLint.',
-        ...jsonOf(LevelInput),
+/** Builds the JSON Schema of the configuration file. */
+export class ConfigSchema {
+  /** The keys of the file that have no help written for them yet; the tests keep this empty. */
+  public undocumentedKeys(): string[] {
+    return [
+      ...Object.keys(ConfigModel.schema.shape),
+      ...Object.keys(OverlayModel.schema.shape),
+    ].filter((key) => !KEY_DOCS.has(key));
+  }
+
+  /**
+   * The schema of `plumbline.yaml` (and `plumbline.yml` and `plumbline.json`,
+   * which are read the same way). Keys the reader takes that need no more than
+   * their type, such as `issues` and `dispatch`, are generated straight from its
+   * zod schema.
+   *
+   * @param catalogue - the checks and rule sets the schema lists
+   * @param siteUrl - the app's public address, which the schema is served from
+   * @returns the schema
+   */
+  public buildSchema(
+    catalogue: Pick<Catalogue, 'checks' | 'ruleSets'>,
+    siteUrl: string,
+  ) {
+    const properties = Object.fromEntries(
+      Object.entries(ConfigModel.schema.shape).map(([key, type]) => {
+        const own = OWN.get(key);
+        return [
+          key,
+          own
+            ? { $ref: own }
+            : {
+                title: KEY_DOCS.get(key)?.title,
+                description: KEY_DOCS.get(key)?.text,
+                ...jsonOf(type),
+              },
+        ];
+      }),
+    );
+    return {
+      $schema: 'https://json-schema.org/draft/2020-12/schema',
+      $id: `${siteUrl}${SCHEMA_PATH}`,
+      title: 'plumbline.yaml',
+      description: `The rules Plumbline checks a repository's sites with (${CONFIG_FILES.join(', ')}, in the root of the repository). Everything is optional: with no file, a site gets ${DEFAULT_RULE_SET}.`,
+      type: 'object',
+      properties,
+      additionalProperties: false,
+      examples: EXAMPLES,
+      $defs: {
+        level: {
+          title: 'Level',
+          description:
+            'off turns the rule off; warn and error report everything it finds as that severity; on reports each finding with the severity the check gave it. true, false, 0, 1 and 2 work too, as in ESLint.',
+          ...jsonOf(LevelInput),
+        },
+        extends: extendsSchema(catalogue),
+        rules: rulesSchema(catalogue),
+        overlay: overlaySchema(),
+        environments: environmentsSchema(),
+        sites: sitesSchema(),
+        deployments: deploymentsSchema(),
+        previews: previewsSchema(),
       },
-      extends: extendsSchema(catalogue),
-      rules: rulesSchema(catalogue),
-      overlay: overlaySchema(),
-      environments: environmentsSchema(),
-      sites: sitesSchema(),
-      deployments: deploymentsSchema(),
-      previews: previewsSchema(),
-    },
-  };
+    };
+  }
 }

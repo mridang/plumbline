@@ -21,6 +21,6 @@ export { Broadcaster } from './hub/broadcaster';
 export type { HubNotifier } from './service';
 export { HubEventStreams } from './hub/opener';
 export { SseResume } from './hub/resume';
-export { browserEnvironment, keepStreamWhileVisible } from './connection';
-export { applyEvent, parseEvent } from './events';
+export { StreamConnection } from './connection';
+export { LiveEvents } from './events';
 export type { Counts, RepoAudience, SiteMarks, Subscriptions } from './ports';

@@ -3,7 +3,7 @@
 import { useRouter } from 'next/navigation';
 import { useEffect, useState } from 'react';
 
-import { problemText } from '@/domain/modules/http';
+import { ProblemResponses } from '@/domain/modules/http';
 import {
   isRunning,
   saveReport,
@@ -14,14 +14,15 @@ import {
 import { Button } from '@/lib/ui';
 import {
   MANUAL_RUN_INTERVAL_SECONDS,
-  formatCountdown,
-  nextRunAt,
-  secondsLeft,
+  ManualRunLimit,
 } from '@/domain/modules/scans';
 import { intl } from '@/utils/intl';
 import type { Scan } from '@/domain/views/scans';
 import type { ReactElement, ReactNode } from 'react';
 import type { IssueRef } from '@/domain/modules/issues';
+
+const problemResponses = new ProblemResponses();
+const manualRunLimit = new ManualRunLimit();
 
 /** Whether the finished scan has been saved yet. */
 type Saving =
@@ -71,9 +72,9 @@ export function SiteRunner({
   // of, or after the one this page has just saved, whichever is later. `now`
   // moves on every second while there is a wait.
   const [savedUntil, setSavedUntil] = useState(0);
-  const until = Math.max(savedUntil, nextRunAt(lastRunAt));
+  const until = Math.max(savedUntil, manualRunLimit.nextRunAt(lastRunAt));
   const [now, setNow] = useState(() => Date.now());
-  const wait = secondsLeft(until, now);
+  const wait = manualRunLimit.secondsLeft(until, now);
   useEffect((): (() => void) | undefined => {
     if (until <= Date.now()) {
       return undefined;
@@ -94,7 +95,10 @@ export function SiteRunner({
     } catch (error: unknown) {
       setSaving({
         kind: 'failed',
-        message: problemText(error, 'The report could not be saved.'),
+        message: problemResponses.problemText(
+          error,
+          'The report could not be saved.',
+        ),
       });
       return;
     }
@@ -111,7 +115,9 @@ export function SiteRunner({
   const running = isRunning(state);
   const idleLabel: ReactNode =
     wait > 0 ? (
-      <span suppressHydrationWarning>Run again in {formatCountdown(wait)}</span>
+      <span suppressHydrationWarning>
+        Run again in {manualRunLimit.formatCountdown(wait)}
+      </span>
     ) : (
       `Run ${intl.countOf(checks.length, 'check')}`
     );

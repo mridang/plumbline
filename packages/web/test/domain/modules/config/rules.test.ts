@@ -1,10 +1,12 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { isCheckId } from '@/domain/modules/checks';
+import { CheckCatalogue } from '@/domain/modules/checks';
 import { DEFAULT_RULE_SET, RuleEngine } from '@/domain/modules/config/rules';
 import { RULE_SETS, configCatalogue } from '../../../helpers/config';
 import type { Level } from '@/domain/modules/config/rules';
 import type { CheckResult } from '@/domain/modules/config/model';
+
+const checkCatalogue = new CheckCatalogue();
 
 const engine = new RuleEngine(configCatalogue);
 const applyLevels = engine.applyLevels.bind(engine);
@@ -20,7 +22,9 @@ describe('the rule sets', () => {
 
   it('only turn on checks of the catalogue', () => {
     for (const set of Object.values(RULE_SETS)) {
-      expect(Object.keys(set).filter((id) => !isCheckId(id))).toEqual([]);
+      expect(
+        Object.keys(set).filter((id) => !checkCatalogue.isCheckId(id)),
+      ).toEqual([]);
     }
   });
 

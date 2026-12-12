@@ -14,13 +14,16 @@ export const SCOPE_WRITE = 'checks:write';
 /** Where the MCP endpoint is, relative to the site. */
 export const MCP_PATH = '/mcp';
 
-/**
- * The protected resource an access token is issued for: where the MCP
- * endpoint is on a site.
- *
- * @param siteUrl - the site's public address, with no trailing slash
- * @returns the resource's address
- */
-export function mcpResource(siteUrl: string): string {
-  return `${siteUrl}${MCP_PATH}`;
+/** Names the resource the MCP scopes apply to. */
+export class McpScopes {
+  /**
+   * The protected resource an access token is issued for: where the MCP
+   * endpoint is on a site.
+   *
+   * @param siteUrl - the site's public address, with no trailing slash
+   * @returns the resource's address
+   */
+  public mcpResource(siteUrl: string): string {
+    return `${siteUrl}${MCP_PATH}`;
+  }
 }

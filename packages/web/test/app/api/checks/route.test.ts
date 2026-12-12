@@ -1,7 +1,9 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { GET } from '@/app/api/checks/route';
-import { CHECKS, checksInGroup } from '@/domain/modules/checks';
+import { CHECKS, CheckCatalogue } from '@/domain/modules/checks';
+
+const checkCatalogue = new CheckCatalogue();
 
 /** A GET of the list with the given query. */
 const list = async (query = '') =>
@@ -27,7 +29,7 @@ describe('GET /api/checks', () => {
 
   it('lists only the checks of a group', async () => {
     expect(await idsOf(await list('?group=email&limit=100'))).toEqual(
-      checksInGroup('email').map((check) => check.id),
+      checkCatalogue.checksInGroup('email').map((check) => check.id),
     );
   });
 

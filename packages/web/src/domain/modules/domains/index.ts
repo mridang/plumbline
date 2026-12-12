@@ -18,7 +18,7 @@ export { DomainsService } from './service';
 export type { Parsed } from './service';
 export { MAX_DOMAINS } from './repository';
 export type { Domain, DomainRepository, SiteSource } from './repository';
-export { STALE_CHECK_MS, stateOf } from './standing';
+export { STALE_CHECK_MS, SiteStanding } from './standing';
 export type { Counts, SiteState } from './standing';
 export type {
   AddressRead,

@@ -6,8 +6,10 @@
  * request over.
  */
 
-import { legacyPreflight } from '@/domain/modules/identity';
+import { LegacyPaths } from '@/domain/modules/identity';
 import { services } from '@/domain/services';
+
+const legacyPaths = new LegacyPaths();
 
 /**
  * Trade an authorization code or a refresh token for tokens, at Better Auth's
@@ -20,4 +22,4 @@ export const POST = async (request: Request): Promise<Response> =>
   services().identity.forward(request, '/oauth2/token');
 
 /** The CORS preflight of the token endpoint. */
-export const OPTIONS = (): Response => legacyPreflight();
+export const OPTIONS = (): Response => legacyPaths.legacyPreflight();

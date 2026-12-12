@@ -307,57 +307,6 @@ export const GROUPS: readonly string[] = [...GROUP_NAMES].toSorted(
   (a, b) => Number(a > b) - Number(a < b),
 );
 
-/** The check with this id, or undefined. */
-export function findCheck(id: string): Check | undefined {
-  return BY_ID.get(id);
-}
-
-/** Whether `id` names a check. */
-export function isCheckId(id: string): boolean {
-  return BY_ID.has(id);
-}
-
-/** Whether `name` selects checks (a selector, with or without its kind, or an old group). */
-export function isGroup(name: string): boolean {
-  return selectorsOf(name) !== undefined;
-}
-
-/** The checks a name selects (an unknown name selects none). */
-export function checksInGroup(group: string): readonly Check[] {
-  const selectors = selectorsOf(group) ?? [];
-  return CHECKS.filter((check) =>
-    selectors.some((selector) => picks(selector, check)),
-  );
-}
-
-/**
- * The ids of the checks a domain runs: the ones chosen for it, or every check
- * when none were chosen (`null`). Ids of checks that no longer exist are left
- * out, so a check removed from the hints package simply stops running.
- */
-export function enabledChecks(chosen: readonly string[] | null): string[] {
-  return chosen === null
-    ? CHECKS.map((check) => check.id)
-    : chosen.filter((id) => isCheckId(id));
-}
-
-/**
- * The checks to store for a domain once some are switched on and some off,
- * starting from the ones it runs now. Null means "every check" (so a check
- * added later runs too), which is what is stored whenever the result is every
- * check there is.
- */
-export function applyChoice(
-  current: readonly string[] | null,
-  choice: Readonly<{ enable?: readonly string[]; disable?: readonly string[] }>,
-): string[] | null {
-  const on = new Set(enabledChecks(current))
-    .union(new Set(choice.enable))
-    .difference(new Set(choice.disable));
-  const ids = CHECKS.map((check) => check.id).filter((id) => on.has(id));
-  return ids.length === CHECKS.length ? null : ids;
-}
-
 /** What a list of check ids and group names stands for. */
 export interface Selection {
   /** The check ids, with every group expanded into its checks. */
@@ -366,30 +315,91 @@ export interface Selection {
   readonly unknown: readonly string[];
 }
 
-/**
- * Expand a list of check ids and group names (`tls`, `owasp`, `section:email`) into check ids,
- * keeping the names that are neither so the caller can refuse them. A name that
- * is both a check and a group counts as the check.
- */
-export function expandSelection(names: readonly string[]): Selection {
-  const ids = names.flatMap((name) => {
-    if (isCheckId(name)) {
-      return [name];
-    }
-    return isGroup(name) ? checksInGroup(name).map((check) => check.id) : [];
-  });
-  return {
-    ids: [...new Set(ids)],
-    unknown: names.filter((name) => !isCheckId(name) && !isGroup(name)),
-  };
-}
+/** Looks checks up in the catalogue and works out which are on. */
+export class CheckCatalogue {
+  /** The check with this id, or undefined. */
+  public findCheck(id: string): Check | undefined {
+    return BY_ID.get(id);
+  }
 
-/** How many checks each section holds, by section id. */
-export function checksPerSection(): ReadonlyMap<string, number> {
-  return new Map(
-    Array.from(
-      Map.groupBy(CHECKS, (check) => check.section),
-      ([section, members]): [string, number] => [section, members.length],
-    ),
-  );
+  /** Whether `id` names a check. */
+  public isCheckId(id: string): boolean {
+    return BY_ID.has(id);
+  }
+
+  /** Whether `name` selects checks (a selector, with or without its kind, or an old group). */
+  public isGroup(name: string): boolean {
+    return selectorsOf(name) !== undefined;
+  }
+
+  /** The checks a name selects (an unknown name selects none). */
+  public checksInGroup(group: string): readonly Check[] {
+    const selectors = selectorsOf(group) ?? [];
+    return CHECKS.filter((check) =>
+      selectors.some((selector) => picks(selector, check)),
+    );
+  }
+
+  /**
+   * The ids of the checks a domain runs: the ones chosen for it, or every check
+   * when none were chosen (`null`). Ids of checks that no longer exist are left
+   * out, so a check removed from the hints package simply stops running.
+   */
+  public enabledChecks(chosen: readonly string[] | null): string[] {
+    return chosen === null
+      ? CHECKS.map((check) => check.id)
+      : chosen.filter((id) => this.isCheckId(id));
+  }
+
+  /**
+   * The checks to store for a domain once some are switched on and some off,
+   * starting from the ones it runs now. Null means "every check" (so a check
+   * added later runs too), which is what is stored whenever the result is every
+   * check there is.
+   */
+  public applyChoice(
+    current: readonly string[] | null,
+    choice: Readonly<{
+      enable?: readonly string[];
+      disable?: readonly string[];
+    }>,
+  ): string[] | null {
+    const on = new Set(this.enabledChecks(current))
+      .union(new Set(choice.enable))
+      .difference(new Set(choice.disable));
+    const ids = CHECKS.map((check) => check.id).filter((id) => on.has(id));
+    return ids.length === CHECKS.length ? null : ids;
+  }
+
+  /**
+   * Expand a list of check ids and group names (`tls`, `owasp`, `section:email`) into check ids,
+   * keeping the names that are neither so the caller can refuse them. A name that
+   * is both a check and a group counts as the check.
+   */
+  public expandSelection(names: readonly string[]): Selection {
+    const ids = names.flatMap((name) => {
+      if (this.isCheckId(name)) {
+        return [name];
+      }
+      return this.isGroup(name)
+        ? this.checksInGroup(name).map((check) => check.id)
+        : [];
+    });
+    return {
+      ids: [...new Set(ids)],
+      unknown: names.filter(
+        (name) => !this.isCheckId(name) && !this.isGroup(name),
+      ),
+    };
+  }
+
+  /** How many checks each section holds, by section id. */
+  public checksPerSection(): ReadonlyMap<string, number> {
+    return new Map(
+      Array.from(
+        Map.groupBy(CHECKS, (check) => check.section),
+        ([section, members]): [string, number] => [section, members.length],
+      ),
+    );
+  }
 }

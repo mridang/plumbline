@@ -57,16 +57,6 @@ export interface RunCursor {
   readonly id: string;
 }
 
-/** The id a server run is listed under. */
-export function suiteRunId(id: number): string {
-  return `s${id}`;
-}
-
-/** The number in a server run's listed id, or undefined when it is not one. */
-export function suiteRunNumber(id: string): number | undefined {
-  return SUITE_RUN_ID.test(id) ? Number(id.slice(1)) : undefined;
-}
-
 /** The outcomes in stored JSON (anything unreadable counts as none). */
 function outcomesIn(text: string | null): readonly unknown[] {
   if (text === null) {
@@ -113,26 +103,9 @@ function countedIn(outcomes: readonly unknown[], status: string): number {
   ).length;
 }
 
-/**
- * A run as a report, so it can be drawn like a saved one. A count the run did
- * not keep is counted from its outcomes.
- */
-export function runAsReport(run: Readonly<Run>, domainId: string): Report {
-  return {
-    id: run.id,
-    domain_id: domainId,
-    url: run.url,
-    passed: run.passed ?? countedIn(run.outcomes, 'passed'),
-    warned: run.warned ?? countedIn(run.outcomes, 'warned'),
-    failed: run.failed ?? countedIn(run.outcomes, 'failed'),
-    skipped: run.skipped ?? countedIn(run.outcomes, 'skipped'),
-    created_at: run.ran_at,
-    outcomes: run.outcomes,
-  };
-}
-
 /** Reads and writes runs rows through one database. */
 export class RunRepository {
+  readonly #records = new RunRecords();
   constructor(private readonly db: Database) {}
 
   /**
@@ -156,7 +129,9 @@ export class RunRepository {
       eq(suiteRuns.user_id, userId),
       eq(suiteRuns.host, site.host),
     );
-    const afterNumber = after ? suiteRunNumber(after.id) : undefined;
+    const afterNumber = after
+      ? this.#records.suiteRunNumber(after.id)
+      : undefined;
     const manualPast = (cursor: Readonly<RunCursor>) => {
       if (afterNumber !== undefined) {
         return lt(reports.created_at, cursor.ran_at);
@@ -218,7 +193,7 @@ export class RunRepository {
         openable: true,
       })),
       ...server.map((row): RunSummary => ({
-        id: suiteRunId(row.id),
+        id: this.#records.suiteRunId(row.id),
         kind: kindOf(row.kind),
         ran_at: row.ran_at,
         sha: row.sha,
@@ -238,7 +213,7 @@ export class RunRepository {
     site: Readonly<Site>,
     id: string,
   ): Promise<Run | undefined> {
-    const number = suiteRunNumber(id);
+    const number = this.#records.suiteRunNumber(id);
     if (number === undefined) {
       const [row] = await this.db
         .select()
@@ -280,7 +255,7 @@ export class RunRepository {
       .limit(1);
     return row && row.outcomes !== null
       ? {
-          id: suiteRunId(row.id),
+          id: this.#records.suiteRunId(row.id),
           kind: kindOf(row.kind),
           ran_at: row.ran_at,
           sha: row.sha,
@@ -307,5 +282,36 @@ export class RunRepository {
       .orderBy(desc(reports.created_at), desc(reports.id))
       .limit(1);
     return row?.created_at;
+  }
+}
+
+/** Turns run rows into ids and reports. */
+export class RunRecords {
+  /** The id a server run is listed under. */
+  public suiteRunId(id: number): string {
+    return `s${id}`;
+  }
+
+  /** The number in a server run's listed id, or undefined when it is not one. */
+  public suiteRunNumber(id: string): number | undefined {
+    return SUITE_RUN_ID.test(id) ? Number(id.slice(1)) : undefined;
+  }
+
+  /**
+   * A run as a report, so it can be drawn like a saved one. A count the run did
+   * not keep is counted from its outcomes.
+   */
+  public runAsReport(run: Readonly<Run>, domainId: string): Report {
+    return {
+      id: run.id,
+      domain_id: domainId,
+      url: run.url,
+      passed: run.passed ?? countedIn(run.outcomes, 'passed'),
+      warned: run.warned ?? countedIn(run.outcomes, 'warned'),
+      failed: run.failed ?? countedIn(run.outcomes, 'failed'),
+      skipped: run.skipped ?? countedIn(run.outcomes, 'skipped'),
+      created_at: run.ran_at,
+      outcomes: run.outcomes,
+    };
   }
 }

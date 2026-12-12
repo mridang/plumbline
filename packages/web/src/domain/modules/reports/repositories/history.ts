@@ -10,10 +10,12 @@
 import { and, desc, eq, lte } from 'drizzle-orm';
 
 import { suiteRuns } from '../schema';
-import { isRunFinding } from './findings';
+import { RunFindings } from './findings';
 import type { RunFinding } from './findings';
 import type { ReportCounts } from './records';
 import type { Database } from '@/lib/cloudflare';
+
+const runFindings = new RunFindings();
 
 /** How a server run started. */
 export type SuiteRunKind = 'deployment' | 'scheduled' | 'config';
@@ -63,7 +65,9 @@ export interface RunToStore {
 function findingsIn(text: string): readonly RunFinding[] {
   try {
     const value: unknown = JSON.parse(text);
-    return Array.isArray(value) ? value.filter(isRunFinding) : [];
+    return Array.isArray(value)
+      ? value.filter((item) => runFindings.isRunFinding(item))
+      : [];
   } catch {
     return [];
   }

@@ -6,8 +6,8 @@ import {
   LEASE_MS,
   STALE_MS,
   ScanQueueService,
-  backoffSeconds,
   SCAN_DEAD_LETTER_NAME,
+  RetryBackoff,
 } from '@/domain/modules/queue/scan-queue';
 
 import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
@@ -16,6 +16,8 @@ import { double } from '../../../helpers/double';
 import { captureLogs } from '../../../helpers/logs';
 import { graphOf } from '../../../helpers/graph';
 import type { ScanJob, ScanMessage } from '@/domain/modules/queue';
+
+const retryBackoff = new RetryBackoff();
 
 const logs = captureLogs();
 
@@ -72,9 +74,9 @@ const message = (body: ScanMessage, attempts = 1) => {
 
 describe('backoffSeconds', () => {
   it('doubles from half a minute up to ten minutes', () => {
-    expect([1, 2, 3, 4, 5, 6, 20].map((n) => backoffSeconds(n))).toEqual([
-      30, 60, 120, 240, 480, 600, 600,
-    ]);
+    expect(
+      [1, 2, 3, 4, 5, 6, 20].map((n) => retryBackoff.backoffSeconds(n)),
+    ).toEqual([30, 60, 120, 240, 480, 600, 600]);
   });
 });
 

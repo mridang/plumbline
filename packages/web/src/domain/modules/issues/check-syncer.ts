@@ -7,8 +7,8 @@
  * claims the right to open it first.
  */
 
-import { isGone, say } from './github-calls';
-import { signatureOf } from './signature';
+import { GitHubCalls } from './github-calls';
+import { IssueSignature } from './signature';
 import { CLAIM_MS } from './state';
 import { ISSUE_LABEL, MAX_REOPENS } from './publishing';
 import type { RunReportWriter } from './report-writer';
@@ -20,6 +20,9 @@ import type {
   SiteReport,
 } from './publishing';
 import type { IssueRepository, StoredIssue } from './state';
+
+const gitHubCalls = new GitHubCalls();
+const issueSignature = new IssueSignature();
 
 /** Syncs the issue of one check. */
 export class CheckSyncer {
@@ -48,7 +51,7 @@ export class CheckSyncer {
     now: Date,
   ): Promise<IssueAction> {
     const { api, repo, host } = context;
-    const signature = await signatureOf(found);
+    const signature = await issueSignature.signatureOf(found);
     const text = this.#report.checkIssueText({
       repo,
       host,
@@ -96,7 +99,7 @@ export class CheckSyncer {
         });
         if (reopening) {
           await context.pause();
-          await say(
+          await gitHubCalls.say(
             api,
             repo,
             current.number,
@@ -108,7 +111,7 @@ export class CheckSyncer {
         return reopening ? 'reopened' : 'updated';
       } catch (error) {
         // Someone deleted the issue; forget it and open a new one.
-        if (!isGone(error)) {
+        if (!gitHubCalls.isGone(error)) {
           throw error;
         }
         await this.#suite.forgetIssue(repo, current.number);

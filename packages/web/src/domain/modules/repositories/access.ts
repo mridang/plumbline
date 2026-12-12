@@ -21,13 +21,9 @@ export const ACCESS_TTL_MS = 12 * 60 * 60 * 1000;
 /** The most repositories kept for one person. */
 export const MAX_REPOSITORIES = 2000;
 
-/** The time before which access is no longer honoured. */
-export function cutoffOf(now: number): string {
-  return new Date(now - ACCESS_TTL_MS).toISOString();
-}
-
 /** Reads and writes access rows through one database. */
 export class AccessRepository {
+  readonly #window = new AccessWindow();
   constructor(private readonly db: Database) {}
 
   /**
@@ -65,10 +61,18 @@ export class AccessRepository {
       .where(
         and(
           eq(userRepositories.repo, repo),
-          gt(userRepositories.granted_at, cutoffOf(now)),
+          gt(userRepositories.granted_at, this.#window.cutoffOf(now)),
         ),
       )
       .limit(limit);
     return rows.map((row) => row.user_id);
+  }
+}
+
+/** Works out how far back a granted repository still counts. */
+export class AccessWindow {
+  /** The time before which access is no longer honoured. */
+  public cutoffOf(now: number): string {
+    return new Date(now - ACCESS_TTL_MS).toISOString();
   }
 }

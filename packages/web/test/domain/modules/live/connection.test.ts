@@ -2,9 +2,11 @@ import { describe, expect, it } from '@jest/globals';
 
 import {
   HIDDEN_GRACE_MS,
-  keepStreamWhileVisible,
+  StreamConnection,
 } from '@/domain/modules/live/connection';
 import type { Environment } from '@/domain/modules/live/connection';
+
+const streamConnection = new StreamConnection();
 
 /** A fake tab and clock: change what it shows and move time on by hand. */
 function fake(visible = true) {
@@ -80,16 +82,16 @@ function fake(visible = true) {
 describe('keepStreamWhileVisible', () => {
   it('opens the stream at once when the tab is showing, and not when it is hidden', () => {
     const shown = fake(true);
-    keepStreamWhileVisible(shown.stream, shown.environment);
+    streamConnection.keepStreamWhileVisible(shown.stream, shown.environment);
     expect(shown.log).toEqual(['open']);
     const hidden = fake(false);
-    keepStreamWhileVisible(hidden.stream, hidden.environment);
+    streamConnection.keepStreamWhileVisible(hidden.stream, hidden.environment);
     expect(hidden.log).toEqual([]);
   });
 
   it('closes the stream once the tab has been hidden for the grace period, not before', () => {
     const tab = fake();
-    keepStreamWhileVisible(tab.stream, tab.environment);
+    streamConnection.keepStreamWhileVisible(tab.stream, tab.environment);
     tab.setVisible(false);
     tab.advance(HIDDEN_GRACE_MS - 1);
     expect(tab.log).toEqual(['open']);
@@ -99,7 +101,7 @@ describe('keepStreamWhileVisible', () => {
 
   it('keeps the stream when the tab is shown again within the grace period', () => {
     const tab = fake();
-    keepStreamWhileVisible(tab.stream, tab.environment);
+    streamConnection.keepStreamWhileVisible(tab.stream, tab.environment);
     tab.setVisible(false);
     tab.advance(10_000);
     tab.setVisible(true);
@@ -109,7 +111,7 @@ describe('keepStreamWhileVisible', () => {
 
   it('opens it again when the tab is shown after the stream was closed', () => {
     const tab = fake();
-    keepStreamWhileVisible(tab.stream, tab.environment);
+    streamConnection.keepStreamWhileVisible(tab.stream, tab.environment);
     tab.setVisible(false);
     tab.advance(HIDDEN_GRACE_MS);
     tab.setVisible(true);
@@ -118,7 +120,7 @@ describe('keepStreamWhileVisible', () => {
 
   it('opens it once, however often the tab reports it is showing', () => {
     const tab = fake();
-    keepStreamWhileVisible(tab.stream, tab.environment);
+    streamConnection.keepStreamWhileVisible(tab.stream, tab.environment);
     tab.setVisible(true);
     tab.setVisible(true);
     expect(tab.log).toEqual(['open']);
@@ -126,7 +128,7 @@ describe('keepStreamWhileVisible', () => {
 
   it('closes it at once when the page is put away, and ends the wait that was running', () => {
     const tab = fake();
-    keepStreamWhileVisible(tab.stream, tab.environment);
+    streamConnection.keepStreamWhileVisible(tab.stream, tab.environment);
     tab.setVisible(false);
     tab.pagehide();
     expect(tab.log).toEqual(['open', 'close']);
@@ -136,7 +138,7 @@ describe('keepStreamWhileVisible', () => {
 
   it('opens it again when the page comes back from the back-forward cache, and ignores an ordinary show', () => {
     const tab = fake();
-    keepStreamWhileVisible(tab.stream, tab.environment);
+    streamConnection.keepStreamWhileVisible(tab.stream, tab.environment);
     tab.pagehide();
     tab.pageshow(false);
     expect(tab.log).toEqual(['open', 'close']);
@@ -146,7 +148,10 @@ describe('keepStreamWhileVisible', () => {
 
   it('closes the stream, stops its timer and lets go of every listener when stopped', () => {
     const tab = fake();
-    const stop = keepStreamWhileVisible(tab.stream, tab.environment);
+    const stop = streamConnection.keepStreamWhileVisible(
+      tab.stream,
+      tab.environment,
+    );
     tab.setVisible(false);
     stop();
     expect(tab.log).toEqual(['open', 'close']);
@@ -157,7 +162,7 @@ describe('keepStreamWhileVisible', () => {
 
   it('does nothing about a tab that is hidden and was never open', () => {
     const tab = fake(false);
-    keepStreamWhileVisible(tab.stream, tab.environment);
+    streamConnection.keepStreamWhileVisible(tab.stream, tab.environment);
     tab.advance(HIDDEN_GRACE_MS * 2);
     expect(tab.log).toEqual([]);
   });

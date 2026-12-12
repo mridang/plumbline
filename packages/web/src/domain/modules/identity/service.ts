@@ -13,9 +13,9 @@ import { BetterAuth } from './better-auth';
 import { ClientMetadataClient } from './client-metadata';
 import { RequestGuard } from './guards/request-guard';
 import { ReturnPathPolicy } from './guards/return-path';
-import { retarget } from './legacy-paths';
+import { LegacyPaths } from './legacy-paths';
 import { SessionService } from './session';
-import { SignInService, callbackRequest } from './sign-in';
+import { SignInService, SignInCallback } from './sign-in';
 import { UserRepository } from './repository';
 import { Account } from './account';
 import { SignInProviders } from './providers';
@@ -28,6 +28,9 @@ import type { Database } from '@/lib/cloudflare';
 import type { User } from './repository';
 import type { Origin } from '@/lib/core';
 import type { NextResponse } from 'next/server';
+
+const legacyPaths = new LegacyPaths();
+const signInCallback = new SignInCallback();
 
 /** What sign-in is built from. */
 export interface IdentityDependencies {
@@ -120,7 +123,7 @@ export class IdentityService {
    * @returns Better Auth's answer
    */
   public async forward(request: Request, path: string): Promise<Response> {
-    return this.handle(retarget(request, path));
+    return this.handle(legacyPaths.retarget(request, path));
   }
 
   /**
@@ -134,7 +137,7 @@ export class IdentityService {
     request: Request,
     provider: 'google' | 'github',
   ): Promise<Response> {
-    return this.handle(callbackRequest(request, provider));
+    return this.handle(signInCallback.callbackRequest(request, provider));
   }
 
   /**

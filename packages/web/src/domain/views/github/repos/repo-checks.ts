@@ -1,4 +1,6 @@
-import { ensureOk } from '@/domain/modules/http';
+import { ProblemResponses } from '@/domain/modules/http';
+
+const problemResponses = new ProblemResponses();
 
 /**
  * Turn the checks of a repository off (`PUT`) or on again (`DELETE`), at
@@ -14,7 +16,7 @@ export async function setRepoChecks(
     .split('/')
     .map((part) => encodeURIComponent(part))
     .join('/');
-  await ensureOk(
+  await problemResponses.ensureOk(
     await transport(`/api/users/self/repositories/disabled/${path}`, {
       method: on ? 'DELETE' : 'PUT',
     }),

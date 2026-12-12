@@ -6,8 +6,10 @@
  */
 
 import { Api } from '@/lib/api';
-import { findCheck } from '@/domain/modules/checks';
+import { CheckCatalogue } from '@/domain/modules/checks';
 import { services } from '@/domain/services';
+
+const checkCatalogue = new CheckCatalogue();
 
 export const dynamic = 'force-dynamic';
 
@@ -41,10 +43,10 @@ const previews = new Api<{ readonly id: string }>({
     created_at: report.created_at,
     findings: report.findings.map((found) => ({
       id: found.id,
-      name: findCheck(found.id)?.name ?? found.id,
+      name: checkCatalogue.findCheck(found.id)?.name ?? found.id,
       severity: found.severity,
       message: found.message,
-      reference: findCheck(found.id)?.reference ?? null,
+      reference: checkCatalogue.findCheck(found.id)?.reference ?? null,
     })),
   }),
 });

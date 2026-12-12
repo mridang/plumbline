@@ -1,12 +1,14 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { findCheck } from '@/domain/modules/checks';
+import { CheckCatalogue } from '@/domain/modules/checks';
 import { toolResults } from '@/lib/mcp';
 
 import { DOMAINS_LINK, ToolAnswers } from '@/domain/mcp/tool-answers';
 import { testServices } from '../../helpers/graph';
 import type { Domain } from '@/domain/modules/domains';
 import type { Report, ReportSummary } from '@/domain/modules/reports';
+
+const checkCatalogue = new CheckCatalogue();
 
 const answers = new ToolAnswers(testServices().reports);
 const {
@@ -183,7 +185,7 @@ describe('reportData', () => {
   });
 
   it('says who usually fixes each problem and where its rule comes from', () => {
-    const csp = findCheck('csp');
+    const csp = checkCatalogue.findCheck('csp');
     const problem = reportData(DOMAIN, REPORT).problems[0];
     expect(problem?.fixer).toBe(csp?.fixer);
     expect(problem?.reference).toBe(csp?.reference);
@@ -226,7 +228,7 @@ describe('reportText', () => {
   });
 
   it('says who usually fixes each problem, and links its rule', () => {
-    const csp = findCheck('csp');
+    const csp = checkCatalogue.findCheck('csp');
     expect(text).toContain(`Usually fixed in: ${csp?.fixer ?? ''}.`);
     expect(text).toContain(`Rule: ${csp?.reference ?? ''}`);
   });

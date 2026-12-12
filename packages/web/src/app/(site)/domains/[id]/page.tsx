@@ -4,12 +4,14 @@ import { services } from '@/domain/services';
 import { siteHref, SiteView } from '@/domain/views/github';
 import { RUNS_SHOWN } from '@/domain/views/reports';
 import { Container, PageHeading } from '@/lib/ui';
-import { runAsReport } from '@/domain/modules/reports';
+import { RunRecords } from '@/domain/modules/reports';
 
 import { systemClock } from '@/utils/clock';
 import { getCurrentUser } from '@/domain/shell/session';
 import type { ReactElement } from 'react';
 import type { Metadata } from 'next';
+
+const runRecords = new RunRecords();
 
 export const dynamic = 'force-dynamic';
 
@@ -65,7 +67,9 @@ export default async function DomainPage({
             { domainId: domain.id, host: domain.host },
             picked,
           )
-          .then((run) => (run ? runAsReport(run, domain.id) : undefined))
+          .then((run) =>
+            run ? runRecords.runAsReport(run, domain.id) : undefined,
+          )
       : services().reports.records.latestReport(user.id, domain.id),
   ]);
   const page = `/domains/${domain.id}`;

@@ -25,16 +25,14 @@ import {
   SearchField,
   SegmentedLinks,
 } from '@/lib/ui';
-import {
-  browserEnvironment,
-  keepStreamWhileVisible,
-  applyEvent,
-  parseEvent,
-} from '@/domain/modules/live';
+import { StreamConnection, LiveEvents } from '@/domain/modules/live';
 import type { Filter, Sort, View } from '@/domain/views/github';
 import type { Connection } from '@/lib/ui';
 import type { ReactElement } from 'react';
 import type { RepoStatus } from '@/domain/workflows';
+
+const streamConnection = new StreamConnection();
+const liveEvents = new LiveEvents();
 
 /** How long the page waits for a burst of events before it shows them, in milliseconds. */
 const READ_AGAIN_MS = 250;
@@ -93,7 +91,7 @@ export function LiveOverview({
     };
     // The stream is open only while the tab is showing (and for a short while
     // after it is hidden): a tab nobody looks at must not hold a connection.
-    const stopKeeping = keepStreamWhileVisible(
+    const stopKeeping = streamConnection.keepStreamWhileVisible(
       {
         open: () => {
           const opened = new EventSource('/events');
@@ -109,10 +107,10 @@ export function LiveOverview({
             const event =
               message instanceof MessageEvent &&
               typeof message.data === 'string'
-                ? parseEvent(message.data)
+                ? liveEvents.parseEvent(message.data)
                 : null;
             if (event) {
-              setRepos((current) => applyEvent(current, event));
+              setRepos((current) => liveEvents.applyEvent(current, event));
             }
           });
           opened.addEventListener('reset', reread);
@@ -123,7 +121,7 @@ export function LiveOverview({
           setConnection('offline');
         },
       },
-      browserEnvironment(),
+      streamConnection.browserEnvironment(),
     );
     return () => {
       clearTimeout(timer);

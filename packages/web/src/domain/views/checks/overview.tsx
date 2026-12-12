@@ -7,9 +7,8 @@ import {
   INTRO,
   SECTIONS,
   SET_INFOS,
-  areaPath,
-  setPath,
-  findRuleSet,
+  CheckBrowser,
+  RuleSets,
 } from '@/domain/modules/checks';
 import { intl } from '@/utils/intl';
 import { setTitle } from './side-nav';
@@ -28,15 +27,18 @@ import {
 import type { Section } from '@/domain/modules/checks';
 import type { ReactElement } from 'react';
 
+const checkBrowser = new CheckBrowser();
+const ruleSets = new RuleSets();
+
 /** The default rule set's name. */
 const DEFAULT = 'plumbline:recommended';
 
 /** A row of the list of other sets. */
 function OtherSet({ id }: Readonly<{ id: string }>): ReactElement {
-  const set = findRuleSet(id);
+  const set = ruleSets.findRuleSet(id);
   return (
     <Link
-      href={setPath(id)}
+      href={checkBrowser.setPath(id)}
       className="group focus-ring-flush flex items-center gap-4 px-5 py-4 hover:bg-ink/3 motion-safe:transition"
     >
       <div className="min-w-0 flex-1">
@@ -74,9 +76,10 @@ function AddOn({ section }: Readonly<{ section: Section }>): ReactElement {
       </code>
       <Link
         className="group text-sm font-medium text-accent hover:underline"
-        href={setPath(id)}
+        href={checkBrowser.setPath(id)}
       >
-        {intl.countOf(findRuleSet(id)?.members.length ?? 0, 'rule')} <Arrow />
+        {intl.countOf(ruleSets.findRuleSet(id)?.members.length ?? 0, 'rule')}{' '}
+        <Arrow />
       </Link>
     </div>
   );
@@ -115,13 +118,14 @@ const STEPS: readonly { title: string; body: ReactElement }[] = [
 
 /** The overview of the rules: what they are, where to start, what else there is. */
 export function Overview(): ReactElement {
-  const recommended = findRuleSet(DEFAULT);
+  const recommended = ruleSets.findRuleSet(DEFAULT);
   const others = SET_INFOS.filter(
     (set) => set.kind === 'top' && set.id !== DEFAULT,
   );
   const addOns = SECTIONS.filter(
     (section) =>
-      !section.default_on && findRuleSet(`plumbline:${section.id}/recommended`),
+      !section.default_on &&
+      ruleSets.findRuleSet(`plumbline:${section.id}/recommended`),
   );
   const count = recommended?.members.length ?? 0;
   return (
@@ -137,7 +141,7 @@ export function Overview(): ReactElement {
         />
       </Lead>
       <div className="mt-7 flex flex-wrap items-center gap-3">
-        <Link href={setPath(DEFAULT)} className={BTN_PRIMARY}>
+        <Link href={checkBrowser.setPath(DEFAULT)} className={BTN_PRIMARY}>
           See the {intl.formatCount(count)} recommended rules <Arrow />
         </Link>
         <Link href="#how" className={BTN_GHOST}>
@@ -231,7 +235,7 @@ export function Overview(): ReactElement {
               return section ? (
                 <Link
                   key={id}
-                  href={areaPath(id)}
+                  href={checkBrowser.areaPath(id)}
                   className="group focus-ring-flush rounded-control p-3 hover:bg-ink/4 motion-safe:transition"
                 >
                   <p className="flex items-center justify-between gap-3 text-sm font-semibold">

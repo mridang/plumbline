@@ -1,6 +1,8 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { readGitHubConfig } from '@/domain/modules/github';
+import { GitHubSettings } from '@/domain/modules/github';
+
+const gitHubSettings = new GitHubSettings();
 
 const ALL = {
   GITHUB_APP_ID: '1',
@@ -13,7 +15,7 @@ const ALL = {
 
 describe('readGitHubConfig', () => {
   it('reads the settings when every one is set', () => {
-    expect(readGitHubConfig(ALL)).toEqual({
+    expect(gitHubSettings.readGitHubConfig(ALL)).toEqual({
       appId: '1',
       slug: 'plumbline',
       clientId: 'id',
@@ -27,7 +29,7 @@ describe('readGitHubConfig', () => {
     const without = Object.fromEntries(
       Object.entries(ALL).filter(([key]) => key !== name),
     );
-    expect(readGitHubConfig(without)).toBeNull();
-    expect(readGitHubConfig({ ...ALL, [name]: '' })).toBeNull();
+    expect(gitHubSettings.readGitHubConfig(without)).toBeNull();
+    expect(gitHubSettings.readGitHubConfig({ ...ALL, [name]: '' })).toBeNull();
   });
 });

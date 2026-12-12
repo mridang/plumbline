@@ -19,30 +19,33 @@ export interface Counts {
 export type SiteState =
   'running' | 'unchecked' | 'unreachable' | 'failing' | 'warning' | 'ok';
 
-/** How a site stands, from what is stored about it. */
-export function stateOf(
-  row: Readonly<{
-    checking_since: string | null;
-    errors: number | null;
-    warnings: number | null;
-    reachable: number;
-  }>,
-  now: number,
-): SiteState {
-  if (
-    row.checking_since !== null &&
-    now - Date.parse(row.checking_since) < STALE_CHECK_MS
-  ) {
-    return 'running';
+/** Works out the standing of a site from its row. */
+export class SiteStanding {
+  /** How a site stands, from what is stored about it. */
+  public stateOf(
+    row: Readonly<{
+      checking_since: string | null;
+      errors: number | null;
+      warnings: number | null;
+      reachable: number;
+    }>,
+    now: number,
+  ): SiteState {
+    if (
+      row.checking_since !== null &&
+      now - Date.parse(row.checking_since) < STALE_CHECK_MS
+    ) {
+      return 'running';
+    }
+    if (row.errors === null) {
+      return row.reachable === 0 ? 'unreachable' : 'unchecked';
+    }
+    if (row.reachable === 0) {
+      return 'unreachable';
+    }
+    if (row.errors > 0) {
+      return 'failing';
+    }
+    return (row.warnings ?? 0) > 0 ? 'warning' : 'ok';
   }
-  if (row.errors === null) {
-    return row.reachable === 0 ? 'unreachable' : 'unchecked';
-  }
-  if (row.reachable === 0) {
-    return 'unreachable';
-  }
-  if (row.errors > 0) {
-    return 'failing';
-  }
-  return (row.warnings ?? 0) > 0 ? 'warning' : 'ok';
 }

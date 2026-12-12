@@ -1,9 +1,11 @@
 import { describe, expect, it } from '@jest/globals';
 
 import { MAX_FINDINGS } from '@/domain/modules/reports/service';
-import { findCheck } from '@/domain/modules/checks';
+import { CheckCatalogue } from '@/domain/modules/checks';
 import { testServices } from '../../../helpers/graph';
 import type { Report } from '@/domain/modules/reports';
+
+const checkCatalogue = new CheckCatalogue();
 
 const resources = testServices().reports;
 
@@ -295,7 +297,7 @@ describe('reportResource', () => {
         id: 'accept-ch',
         status: 'passed',
         findings: [],
-        name: findCheck('accept-ch')?.name,
+        name: checkCatalogue.findCheck('accept-ch')?.name,
       },
     ]);
   });

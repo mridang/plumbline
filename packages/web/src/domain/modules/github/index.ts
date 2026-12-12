@@ -35,7 +35,7 @@ export type {
 } from './ports';
 export type { AnalysedRepo, GithubRepository } from './repositories/links';
 export type { RepoSwitches } from './ports';
-export { readGitHubConfig } from './config';
+export { GitHubSettings } from './config';
 export type { GitHubConfig, GitHubEnv } from './config';
 export { GitHubOAuthClient } from './oauth/client';
 export type { GitHubOAuthCredentials } from './oauth/client';

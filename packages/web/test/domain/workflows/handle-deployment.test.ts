@@ -1,5 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
-import { GithubApiClient, readGitHubConfig } from '@/domain/modules/github';
+import { GithubApiClient, GitHubSettings } from '@/domain/modules/github';
 import {
   CheckResults,
   FindingDiffer,
@@ -42,6 +42,8 @@ import type { RunDeps } from '@/domain/workflows/check-sites';
 import type { SuiteRun } from '@/domain/modules/reports';
 import type { Deployment, GitHubConfig } from '@/domain/modules/github';
 
+const gitHubSettings = new GitHubSettings();
+
 const logs = captureLogs();
 
 /** Shared collator for locale-aware ordering. */
@@ -55,7 +57,7 @@ const ISSUE_TITLE = /^\[Plumbline\] .+ on site\.test$/u;
 /** Matches a run report link. */
 const RUN_REPORT_LINK = /^https:\/\/plumbline\.test\/r\/[0-9a-f-]{36}$/u;
 
-const config = readGitHubConfig(GITHUB_ENV)!;
+const config = gitHubSettings.readGitHubConfig(GITHUB_ENV)!;
 
 /** A check of the advanced rules that the recommended rules (the live site's) leave out. */
 const ONLY_ADVANCED = Object.keys(RULE_SETS['plumbline:advanced']!).find(

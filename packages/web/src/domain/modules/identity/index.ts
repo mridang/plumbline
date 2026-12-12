@@ -20,9 +20,9 @@
 
 export { IdentityService } from './service';
 export { Account } from './account';
-export { SCOPE_READ, SCOPE_WRITE, MCP_PATH, mcpResource } from './scopes';
-export { legacyPreflight } from './legacy-paths';
-export { accessLabel } from './connected-apps';
+export { SCOPE_READ, SCOPE_WRITE, MCP_PATH, McpScopes } from './scopes';
+export { LegacyPaths } from './legacy-paths';
+export { ConnectedAppAccess } from './connected-apps';
 export { SameOriginPolicy } from './guards/same-origin';
 export type { IdentityDependencies } from './service';
 export type { UserResource } from './account';

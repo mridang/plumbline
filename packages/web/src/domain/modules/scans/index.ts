@@ -17,12 +17,8 @@ export { ScansService } from './service';
 export { ScannerError } from './scanner-client';
 export type { ScanClaim } from './token';
 export {
-  secondsUntilNextRun,
-  waitMessage,
   MANUAL_RUN_INTERVAL_SECONDS,
-  formatCountdown,
-  nextRunAt,
-  secondsLeft,
+  ManualRunLimit,
 } from './limits/manual-run';
 export type { HintInfo, HintOutcome, Finding, FindingLink } from './outcome';
 export { INTERACTIVE_SHARDS } from './scanner-client';

@@ -13,8 +13,7 @@ import { SiteAddressParser } from '@/domain/modules/config/addresses';
 import {
   EXAMPLES,
   SCHEMA_PATH,
-  buildSchema,
-  undocumentedKeys,
+  ConfigSchema,
 } from '@/domain/modules/config/json-schema';
 import { DEFAULT_RULE_SET } from '@/domain/modules/config/rules';
 import { SITE_URL } from '@/domain/shell/site';
@@ -22,6 +21,8 @@ import { HTTP_SCHEME } from '../../../helpers/data.js';
 import { configCatalogue } from '../../../helpers/config';
 import { testServices } from '../../../helpers/graph';
 import type { JsonSchema } from '@/domain/modules/config/json-schema';
+
+const configSchema = new ConfigSchema();
 
 const DOMAIN_RESOURCES = testServices().domains;
 
@@ -39,7 +40,7 @@ const resolveRules = config.resolveRules.bind(config);
 /** Compares strings in the default locale order, built once. */
 const collator = new Intl.Collator();
 
-const schema = buildSchema(configCatalogue, SITE_URL);
+const schema = configSchema.buildSchema(configCatalogue, SITE_URL);
 const validate = new Ajv2020({ strict: true }).compile(schema);
 
 /** The text of a file the reader takes, as the editor sees it once parsed. */
@@ -256,7 +257,7 @@ describe('buildSchema', () => {
   });
 
   it('has help written for every key, so a new one is not shown bare', () => {
-    expect(undocumentedKeys()).toEqual([]);
+    expect(configSchema.undocumentedKeys()).toEqual([]);
   });
 
   it('takes the files the reader looks for as one kind of file', () => {

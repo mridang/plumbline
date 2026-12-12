@@ -8,8 +8,8 @@
  */
 
 import { sink } from '@/utils/log';
-import { isGone, isThrottled, say } from './github-calls';
-import { originOf } from './origin';
+import { GitHubCalls } from './github-calls';
+import { IssueOrigin } from './origin';
 import { MAX_REOPENS } from './publishing';
 import type { GitHubClient } from '@/lib/github';
 import type { CloseReason, RunReportWriter } from './report-writer';
@@ -17,23 +17,8 @@ import type { CheckLookup } from './ports';
 import type { CloseContext, SiteReport } from './publishing';
 import type { IssueRepository, StoredIssue } from './state';
 
-/** Why an open issue of a check that reports nothing now is closed, from the rules of the run. */
-export function reasonToClose(
-  checks: CheckLookup,
-  check: string,
-  report: Readonly<SiteReport>,
-  anyFinding: boolean,
-): CloseReason {
-  if (!checks.has(check)) {
-    return 'removed';
-  }
-  const level = report.levels.get(check) ?? 'off';
-  if (level === 'off') {
-    return 'off';
-  }
-  // The rule runs, but what it finds is below what opens an issue (or issues are off).
-  return anyFinding || report.level === 'off' ? 'level' : 'fixed';
-}
+const gitHubCalls = new GitHubCalls();
+const issueOrigin = new IssueOrigin();
 
 /** Closes and reopens the issues of the app. */
 export class IssueCloser {
@@ -70,7 +55,7 @@ export class IssueCloser {
       })
       .then(() => true)
       .catch((error: unknown) => {
-        if (!isGone(error)) {
+        if (!gitHubCalls.isGone(error)) {
           throw error;
         }
         return false;
@@ -83,7 +68,7 @@ export class IssueCloser {
     });
     if (closed) {
       await context.pause();
-      await say(
+      await gitHubCalls.say(
         api,
         repo,
         stored.number,
@@ -116,9 +101,14 @@ export class IssueCloser {
           state_reason: 'not_planned',
         });
         await context.pause();
-        await say(api, repo, legacy.number, this.#report.replacedComment());
+        await gitHubCalls.say(
+          api,
+          repo,
+          legacy.number,
+          this.#report.replacedComment(),
+        );
       } catch (error) {
-        if (!isGone(error)) {
+        if (!gitHubCalls.isGone(error)) {
           throw error;
         }
       }
@@ -146,7 +136,7 @@ export class IssueCloser {
     const { repo, hosts, sha, source } = input;
     const reason = input.reason ?? 'undeployed';
     const pause = input.pause ?? (async () => {});
-    const origin = originOf(api, repo, sha);
+    const origin = issueOrigin.originOf(api, repo, sha);
     // eslint-disable-next-line functional/no-loop-statements -- issues are closed one after another, and a throttled GitHub stops the rest
     for (const issue of await this.#suite.openIssuesOf(repo)) {
       if (hosts.has(issue.host)) {
@@ -168,7 +158,7 @@ export class IssueCloser {
           reason,
         );
       } catch (error) {
-        if (isThrottled(error)) {
+        if (gitHubCalls.isThrottled(error)) {
           throw error;
         }
         sink.error('issue close failed', repo, issue.host, issue.check, error);
@@ -193,7 +183,7 @@ export class IssueCloser {
           legacy,
         );
       } catch (error) {
-        if (isThrottled(error)) {
+        if (gitHubCalls.isThrottled(error)) {
           throw error;
         }
         sink.error('issue retire failed', repo, legacy.host, error);
@@ -217,7 +207,12 @@ export class IssueCloser {
         ...issue,
         state: 'dismissed',
       });
-      await say(api, repo, issue.number, this.#report.leftClosedComment(check));
+      await gitHubCalls.say(
+        api,
+        repo,
+        issue.number,
+        this.#report.leftClosedComment(check),
+      );
       return false;
     }
     await api.editIssue(repo, issue.number, {
@@ -229,12 +224,33 @@ export class IssueCloser {
       state: 'open',
       reopens: issue.reopens + 1,
     });
-    await say(
+    await gitHubCalls.say(
       api,
       repo,
       issue.number,
       this.#report.reopenedComment(check, host),
     );
     return true;
+  }
+}
+
+/** Works out why an issue should be closed. */
+export class ClosingReason {
+  /** Why an open issue of a check that reports nothing now is closed, from the rules of the run. */
+  public reasonToClose(
+    checks: CheckLookup,
+    check: string,
+    report: Readonly<SiteReport>,
+    anyFinding: boolean,
+  ): CloseReason {
+    if (!checks.has(check)) {
+      return 'removed';
+    }
+    const level = report.levels.get(check) ?? 'off';
+    if (level === 'off') {
+      return 'off';
+    }
+    // The rule runs, but what it finds is below what opens an issue (or issues are off).
+    return anyFinding || report.level === 'off' ? 'level' : 'fixed';
   }
 }

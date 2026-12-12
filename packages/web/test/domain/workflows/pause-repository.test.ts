@@ -2,7 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 import { services } from '@/domain/services';
 import { createDatabase } from '@/domain/db';
 
-import { GithubApiClient, readGitHubConfig } from '@/domain/modules/github';
+import { GithubApiClient, GitHubSettings } from '@/domain/modules/github';
 import { DisabledIssueCloser } from '@/domain/modules/issues';
 import { PauseRepository } from '@/domain/workflows';
 import { publisherOf } from '../../helpers/suite-parts';
@@ -12,7 +12,9 @@ import { sqliteD1 } from '../../helpers/db/sqlite-d1';
 import { GITHUB_ENV } from '../modules/github/github-test-kit';
 import { graphOf } from '../../helpers/graph';
 
-const config = readGitHubConfig(GITHUB_ENV)!;
+const gitHubSettings = new GitHubSettings();
+
+const config = gitHubSettings.readGitHubConfig(GITHUB_ENV)!;
 
 /** A GitHub that answers every request and remembers them. */
 function github() {

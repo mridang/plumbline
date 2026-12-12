@@ -1,12 +1,9 @@
 import { describe, expect, it } from '@jest/globals';
 
-import {
-  applyEvent,
-  parseEvent,
-  stateAfter,
-  tally,
-} from '@/domain/modules/live/events';
+import { LiveEvents } from '@/domain/modules/live/events';
 import type { RepoStatus } from '@/domain/workflows';
+
+const liveEvents = new LiveEvents();
 
 const site = (host: string, state: RepoStatus['sites'][number]['state']) => ({
   id: host,
@@ -33,10 +30,12 @@ const repos: RepoStatus[] = [
 describe('parseEvent', () => {
   it('reads a started and a finished event', () => {
     expect(
-      parseEvent('{"type":"started","host":"a.test","repo":null,"at":"t"}'),
+      liveEvents.parseEvent(
+        '{"type":"started","host":"a.test","repo":null,"at":"t"}',
+      ),
     ).toMatchObject({ type: 'started' });
     expect(
-      parseEvent(
+      liveEvents.parseEvent(
         '{"type":"finished","host":"a.test","at":"t","reachable":true}',
       ),
     ).toMatchObject({ type: 'finished' });
@@ -49,7 +48,7 @@ describe('parseEvent', () => {
     '{"type":"other","host":"a","at":"t"}',
     '{"type":"started"}',
   ])('ignores %s', (data) => {
-    expect(parseEvent(data)).toBeNull();
+    expect(liveEvents.parseEvent(data)).toBeNull();
   });
 });
 
@@ -62,23 +61,25 @@ describe('stateAfter', () => {
   } as const;
 
   it('is unreachable when the site did not answer', () => {
-    expect(stateAfter({ ...finished, reachable: false })).toBe('unreachable');
+    expect(liveEvents.stateAfter({ ...finished, reachable: false })).toBe(
+      'unreachable',
+    );
   });
 
   it('is failing with errors, warning with only warnings, and ok otherwise', () => {
-    expect(stateAfter({ ...finished, reachable: true, errors: 1 })).toBe(
-      'failing',
-    );
-    expect(stateAfter({ ...finished, reachable: true, warnings: 1 })).toBe(
-      'warning',
-    );
-    expect(stateAfter({ ...finished, reachable: true })).toBe('ok');
+    expect(
+      liveEvents.stateAfter({ ...finished, reachable: true, errors: 1 }),
+    ).toBe('failing');
+    expect(
+      liveEvents.stateAfter({ ...finished, reachable: true, warnings: 1 }),
+    ).toBe('warning');
+    expect(liveEvents.stateAfter({ ...finished, reachable: true })).toBe('ok');
   });
 });
 
 describe('applyEvent', () => {
   it('marks only the named site of the named repository as running', () => {
-    const next = applyEvent(repos, {
+    const next = liveEvents.applyEvent(repos, {
       type: 'started',
       host: 'a.test',
       repo: 'acme/site',
@@ -89,7 +90,7 @@ describe('applyEvent', () => {
   });
 
   it('settles a site on what the check found', () => {
-    const next = applyEvent(repos, {
+    const next = liveEvents.applyEvent(repos, {
       type: 'finished',
       host: 'b.test',
       repo: 'acme/site',
@@ -116,7 +117,7 @@ describe('applyEvent', () => {
         open_issues: 0,
       },
     ];
-    const next = applyEvent(before, {
+    const next = liveEvents.applyEvent(before, {
       type: 'finished',
       host: 'a.test',
       repo: null,
@@ -131,7 +132,7 @@ describe('applyEvent', () => {
 
   it('ignores a site it does not show', () => {
     expect(
-      applyEvent(repos, {
+      liveEvents.applyEvent(repos, {
         type: 'started',
         host: 'z.test',
         repo: null,
@@ -143,7 +144,7 @@ describe('applyEvent', () => {
 
 describe('tally', () => {
   it('counts the sites in each state', () => {
-    expect(tally(repos)).toEqual({
+    expect(liveEvents.tally(repos)).toEqual({
       running: 0,
       unchecked: 1,
       unreachable: 0,

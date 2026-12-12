@@ -8,14 +8,16 @@ import {
   SECTIONS,
   SET_INFOS,
   OVERVIEW_PATH,
-  areaPath,
-  setPath,
-  findRuleSet,
   STOCK_HINTS,
+  CheckBrowser,
+  RuleSets,
 } from '@/domain/modules/checks';
 import { intl } from '@/utils/intl';
 import { Chevron } from './parts';
 import type { ReactElement, ReactNode } from 'react';
+
+const checkBrowser = new CheckBrowser();
+const ruleSets = new RuleSets();
 
 /** The page the visitor is on, so the sidebar can mark it and open its fold. */
 export type Here =
@@ -30,7 +32,7 @@ const TOP = SET_INFOS.filter((set) => set.kind === 'top').map((set) => set.id);
 
 /** The words the sidebar uses for a set. */
 export function setTitle(id: string): string {
-  const title = findRuleSet(id)?.title ?? id;
+  const title = ruleSets.findRuleSet(id)?.title ?? id;
   return id === 'plumbline:all' ? 'All rules' : title;
 }
 
@@ -109,16 +111,22 @@ function Fold({
  * folds (the one of the current page open), and the references.
  */
 export function SideNav({ here }: Readonly<{ here: Here }>): ReactElement {
-  const count = (id: string): number => findRuleSet(id)?.members.length ?? 0;
+  const count = (id: string): number =>
+    ruleSets.findRuleSet(id)?.members.length ?? 0;
   const isSet = (id: string): boolean => here.kind === 'set' && here.id === id;
   const setItem = (id: string): ReactElement => (
-    <Item key={id} href={setPath(id)} current={isSet(id)} count={count(id)}>
+    <Item
+      key={id}
+      href={checkBrowser.setPath(id)}
+      current={isSet(id)}
+      count={count(id)}
+    >
       {setTitle(id)}
     </Item>
   );
   const addons = SECTIONS.filter((section) => !section.default_on)
     .map((section) => `plumbline:${section.id}/recommended`)
-    .filter((id) => findRuleSet(id));
+    .filter((id) => ruleSets.findRuleSet(id));
   const audiences = PROFILES.map((profile) => profile.id);
   const folded = [...addons, ...audiences];
   return (
@@ -147,7 +155,7 @@ export function SideNav({ here }: Readonly<{ here: Here }>): ReactElement {
           {group.sections.map((id) => (
             <Item
               key={id}
-              href={areaPath(id)}
+              href={checkBrowser.areaPath(id)}
               current={here.kind === 'area' && here.id === id}
               count={CHECKS.filter((check) => check.section === id).length}
             >

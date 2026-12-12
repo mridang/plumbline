@@ -21,14 +21,17 @@ export interface ConnectedApp {
   readonly connected_at?: string;
 }
 
-/**
- * How much an app may do, in a few words.
- *
- * @param scopes - what it was granted
- * @param installs - how many separate installs there are
- * @returns the label
- */
-export function accessLabel(scopes: readonly string[], installs = 1): string {
-  const access = scopes.includes(SCOPE_WRITE) ? 'Can edit' : 'Read only';
-  return installs > 1 ? `${access} (${installs} installs)` : access;
+/** Words the access a connected app has. */
+export class ConnectedAppAccess {
+  /**
+   * How much an app may do, in a few words.
+   *
+   * @param scopes - what it was granted
+   * @param installs - how many separate installs there are
+   * @returns the label
+   */
+  public accessLabel(scopes: readonly string[], installs = 1): string {
+    const access = scopes.includes(SCOPE_WRITE) ? 'Can edit' : 'Read only';
+    return installs > 1 ? `${access} (${installs} installs)` : access;
+  }
 }

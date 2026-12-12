@@ -8,53 +8,27 @@
  *
  * @example
  * ```ts
- * import { findRuleSet } from '@/domain/modules/checks';
- * const set = findRuleSet('security');
+ * import { RuleSets } from '@/domain/modules/checks';
+ * const set = new RuleSets().findRuleSet('security');
  * ```
  */
 
 export {
   SECTIONS,
   TAGS,
-  enabledChecks,
-  expandSelection,
-  findCheck,
-  checksInGroup,
-  isCheckId,
-  isGroup,
   CHECKS,
   GROUPS,
-  applyChoice,
-  checksPerSection,
   DISPLAY_GROUPS,
   PROFILES,
   SET_INFOS,
   INTRO,
   CONTROL_INFO,
   TIERS,
+  CheckCatalogue,
 } from './catalogue';
-export { RULE_SET_DEFS, findRuleSet } from './sets';
+export { RULE_SET_DEFS, RuleSets } from './sets';
 export type { Tier, Section, Check } from './catalogue';
-export {
-  OVERVIEW_PATH,
-  areaPath,
-  setPath,
-  formatMonth,
-  queryOf,
-  selectorsFor,
-  tagPath,
-  topicTags,
-  byArea,
-  bySubsection,
-  filterRules,
-  rulesOfArea,
-  rulesOfSet,
-  tierCounts,
-  yamlFor,
-  parseView,
-  setOfSegments,
-  rulesOfTag,
-} from './browse';
+export { OVERVIEW_PATH, CheckBrowser } from './browse';
 export { STOCK_HINTS } from './stock';
 export type { View, SearchParams } from './browse';
 export type { StockStatus } from './stock';

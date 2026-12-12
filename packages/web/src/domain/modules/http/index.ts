@@ -8,13 +8,10 @@
  *
  * @example
  * ```ts
- * import { identifiedFetch } from '@/domain/modules/http';
- * const response = await identifiedFetch(url);
+ * import { OutboundFetch } from '@/domain/modules/http';
+ * const response = await new OutboundFetch().identifiedFetch(fetch)(url);
  * ```
  */
 
-export { USER_AGENT, identifiedFetch } from './outbound';
-export { ensureOk } from './problem';
-export { problemError } from './problem';
-export { ProblemError } from './problem';
-export { problemText } from './problem';
+export { USER_AGENT, OutboundFetch } from './outbound';
+export { ProblemError, ProblemResponses } from './problem';

@@ -5,14 +5,10 @@ import {
   CHECKS,
   CONTROL_INFO,
   TAGS,
-  findCheck,
   OVERVIEW_PATH,
-  areaPath,
-  byArea,
-  filterRules,
-  rulesOfTag,
-  tagPath,
   STOCK_HINTS,
+  CheckCatalogue,
+  CheckBrowser,
 } from '@/domain/modules/checks';
 import { intl } from '@/utils/intl';
 import { Chip, Code, Kicker, Lead, PageTitle, PartTitle } from './parts';
@@ -21,6 +17,9 @@ import { Toolbar } from './toolbar';
 import type { Tone } from '@/lib/ui';
 import type { View, StockStatus } from '@/domain/modules/checks';
 import type { ReactElement } from 'react';
+
+const checkCatalogue = new CheckCatalogue();
+const checkBrowser = new CheckBrowser();
 
 /** The tags that some rule carries, with how many. */
 export function usedTags(): readonly { tag: string; count: number }[] {
@@ -44,7 +43,7 @@ export function TagsView(): ReactElement {
         {usedTags().map(({ tag, count }) => (
           <Link
             key={tag}
-            href={tagPath(tag)}
+            href={checkBrowser.tagPath(tag)}
             className="focus-ring-flush inline-flex items-center gap-2 rounded-full px-3.5 py-1.5 text-sm ring-1 ring-ink/10 ring-inset hover:bg-ink/6"
           >
             {tag}
@@ -75,9 +74,9 @@ export function TagView({
   tag,
   view,
 }: Readonly<{ tag: string; view: View }>): ReactElement {
-  const rules = rulesOfTag(tag);
-  const shown = filterRules(rules, view);
-  const path = tagPath(tag);
+  const rules = checkBrowser.rulesOfTag(tag);
+  const shown = checkBrowser.filterRules(rules, view);
+  const path = checkBrowser.tagPath(tag);
   const many = hasManyTiers(rules);
   return (
     <>
@@ -97,7 +96,7 @@ export function TagView({
       />
       <div className="mt-4">
         <AreaFolds
-          groups={byArea(shown)}
+          groups={checkBrowser.byArea(shown)}
           view={view}
           path={path}
           showTier={many}
@@ -170,7 +169,9 @@ export function WebhintView(): ReactElement {
                       hint.coveredBy.map((id) => (
                         <Chip
                           key={id}
-                          href={areaPath(findCheck(id)?.section ?? 'seo')}
+                          href={checkBrowser.areaPath(
+                            checkCatalogue.findCheck(id)?.section ?? 'seo',
+                          )}
                         >
                           {id}
                         </Chip>

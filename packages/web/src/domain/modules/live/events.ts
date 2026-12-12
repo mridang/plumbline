@@ -65,66 +65,71 @@ function isLiveEvent(value: unknown): value is LiveEvent {
   return knownType && hasHost && hasTime;
 }
 
-/** The event in a frame's data, or null for anything that is not one. */
-export function parseEvent(data: string): LiveEvent | null {
-  try {
-    const value: unknown = JSON.parse(data);
-    return isLiveEvent(value) ? value : null;
-  } catch {
-    return null;
+/** Reads and applies the live events. */
+export class LiveEvents {
+  /** The event in a frame's data, or null for anything that is not one. */
+  public parseEvent(data: string): LiveEvent | null {
+    try {
+      const value: unknown = JSON.parse(data);
+      return isLiveEvent(value) ? value : null;
+    } catch {
+      return null;
+    }
   }
-}
 
-/** The state a finished check leaves a site in. */
-export function stateAfter(event: Readonly<FinishedEvent>): SiteState {
-  if (!event.reachable) {
-    return 'unreachable';
+  /** The state a finished check leaves a site in. */
+  public stateAfter(event: Readonly<FinishedEvent>): SiteState {
+    if (!event.reachable) {
+      return 'unreachable';
+    }
+    if ((event.errors ?? 0) > 0) {
+      return 'failing';
+    }
+    return (event.warnings ?? 0) > 0 ? 'warning' : 'ok';
   }
-  if ((event.errors ?? 0) > 0) {
-    return 'failing';
+
+  /** The overview after `event`: only the site it names changes. */
+  public applyEvent(
+    repos: readonly RepoStatus[],
+    event: Readonly<LiveEvent>,
+  ): RepoStatus[] {
+    const update = (site: SiteStatus): SiteStatus =>
+      event.type === 'started'
+        ? { ...site, state: 'running' }
+        : {
+            ...site,
+            state: this.stateAfter(event),
+            errors: event.reachable ? (event.errors ?? 0) : site.errors,
+            warnings: event.reachable ? (event.warnings ?? 0) : site.warnings,
+            hints: event.reachable ? (event.hints ?? 0) : site.hints,
+            checked_at: event.at,
+          };
+    return repos.map((repo) =>
+      repo.repo === event.repo
+        ? {
+            ...repo,
+            sites: repo.sites.map((site) =>
+              site.host === event.host ? update(site) : site,
+            ),
+          }
+        : repo,
+    );
   }
-  return (event.warnings ?? 0) > 0 ? 'warning' : 'ok';
-}
 
-/** The overview after `event`: only the site it names changes. */
-export function applyEvent(
-  repos: readonly RepoStatus[],
-  event: Readonly<LiveEvent>,
-): RepoStatus[] {
-  const update = (site: SiteStatus): SiteStatus =>
-    event.type === 'started'
-      ? { ...site, state: 'running' }
-      : {
-          ...site,
-          state: stateAfter(event),
-          errors: event.reachable ? (event.errors ?? 0) : site.errors,
-          warnings: event.reachable ? (event.warnings ?? 0) : site.warnings,
-          hints: event.reachable ? (event.hints ?? 0) : site.hints,
-          checked_at: event.at,
-        };
-  return repos.map((repo) =>
-    repo.repo === event.repo
-      ? {
-          ...repo,
-          sites: repo.sites.map((site) =>
-            site.host === event.host ? update(site) : site,
-          ),
-        }
-      : repo,
-  );
-}
-
-/** How many sites are in each state, for the summary line. */
-export function tally(repos: readonly RepoStatus[]): Record<SiteState, number> {
-  const states = repos.flatMap((repo) => repo.sites.map((site) => site.state));
-  const inState = (state: SiteState): number =>
-    states.filter((found) => found === state).length;
-  return {
-    running: inState('running'),
-    unchecked: inState('unchecked'),
-    unreachable: inState('unreachable'),
-    failing: inState('failing'),
-    warning: inState('warning'),
-    ok: inState('ok'),
-  };
+  /** How many sites are in each state, for the summary line. */
+  public tally(repos: readonly RepoStatus[]): Record<SiteState, number> {
+    const states = repos.flatMap((repo) =>
+      repo.sites.map((site) => site.state),
+    );
+    const inState = (state: SiteState): number =>
+      states.filter((found) => found === state).length;
+    return {
+      running: inState('running'),
+      unchecked: inState('unchecked'),
+      unreachable: inState('unreachable'),
+      failing: inState('failing'),
+      warning: inState('warning'),
+      ok: inState('ok'),
+    };
+  }
 }

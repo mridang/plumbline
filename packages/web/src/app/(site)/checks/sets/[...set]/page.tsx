@@ -2,15 +2,12 @@ import { notFound } from 'next/navigation';
 
 import { pageMetadata } from '@/app/_metadata';
 import { ChecksShell, setTitle, SetView } from '@/domain/views/checks';
-import {
-  parseView,
-  setOfSegments,
-  setPath,
-  RULE_SET_DEFS,
-} from '@/domain/modules/checks';
+import { RULE_SET_DEFS, CheckBrowser } from '@/domain/modules/checks';
 import type { SearchParams } from '@/domain/modules/checks';
 import type { ReactElement } from 'react';
 import type { Metadata } from 'next';
+
+const checkBrowser = new CheckBrowser();
 
 /** The `plumbline:` prefix of a rule set id. */
 const PLUMBLINE_PREFIX = /^plumbline:/u;
@@ -31,14 +28,14 @@ export function generateStaticParams(): { set: string[] }[] {
 /** The page of a rule set is named for it. */
 export async function generateMetadata({ params }: Props): Promise<Metadata> {
   const routeParams = await params;
-  const id = setOfSegments(routeParams.set);
+  const id = checkBrowser.setOfSegments(routeParams.set);
   if (!id) {
     return {};
   }
   return pageMetadata({
     title: `${setTitle(id)} rules`,
     description: `Every rule in ${id} and how to turn it on in plumbline.yaml.`,
-    path: setPath(id),
+    path: checkBrowser.setPath(id),
     index: true,
   });
 }
@@ -49,13 +46,13 @@ export default async function SetPage({
   searchParams,
 }: Props): Promise<ReactElement> {
   const routeParams = await params;
-  const id = setOfSegments(routeParams.set);
+  const id = checkBrowser.setOfSegments(routeParams.set);
   if (!id) {
     notFound();
   }
   return (
     <ChecksShell here={{ kind: 'set', id }}>
-      <SetView id={id} view={parseView(await searchParams)} />
+      <SetView id={id} view={checkBrowser.parseView(await searchParams)} />
     </ChecksShell>
   );
 }

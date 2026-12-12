@@ -4,8 +4,10 @@ import SetPage, {
   generateMetadata,
   generateStaticParams,
 } from '@/app/(site)/checks/sets/[...set]/page';
-import { RULE_SET_DEFS, findRuleSet } from '@/domain/modules/checks';
+import { RULE_SET_DEFS, RuleSets } from '@/domain/modules/checks';
 import { htmlAt } from '../../../../../helpers/render';
+
+const ruleSets = new RuleSets();
 
 /** Matches open group details with class. */
 const OPEN_GROUP_DETAILS_WITH_CLASS =
@@ -36,7 +38,7 @@ describe('a rule set page', () => {
 
   it('shows the size, the tiers, how to use it and the areas of the default set', async () => {
     const out = await pageHtml(['recommended']);
-    const set = findRuleSet('plumbline:recommended')!;
+    const set = ruleSets.findRuleSet('plumbline:recommended')!;
     expect(out).toContain('Default');
     expect(out).toContain('what you get with no file');
     expect(out).toContain('Every rule in this set');
@@ -48,10 +50,9 @@ describe('a rule set page', () => {
 
   it('lists every rule of the set, in folds a long list starts closed', async () => {
     const out = await pageHtml(['recommended']);
-    for (const id of findRuleSet('plumbline:recommended')!.members.slice(
-      0,
-      15,
-    )) {
+    for (const id of ruleSets
+      .findRuleSet('plumbline:recommended')!
+      .members.slice(0, 15)) {
       expect(out).toContain(`>${id}</span>`);
     }
     expect(out).not.toMatch(OPEN_GROUP_DETAILS_WITH_CLASS);

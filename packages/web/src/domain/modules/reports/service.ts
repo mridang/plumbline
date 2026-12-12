@@ -10,7 +10,7 @@
 import { z } from 'zod';
 
 import { ApiError } from '@/lib/api';
-import { suiteRunNumber, RunRepository } from './repositories/runs';
+import { RunRepository, RunRecords } from './repositories/runs';
 import { ReportRepository } from './repositories/records';
 import { RunHistoryRepository } from './repositories/history';
 import { PreviewReportRepository } from './repositories/previews';
@@ -30,6 +30,8 @@ import type {
 import type { Run, RunSummary } from './repositories/runs';
 import type { Database } from '@/lib/cloudflare';
 import type { Slice } from '@/lib/api';
+
+const runRecords = new RunRecords();
 
 /** An http or https address. */
 const HTTP_URL = /^https?:\/\//u;
@@ -435,7 +437,7 @@ export class ReportsService {
    * @returns whether it can be one
    */
   public isRunId(raw: string): boolean {
-    return this.isReportId(raw) || suiteRunNumber(raw) !== undefined;
+    return this.isReportId(raw) || runRecords.suiteRunNumber(raw) !== undefined;
   }
 
   /**

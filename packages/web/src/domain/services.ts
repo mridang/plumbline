@@ -15,7 +15,7 @@ import {
   appOrigins,
   runtime,
 } from '@/lib/cloudflare';
-import { identifiedFetch } from '@/domain/modules/http';
+import { OutboundFetch } from '@/domain/modules/http';
 import { systemClock } from '@/utils/clock';
 import {
   Aes128GcmEncryptor,
@@ -32,20 +32,11 @@ import { rateStore } from '@/domain/shell/limits';
 import { settingsOf } from '@/domain/shell/settings';
 import { IdentityService } from '@/domain/modules/identity';
 import { BadgeService } from '@/domain/modules/badges';
-import {
-  CHECKS,
-  RULE_SET_DEFS,
-  checksInGroup,
-  enabledChecks,
-  expandSelection,
-  findCheck,
-  isCheckId,
-  isGroup,
-} from '@/domain/modules/checks';
+import { CHECKS, RULE_SET_DEFS, CheckCatalogue } from '@/domain/modules/checks';
 import { ConfigService } from '@/domain/modules/config';
 import { QueueService } from '@/domain/modules/queue';
 import { DomainsService } from '@/domain/modules/domains';
-import { GithubService, readGitHubConfig } from '@/domain/modules/github';
+import { GithubService, GitHubSettings } from '@/domain/modules/github';
 import { Broadcaster, LiveService } from '@/domain/modules/live';
 import { RepositoriesService } from '@/domain/modules/repositories';
 import { McpService } from '@/domain/mcp';
@@ -61,8 +52,7 @@ import { IssuesService } from '@/domain/modules/issues';
 import {
   ScannerService,
   ScansService,
-  secondsUntilNextRun,
-  waitMessage,
+  ManualRunLimit,
 } from '@/domain/modules/scans';
 import {
   ApplyIssueEvent,
@@ -91,6 +81,11 @@ import type { PushSubscriptionStore } from '@/lib/push';
 import type { HubNamespace, HubNotifier } from '@/domain/modules/live';
 import type { IdentityDependencies } from '@/domain/modules/identity';
 import type { Database } from '@/domain/db';
+
+const outboundFetch = new OutboundFetch();
+const checkCatalogue = new CheckCatalogue();
+const gitHubSettings = new GitHubSettings();
+const manualRunLimit = new ManualRunLimit();
 
 /** What the services reach outside the Worker through, which a test replaces with a real function of its own. */
 export interface ServiceSeams {
@@ -167,10 +162,10 @@ function hubsOf(env: ServiceEnv): HubNamespace | null {
 export const configCatalogue: Catalogue = {
   checks: CHECKS,
   ruleSets: RULE_SET_DEFS,
-  findCheck: (id) => findCheck(id),
-  isCheckId: (id) => isCheckId(id),
-  isGroup: (name) => isGroup(name),
-  checksInGroup: (group) => checksInGroup(group),
+  findCheck: (id) => checkCatalogue.findCheck(id),
+  isCheckId: (id) => checkCatalogue.isCheckId(id),
+  isGroup: (name) => checkCatalogue.isGroup(name),
+  checksInGroup: (group) => checkCatalogue.checksInGroup(group),
 };
 
 /** Every service of the app, over one database and one set of settings. */
@@ -221,7 +216,7 @@ export class Services {
       ? new CloudflareQueue(env.SCAN_QUEUE)
       : undefined;
     const scanner = new ScannerService();
-    const outbound: typeof fetch = identifiedFetch(
+    const outbound: typeof fetch = outboundFetch.identifiedFetch(
       env.fetcher ?? (async (input, init) => fetch(input, init)),
     );
     const webPush = (
@@ -238,16 +233,16 @@ export class Services {
     });
     this.domains = new DomainsService(
       { read: (input) => this.scans.read(input) },
-      { enabledChecks, expandSelection },
+      checkCatalogue,
       db,
     );
     this.reports = new ReportsService(
       {
         checks: {
-          has: (id) => isCheckId(id),
-          nameOf: (id) => findCheck(id)?.name,
+          has: (id) => checkCatalogue.isCheckId(id),
+          nameOf: (id) => checkCatalogue.findCheck(id)?.name,
         },
-        limit: { secondsUntilNextRun, waitMessage },
+        limit: manualRunLimit,
         domains: {
           unknownFields: (body, known) =>
             this.domains.unknownFields(body, known),
@@ -278,7 +273,7 @@ export class Services {
       configs: {
         loadConfig: async (...args) => this.config.loader.loadConfig(...args),
       },
-      config: readGitHubConfig(settings),
+      config: gitHubSettings.readGitHubConfig(settings),
       fetcher: outbound,
       ...githubWorkflowPorts(this, scanQueue),
       origins: appOrigins,
@@ -304,7 +299,10 @@ export class Services {
     });
     const baseline = new PreviewBaseline(this.config.globs);
     this.issues = new IssuesService(db, {
-      checks: { lookup: (id) => findCheck(id), has: (id) => isCheckId(id) },
+      checks: {
+        lookup: (id) => checkCatalogue.findCheck(id),
+        has: (id) => checkCatalogue.isCheckId(id),
+      },
       comparisons: baseline,
       github: issuesGithub(this),
     });

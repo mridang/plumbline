@@ -13,13 +13,15 @@ import {
 import { RUNS_SHOWN } from '@/domain/views/reports';
 import { Callout, Container, Dot, Section, TabList, TabPanel } from '@/lib/ui';
 
-import { runAsReport } from '@/domain/modules/reports';
+import { RunRecords } from '@/domain/modules/reports';
 
 import { systemClock } from '@/utils/clock';
 import { getCurrentUser } from '@/domain/shell/session';
 import { SITE_URL } from '@/domain/shell/site';
 import type { ReactElement } from 'react';
 import type { Metadata } from 'next';
+
+const runRecords = new RunRecords();
 
 export const dynamic = 'force-dynamic';
 
@@ -103,7 +105,7 @@ export default async function RepoPage({
           runs,
           issues,
           shown: run
-            ? runAsReport(run, domain.id)
+            ? runRecords.runAsReport(run, domain.id)
             : await services().reports.records.latestReport(user.id, domain.id),
         };
       })()

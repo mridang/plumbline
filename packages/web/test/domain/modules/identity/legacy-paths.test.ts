@@ -1,13 +1,12 @@
 import { describe, expect, it } from '@jest/globals';
 
-import {
-  legacyPreflight,
-  retarget,
-} from '@/domain/modules/identity/legacy-paths';
+import { LegacyPaths } from '@/domain/modules/identity/legacy-paths';
+
+const legacyPaths = new LegacyPaths();
 
 describe('retarget', () => {
   it('addresses the request to the same path under Better Auth, keeping the query', () => {
-    const target = retarget(
+    const target = legacyPaths.retarget(
       new Request('https://plumbline.apps.mrida.ng/oauth/authorize?state=abc'),
       '/oauth2/authorize',
     );
@@ -17,7 +16,7 @@ describe('retarget', () => {
   });
 
   it('keeps the method, headers and body of the request', async () => {
-    const target = retarget(
+    const target = legacyPaths.retarget(
       new Request('https://plumbline.apps.mrida.ng/oauth/token', {
         method: 'POST',
         headers: { 'content-type': 'application/x-www-form-urlencoded' },
@@ -37,7 +36,7 @@ describe('retarget', () => {
 
 describe('legacyPreflight', () => {
   it('answers 204 with the CORS headers and no body', async () => {
-    const res = legacyPreflight();
+    const res = legacyPaths.legacyPreflight();
     expect(res.status).toBe(204);
     expect(res.headers.get('access-control-allow-origin')).toBe('*');
     expect(res.headers.get('access-control-allow-methods')).toBe(

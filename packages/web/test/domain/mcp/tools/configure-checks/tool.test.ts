@@ -1,7 +1,7 @@
 import { describe, expect, it } from '@jest/globals';
 import { Services } from '@/domain/services';
 
-import { CHECKS, checksInGroup } from '@/domain/modules/checks';
+import { CHECKS, CheckCatalogue } from '@/domain/modules/checks';
 
 import { callTool } from '@/domain/mcp/tool-calls';
 
@@ -14,12 +14,14 @@ import type { Database } from '@/domain/db';
 import type { ToolResult } from '@/lib/mcp';
 import type { ToolContent } from '@/domain/mcp/tool-context';
 
+const checkCatalogue = new CheckCatalogue();
+
 /** Matches the "and more" suffix. */
 const AND_MORE_SUFFIX = /, and more\.$/u;
 
 const USER = double<User>({ id: 1 });
 const TOTAL = CHECKS.length;
-const TLS = checksInGroup('tls').length;
+const TLS = checkCatalogue.checksInGroup('tls').length;
 
 /** A fresh database, and a way to call a tool against it. */
 function setup() {

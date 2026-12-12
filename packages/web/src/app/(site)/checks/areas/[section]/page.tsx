@@ -2,10 +2,12 @@ import { notFound } from 'next/navigation';
 
 import { pageMetadata } from '@/app/_metadata';
 import { AreaView, ChecksShell } from '@/domain/views/checks';
-import { SECTIONS, areaPath, parseView } from '@/domain/modules/checks';
+import { SECTIONS, CheckBrowser } from '@/domain/modules/checks';
 import type { SearchParams } from '@/domain/modules/checks';
 import type { ReactElement } from 'react';
 import type { Metadata } from 'next';
+
+const checkBrowser = new CheckBrowser();
 
 /** The dynamic part of the address: the area's id. */
 interface Props {
@@ -28,7 +30,7 @@ export async function generateMetadata({ params }: Props): Promise<Metadata> {
   return pageMetadata({
     title: `${section.title} rules`,
     description: section.intro,
-    path: areaPath(section.id),
+    path: checkBrowser.areaPath(section.id),
     index: true,
   });
 }
@@ -45,7 +47,7 @@ export default async function AreaPage({
   }
   return (
     <ChecksShell here={{ kind: 'area', id }}>
-      <AreaView id={id} view={parseView(await searchParams)} />
+      <AreaView id={id} view={checkBrowser.parseView(await searchParams)} />
     </ChecksShell>
   );
 }

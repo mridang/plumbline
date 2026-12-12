@@ -1,4 +1,4 @@
-import { findCheck, isCheckId } from '@/domain/modules/checks';
+import { CheckCatalogue } from '@/domain/modules/checks';
 import { GlobMatcher } from '@/domain/modules/config';
 import { RunReportWriter } from '@/domain/modules/issues';
 import { PreviewBaseline } from '@/domain/modules/reports';
@@ -6,10 +6,12 @@ import { graphOf } from './graph';
 import type { CheckLookup, SuitePublisher } from '@/domain/modules/issues';
 import type { Database } from '@/domain/db';
 
+const checkCatalogue = new CheckCatalogue();
+
 /** The checks of the catalogue, as the app gives them to the issues module. */
 export const checkLookup: CheckLookup = {
-  lookup: (id) => findCheck(id),
-  has: (id) => isCheckId(id),
+  lookup: (id) => checkCatalogue.findCheck(id),
+  has: (id) => checkCatalogue.isCheckId(id),
 };
 
 /**

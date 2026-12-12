@@ -1,26 +1,21 @@
 import { describe, expect, it } from '@jest/globals';
 
 import {
-  applyChoice,
   CHECKS,
-  checksPerSection,
-  checksInGroup,
-  enabledChecks,
   CONTROLS,
   DISPLAY_GROUPS,
-  expandSelection,
-  findCheck,
   GROUPS,
   INTRO,
-  isCheckId,
-  isGroup,
   OPT_IN_NOTE,
   PROFILES,
   SECTIONS,
   TAGS,
   TARGETS,
   TIERS,
+  CheckCatalogue,
 } from '@/domain/modules/checks/catalogue';
+
+const checkCatalogue = new CheckCatalogue();
 
 /** Matches http url prefix. */
 const HTTP_URL_PREFIX = /^https?:\/\//u;
@@ -96,7 +91,7 @@ describe('SECTIONS', () => {
 
 describe('checksPerSection', () => {
   it('counts every check once, under its section', () => {
-    const counts = checksPerSection();
+    const counts = checkCatalogue.checksPerSection();
     expect([...counts.values()].reduce((a, b) => a + b, 0)).toBe(CHECKS.length);
     const first = CHECKS[0];
     expect(counts.get(first?.section ?? '')).toBe(
@@ -158,7 +153,9 @@ describe('the taxonomy of a check', () => {
 
   it('lists profile members that are checks', () => {
     for (const profile of PROFILES) {
-      expect(profile.members.filter((id) => !isCheckId(id))).toEqual([]);
+      expect(
+        profile.members.filter((id) => !checkCatalogue.isCheckId(id)),
+      ).toEqual([]);
     }
   });
 
@@ -182,31 +179,33 @@ describe('the taxonomy of a check', () => {
 
 describe('findCheck', () => {
   it('finds a check by its id', () => {
-    expect(findCheck('csp')?.name).toBe('Content Security Policy');
+    expect(checkCatalogue.findCheck('csp')?.name).toBe(
+      'Content Security Policy',
+    );
   });
 
   it('finds nothing for an unknown id', () => {
-    expect(findCheck('nope')).toBeUndefined();
+    expect(checkCatalogue.findCheck('nope')).toBeUndefined();
   });
 
   it('does not mistake an inherited name for a check', () => {
-    expect(findCheck('constructor')).toBeUndefined();
+    expect(checkCatalogue.findCheck('constructor')).toBeUndefined();
   });
 });
 
 describe('isCheckId', () => {
   it('knows a check', () => {
-    expect(isCheckId('csp')).toBe(true);
+    expect(checkCatalogue.isCheckId('csp')).toBe(true);
   });
 
   it('does not take a group for a check', () => {
-    expect(isCheckId('owasp')).toBe(false);
+    expect(checkCatalogue.isCheckId('owasp')).toBe(false);
   });
 });
 
 describe('checksInGroup', () => {
   it('holds the checks of a source group', () => {
-    const owasp = checksInGroup('owasp');
+    const owasp = checkCatalogue.checksInGroup('owasp');
     expect(owasp.length).toBeGreaterThan(0);
     expect(owasp.every((c) => c.groups.includes('owasp'))).toBe(true);
     expect(owasp).toHaveLength(
@@ -215,139 +214,170 @@ describe('checksInGroup', () => {
   });
 
   it('reads a section, a tag, a target, a tier and a control', () => {
-    expect(checksInGroup('section:hardening').map((c) => c.section)).toEqual(
-      checksInGroup('hardening').map(() => 'hardening'),
-    );
-    expect(checksInGroup('tag:seo').every((c) => c.tags.includes('seo'))).toBe(
-      true,
-    );
-    expect(checksInGroup('target:mail').every((c) => c.target === 'mail')).toBe(
-      true,
-    );
     expect(
-      checksInGroup('tier:recommended').every((c) => c.tier === 'recommended'),
+      checkCatalogue.checksInGroup('section:hardening').map((c) => c.section),
+    ).toEqual(checkCatalogue.checksInGroup('hardening').map(() => 'hardening'));
+    expect(
+      checkCatalogue
+        .checksInGroup('tag:seo')
+        .every((c) => c.tags.includes('seo')),
     ).toBe(true);
-    expect(checksInGroup('control:dns').every((c) => c.control === 'dns')).toBe(
-      true,
-    );
+    expect(
+      checkCatalogue
+        .checksInGroup('target:mail')
+        .every((c) => c.target === 'mail'),
+    ).toBe(true);
+    expect(
+      checkCatalogue
+        .checksInGroup('tier:recommended')
+        .every((c) => c.tier === 'recommended'),
+    ).toBe(true);
+    expect(
+      checkCatalogue
+        .checksInGroup('control:dns')
+        .every((c) => c.control === 'dns'),
+    ).toBe(true);
   });
 
   it('reads a tag that is also a section as the larger tag', () => {
-    expect(checksInGroup('seo').map((c) => c.id)).toEqual(
-      checksInGroup('tag:seo').map((c) => c.id),
+    expect(checkCatalogue.checksInGroup('seo').map((c) => c.id)).toEqual(
+      checkCatalogue.checksInGroup('tag:seo').map((c) => c.id),
     );
-    const section = new Set(checksInGroup('section:seo').map((c) => c.id));
-    const tagged = new Set(checksInGroup('tag:seo').map((c) => c.id));
+    const section = new Set(
+      checkCatalogue.checksInGroup('section:seo').map((c) => c.id),
+    );
+    const tagged = new Set(
+      checkCatalogue.checksInGroup('tag:seo').map((c) => c.id),
+    );
     expect([...section].every((id) => tagged.has(id))).toBe(true);
   });
 
   it('reads an old group name through its alias', () => {
-    expect(checksInGroup('https-tls').map((c) => c.id)).toEqual(
-      checksInGroup('section:https').map((c) => c.id),
+    expect(checkCatalogue.checksInGroup('https-tls').map((c) => c.id)).toEqual(
+      checkCatalogue.checksInGroup('section:https').map((c) => c.id),
     );
-    expect(checksInGroup('security-headers').length).toBeGreaterThan(
-      checksInGroup('section:https').length,
-    );
+    expect(
+      checkCatalogue.checksInGroup('security-headers').length,
+    ).toBeGreaterThan(checkCatalogue.checksInGroup('section:https').length);
   });
 
   it('is empty for a name that does not exist or a kind with a wrong name', () => {
-    expect(checksInGroup('nope')).toEqual([]);
-    expect(checksInGroup('section:nope')).toEqual([]);
-    expect(checksInGroup('colour:red')).toEqual([]);
+    expect(checkCatalogue.checksInGroup('nope')).toEqual([]);
+    expect(checkCatalogue.checksInGroup('section:nope')).toEqual([]);
+    expect(checkCatalogue.checksInGroup('colour:red')).toEqual([]);
   });
 });
 
 describe('isGroup', () => {
   it('knows a selector and refuses anything else', () => {
-    expect(isGroup('tag:seo')).toBe(true);
-    expect(isGroup('owasp')).toBe(true);
-    expect(isGroup('csp')).toBe(false);
-    expect(isGroup('nope')).toBe(false);
+    expect(checkCatalogue.isGroup('tag:seo')).toBe(true);
+    expect(checkCatalogue.isGroup('owasp')).toBe(true);
+    expect(checkCatalogue.isGroup('csp')).toBe(false);
+    expect(checkCatalogue.isGroup('nope')).toBe(false);
   });
 });
 
 describe('enabledChecks', () => {
   it('runs every check when none were chosen', () => {
-    expect(enabledChecks(null)).toEqual(ALL);
+    expect(checkCatalogue.enabledChecks(null)).toEqual(ALL);
   });
 
   it('runs the chosen checks', () => {
-    expect(enabledChecks(['csp', 'etag'])).toEqual(['csp', 'etag']);
-  });
-
-  it('drops a chosen check that no longer exists', () => {
-    expect(enabledChecks(['csp', 'gone'])).toEqual(['csp']);
-  });
-
-  it('runs nothing when an empty list was chosen', () => {
-    expect(enabledChecks([])).toEqual([]);
-  });
-});
-
-describe('applyChoice', () => {
-  it('switches a check off from every check', () => {
-    expect(applyChoice(null, { disable: ['csp'] })).toEqual(
-      ALL.filter((id) => id !== 'csp'),
-    );
-  });
-
-  it('switches a check on', () => {
-    expect(applyChoice(['etag'], { enable: ['csp'] })).toEqual(['csp', 'etag']);
-  });
-
-  it('keeps the catalogue’s order', () => {
-    expect(applyChoice([], { enable: ['etag', 'csp'] })).toEqual([
+    expect(checkCatalogue.enabledChecks(['csp', 'etag'])).toEqual([
       'csp',
       'etag',
     ]);
   });
 
+  it('drops a chosen check that no longer exists', () => {
+    expect(checkCatalogue.enabledChecks(['csp', 'gone'])).toEqual(['csp']);
+  });
+
+  it('runs nothing when an empty list was chosen', () => {
+    expect(checkCatalogue.enabledChecks([])).toEqual([]);
+  });
+});
+
+describe('applyChoice', () => {
+  it('switches a check off from every check', () => {
+    expect(checkCatalogue.applyChoice(null, { disable: ['csp'] })).toEqual(
+      ALL.filter((id) => id !== 'csp'),
+    );
+  });
+
+  it('switches a check on', () => {
+    expect(checkCatalogue.applyChoice(['etag'], { enable: ['csp'] })).toEqual([
+      'csp',
+      'etag',
+    ]);
+  });
+
+  it('keeps the catalogue’s order', () => {
+    expect(checkCatalogue.applyChoice([], { enable: ['etag', 'csp'] })).toEqual(
+      ['csp', 'etag'],
+    );
+  });
+
   it('stores every check as null, so checks added later run too', () => {
-    expect(applyChoice(['csp'], { enable: ALL })).toBeNull();
+    expect(checkCatalogue.applyChoice(['csp'], { enable: ALL })).toBeNull();
   });
 
   it('keeps null when nothing changes', () => {
-    expect(applyChoice(null, {})).toBeNull();
+    expect(checkCatalogue.applyChoice(null, {})).toBeNull();
   });
 
   it('switches off what is both enabled and disabled', () => {
-    expect(applyChoice([], { enable: ['csp'], disable: ['csp'] })).toEqual([]);
+    expect(
+      checkCatalogue.applyChoice([], { enable: ['csp'], disable: ['csp'] }),
+    ).toEqual([]);
   });
 
   it('ignores ids that are not checks', () => {
-    expect(applyChoice([], { enable: ['nope'] })).toEqual([]);
+    expect(checkCatalogue.applyChoice([], { enable: ['nope'] })).toEqual([]);
   });
 
   it('drops stored ids of checks that no longer exist', () => {
-    expect(applyChoice(['gone', 'csp'], {})).toEqual(['csp']);
+    expect(checkCatalogue.applyChoice(['gone', 'csp'], {})).toEqual(['csp']);
   });
 });
 
 describe('expandSelection', () => {
   it('keeps a check id', () => {
-    expect(expandSelection(['csp'])).toEqual({ ids: ['csp'], unknown: [] });
+    expect(checkCatalogue.expandSelection(['csp'])).toEqual({
+      ids: ['csp'],
+      unknown: [],
+    });
   });
 
   it('expands a group into its checks', () => {
-    expect(expandSelection(['tls']).ids).toEqual(
-      checksInGroup('tls').map((c) => c.id),
+    expect(checkCatalogue.expandSelection(['tls']).ids).toEqual(
+      checkCatalogue.checksInGroup('tls').map((c) => c.id),
     );
-    expect(expandSelection(['section:email']).ids).toEqual(
-      checksInGroup('section:email').map((c) => c.id),
+    expect(checkCatalogue.expandSelection(['section:email']).ids).toEqual(
+      checkCatalogue.checksInGroup('section:email').map((c) => c.id),
     );
   });
 
   it('names what is neither a check nor a group', () => {
-    expect(expandSelection(['csp', 'nope']).unknown).toEqual(['nope']);
+    expect(checkCatalogue.expandSelection(['csp', 'nope']).unknown).toEqual([
+      'nope',
+    ]);
   });
 
   it('lists a check once even when named twice or through a group', () => {
-    const [first] = checksInGroup('tls');
-    const { ids } = expandSelection([first?.id ?? '', 'tls', first?.id ?? '']);
+    const [first] = checkCatalogue.checksInGroup('tls');
+    const { ids } = checkCatalogue.expandSelection([
+      first?.id ?? '',
+      'tls',
+      first?.id ?? '',
+    ]);
     expect(ids.filter((id) => id === first?.id)).toHaveLength(1);
   });
 
   it('expands nothing from an empty list', () => {
-    expect(expandSelection([])).toEqual({ ids: [], unknown: [] });
+    expect(checkCatalogue.expandSelection([])).toEqual({
+      ids: [],
+      unknown: [],
+    });
   });
 });

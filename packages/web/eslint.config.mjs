@@ -609,6 +609,44 @@ export default [
     },
   },
   {
+    // Modules and workflows export classes, plus the types and constants their
+    // callers need. Behaviour lives in a class that gets what it uses through
+    // its constructor; there is no exported free function and no exported
+    // arrow function.
+    files: [
+      'src/domain/modules/**/*.ts',
+      'src/domain/modules/**/*.tsx',
+      'src/domain/workflows/**/*.ts',
+    ],
+    rules: {
+      'no-restricted-syntax': [
+        'error',
+        {
+          selector: 'ExportNamedDeclaration > FunctionDeclaration',
+          message:
+            'Export a class, not a function: put the behaviour in a class with constructor injection.',
+        },
+        {
+          selector: 'ExportDefaultDeclaration > FunctionDeclaration',
+          message:
+            'Export a class, not a function: put the behaviour in a class with constructor injection.',
+        },
+        {
+          selector:
+            'ExportNamedDeclaration > VariableDeclaration > VariableDeclarator[init.type=/^(ArrowFunctionExpression|FunctionExpression)$/]',
+          message:
+            'Export a class, not a function constant: put the behaviour in a class with constructor injection.',
+        },
+        {
+          selector:
+            'ExportDefaultDeclaration > :matches(ArrowFunctionExpression, FunctionExpression)',
+          message:
+            'Export a class, not a function: put the behaviour in a class with constructor injection.',
+        },
+      ],
+    },
+  },
+  {
     // Large data or adapter file kept as one module.
     files: [
       'test/domain/mcp/http.test.ts',

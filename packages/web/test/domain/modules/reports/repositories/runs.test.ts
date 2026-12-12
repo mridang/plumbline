@@ -3,8 +3,7 @@ import { services } from '@/domain/services';
 import { ReportRepository } from '@/domain/modules/reports/repositories/records';
 import {
   RunRepository,
-  suiteRunId,
-  suiteRunNumber,
+  RunRecords,
 } from '@/domain/modules/reports/repositories/runs';
 
 import { createDatabase } from '@/domain/db';
@@ -13,6 +12,8 @@ import { APP_MIGRATIONS } from '../../../../helpers/db/migrations';
 import { sqliteD1 } from '../../../../helpers/db/sqlite-d1';
 import { graphOf } from '../../../../helpers/graph';
 import type { RunToStore } from '@/domain/modules/reports';
+
+const runRecords = new RunRecords();
 
 /** Matches a suite id. */
 const SUITE_ID = /^s\d+$/u;
@@ -78,13 +79,13 @@ const manual = async (
 
 describe('suiteRunId and suiteRunNumber', () => {
   it('write a server run as s and its number and read it back', () => {
-    expect(suiteRunId(12)).toBe('s12');
-    expect(suiteRunNumber('s12')).toBe(12);
+    expect(runRecords.suiteRunId(12)).toBe('s12');
+    expect(runRecords.suiteRunNumber('s12')).toBe(12);
   });
 
   it('read nothing from an id that is not one', () => {
     for (const id of ['', 's', 's0', 's01', 's1x', '12', 'S1', 's-1']) {
-      expect(suiteRunNumber(id)).toBeUndefined();
+      expect(runRecords.suiteRunNumber(id)).toBeUndefined();
     }
   });
 });

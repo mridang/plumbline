@@ -10,15 +10,17 @@
  * and web tools fetch it from other origins), an ETag and a short public cache.
  */
 
-import { buildSchema } from '@/domain/modules/config';
+import { ConfigSchema } from '@/domain/modules/config';
 import { configCatalogue } from '@/domain/services';
 import { SITE_URL } from '@/domain/shell/site';
+
+const configSchema = new ConfigSchema();
 
 /** The `W/` that marks a weak ETag. */
 const WEAK_ETAG_PREFIX = /^W\//u;
 
 /** Built once per instance: it only changes with a new build. */
-const BODY = `${JSON.stringify(buildSchema(configCatalogue, SITE_URL), null, 2)}\n`;
+const BODY = `${JSON.stringify(configSchema.buildSchema(configCatalogue, SITE_URL), null, 2)}\n`;
 
 /** The first 16 bytes of the body's SHA-256, as hex, quoted: a strong validator. */
 async function etagOf(text: string): Promise<string> {

@@ -23,7 +23,7 @@ export { DeploymentRulesReader } from './deployment-rules';
 export type { DeploymentRules, RuleTarget } from './deployment-rules';
 export { GlobMatcher } from './globs';
 export { RepoConfigLoader, CONFIG_MAX_BYTES } from './loader';
-export { RuleEngine, ruleSetsOf } from './rules';
+export { RuleEngine, RuleSetBuilder } from './rules';
 export type { Level } from './rules';
 export { SuiteConfig } from './parser';
 export type {
@@ -33,7 +33,7 @@ export type {
   ResolvedRules,
 } from './parser';
 export { SiteAddressParser } from './addresses';
-export { buildSchema, SCHEMA_PATH } from './json-schema';
+export { SCHEMA_PATH, ConfigSchema } from './json-schema';
 export type { CheckResult, Finding } from './model';
 export type {
   Catalogue,

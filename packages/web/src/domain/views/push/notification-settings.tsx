@@ -2,7 +2,7 @@
 
 import { useCallback, useEffect, useState } from 'react';
 
-import { problemText } from '@/domain/modules/http';
+import { ProblemResponses } from '@/domain/modules/http';
 import { Button, Callout } from '@/lib/ui';
 import { InstallIosHint } from './install-ios-hint';
 import {
@@ -17,6 +17,8 @@ import {
 } from './push-client';
 import type { PushSupport } from './push-client';
 import type { ReactElement } from 'react';
+
+const problemResponses = new ProblemResponses();
 
 /** What the page knows about this browser. */
 type Status =
@@ -54,7 +56,10 @@ async function detect(): Promise<Status> {
 function wordsFor(error: unknown): string {
   return error instanceof PushError
     ? error.message
-    : problemText(error, 'Could not reach Plumbline. Check your connection.');
+    : problemResponses.problemText(
+        error,
+        'Could not reach Plumbline. Check your connection.',
+      );
 }
 
 /**

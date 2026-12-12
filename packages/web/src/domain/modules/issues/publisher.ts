@@ -13,10 +13,10 @@
 
 import { sink } from '@/utils/log';
 import { CheckSyncer } from './check-syncer';
-import { IssueCloser, reasonToClose } from './issue-closer';
-import { isThrottled, say } from './github-calls';
-import { originOf } from './origin';
-import { signatureOf } from './signature';
+import { IssueCloser, ClosingReason } from './issue-closer';
+import { GitHubCalls } from './github-calls';
+import { IssueOrigin } from './origin';
+import { IssueSignature } from './signature';
 import { CHECK_NAME, MAX_NEW_ISSUES, WRITE_PAUSE_MS } from './publishing';
 import type { GitHubClient } from '@/lib/github';
 import type { RunReportWriter } from './report-writer';
@@ -30,6 +30,11 @@ import type {
   SiteReport,
 } from './publishing';
 import type { IssueRepository } from './state';
+
+const closingReason = new ClosingReason();
+const gitHubCalls = new GitHubCalls();
+const issueOrigin = new IssueOrigin();
+const issueSignature = new IssueSignature();
 
 export {
   CHECK_NAME,
@@ -96,7 +101,7 @@ export class SuitePublisher {
   public async signatureOf(
     findings: readonly StoredFinding[],
   ): Promise<string> {
-    return signatureOf(findings);
+    return issueSignature.signatureOf(findings);
   }
 
   /**
@@ -109,7 +114,7 @@ export class SuitePublisher {
     repo: string,
     sha: string | null,
   ): () => Promise<string> {
-    return originOf(api, repo, sha);
+    return issueOrigin.originOf(api, repo, sha);
   }
 
   /**
@@ -131,7 +136,7 @@ export class SuitePublisher {
   ): Promise<Map<string, IssueAction>> {
     const { repo, host, sha, source, level, findings, notRun } = report;
     const pause = report.pause ?? (async () => {});
-    const origin = report.origin ?? originOf(api, repo, sha);
+    const origin = report.origin ?? issueOrigin.originOf(api, repo, sha);
     const budget = report.budget ?? this.newBudget();
     const context: CloseContext = {
       api,
@@ -171,7 +176,7 @@ export class SuitePublisher {
           ),
         );
       } catch (error) {
-        if (isThrottled(error)) {
+        if (gitHubCalls.isThrottled(error)) {
           throw error;
         }
         sink.error('issue sync failed', repo, host, check, error);
@@ -192,12 +197,17 @@ export class SuitePublisher {
           context,
           check,
           issue,
-          reasonToClose(this.#checks, check, report, all.has(check)),
+          closingReason.reasonToClose(
+            this.#checks,
+            check,
+            report,
+            all.has(check),
+          ),
         );
         // eslint-disable-next-line functional/immutable-data -- the result map is filled as each issue is closed
         actions.set(check, 'closed');
       } catch (error) {
-        if (isThrottled(error)) {
+        if (gitHubCalls.isThrottled(error)) {
           throw error;
         }
         sink.error('issue close failed', repo, host, check, error);
@@ -217,7 +227,7 @@ export class SuitePublisher {
     budget: Readonly<IssueBudget>,
   ): Promise<void> {
     if (budget.deferred > 0 && budget.last !== undefined) {
-      await say(
+      await gitHubCalls.say(
         api,
         repo,
         budget.last,

@@ -2,10 +2,12 @@ import { notFound } from 'next/navigation';
 import { services } from '@/domain/services';
 
 import { Card, Container, PageHeader } from '@/lib/ui';
-import { findCheck } from '@/domain/modules/checks';
+import { CheckCatalogue } from '@/domain/modules/checks';
 
 import type { ReactElement } from 'react';
 import type { Metadata } from 'next';
+
+const checkCatalogue = new CheckCatalogue();
 
 export const dynamic = 'force-dynamic';
 
@@ -53,7 +55,7 @@ export default async function ReportPage({
         ) : (
           <ul className="grid grid-cols-1 gap-4">
             {Array.from(byRule, ([rule, found]) => {
-              const check = findCheck(rule);
+              const check = checkCatalogue.findCheck(rule);
               return (
                 <li key={rule}>
                   <Card padding="lg">

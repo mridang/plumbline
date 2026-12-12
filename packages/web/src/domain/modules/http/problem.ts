@@ -28,42 +28,45 @@ function stringListMember(body: unknown, key: string): readonly string[] {
     : [];
 }
 
-/** The readable message from a failed API response. */
-export async function problemMessage(res: Response): Promise<string> {
-  try {
-    const body: unknown = await res.json();
-    const main =
-      stringMember(body, 'detail') ??
-      stringMember(body, 'title') ??
-      `Request failed (${res.status}).`;
-    const errors = stringListMember(body, 'errors');
-    return errors.length > 0 ? `${main} ${errors.join(' ')}` : main;
-  } catch {
-    return `Request failed (${res.status}).`;
-  }
-}
-
 /** An API refusal, carrying the sentence to show the user. */
 export class ProblemError extends Error {
   override readonly name = 'ProblemError';
 }
 
-/** The error to throw for a failed API response, to be shown with {@link problemText}. */
-export async function problemError(res: Response): Promise<ProblemError> {
-  return new ProblemError(await problemMessage(res));
-}
-
-/** Throw the server's refusal when `res` is not ok; otherwise do nothing. */
-export async function ensureOk(res: Response): Promise<void> {
-  if (!res.ok) {
-    throw await problemError(res);
+/** Reads failed API responses. */
+export class ProblemResponses {
+  /** The readable message from a failed API response. */
+  public async problemMessage(res: Response): Promise<string> {
+    try {
+      const body: unknown = await res.json();
+      const main =
+        stringMember(body, 'detail') ??
+        stringMember(body, 'title') ??
+        `Request failed (${res.status}).`;
+      const errors = stringListMember(body, 'errors');
+      return errors.length > 0 ? `${main} ${errors.join(' ')}` : main;
+    } catch {
+      return `Request failed (${res.status}).`;
+    }
   }
-}
 
-/**
- * What to show for a caught error: the API's own words if it refused, otherwise
- * `fallback` (a network failure's "Failed to fetch" helps nobody).
- */
-export function problemText(error: unknown, fallback: string): string {
-  return error instanceof ProblemError ? error.message : fallback;
+  /** The error to throw for a failed API response, to be shown with {@link ProblemResponses.problemText}. */
+  public async problemError(res: Response): Promise<ProblemError> {
+    return new ProblemError(await this.problemMessage(res));
+  }
+
+  /** Throw the server's refusal when `res` is not ok; otherwise do nothing. */
+  public async ensureOk(res: Response): Promise<void> {
+    if (!res.ok) {
+      throw await this.problemError(res);
+    }
+  }
+
+  /**
+   * What to show for a caught error: the API's own words if it refused, otherwise
+   * `fallback` (a network failure's "Failed to fetch" helps nobody).
+   */
+  public problemText(error: unknown, fallback: string): string {
+    return error instanceof ProblemError ? error.message : fallback;
+  }
 }

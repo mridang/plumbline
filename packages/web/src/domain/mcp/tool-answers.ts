@@ -7,7 +7,7 @@
  */
 
 import { toolResults } from '@/lib/mcp';
-import { findCheck } from '@/domain/modules/checks';
+import { CheckCatalogue } from '@/domain/modules/checks';
 import { SITE_URL } from '@/domain/shell/site';
 import type { ToolResult } from '@/lib/mcp';
 import type {
@@ -23,6 +23,8 @@ import type {
   ReportTally,
   ToolContent,
 } from './ui-types';
+
+const checkCatalogue = new CheckCatalogue();
 
 /** The page on plumbline that lists the domains. */
 export const DOMAINS_LINK = `${SITE_URL}/domains`;
@@ -63,7 +65,7 @@ export class ToolAnswers {
         outcomes
           .filter((o) => o.status === status)
           .map((o) => {
-            const check = findCheck(o.id);
+            const check = checkCatalogue.findCheck(o.id);
             return {
               id: o.id,
               name: o.name,
@@ -171,6 +173,6 @@ export class ToolAnswers {
 
   /** The name of a check, or its id when it no longer exists. */
   public checkName(id: string): string {
-    return findCheck(id)?.name ?? id;
+    return checkCatalogue.findCheck(id)?.name ?? id;
   }
 }

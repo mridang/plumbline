@@ -38,28 +38,29 @@ export interface GitHubEnv {
   readonly GITHUB_WEBHOOK_SECRET?: string;
 }
 
-/**
- * The settings, or null when any is missing.
- *
- * @param env - the Worker's environment
- * @returns the settings, or `null`
- */
-export function readGitHubConfig(
-  env: Readonly<GitHubEnv>,
-): GitHubConfig | null {
-  const {
-    GITHUB_APP_ID: appId,
-    GITHUB_APP_SLUG: slug,
-    GITHUB_CLIENT_ID: clientId,
-    GITHUB_CLIENT_SECRET: clientSecret,
-    GITHUB_PRIVATE_KEY: privateKey,
-    GITHUB_WEBHOOK_SECRET: webhookSecret,
-  } = env;
-  if (!appId || !slug || !clientId) {
-    return null;
+/** Reads the GitHub App settings. */
+export class GitHubSettings {
+  /**
+   * The settings, or null when any is missing.
+   *
+   * @param env - the Worker's environment
+   * @returns the settings, or `null`
+   */
+  public readGitHubConfig(env: Readonly<GitHubEnv>): GitHubConfig | null {
+    const {
+      GITHUB_APP_ID: appId,
+      GITHUB_APP_SLUG: slug,
+      GITHUB_CLIENT_ID: clientId,
+      GITHUB_CLIENT_SECRET: clientSecret,
+      GITHUB_PRIVATE_KEY: privateKey,
+      GITHUB_WEBHOOK_SECRET: webhookSecret,
+    } = env;
+    if (!appId || !slug || !clientId) {
+      return null;
+    }
+    if (!clientSecret || !privateKey || !webhookSecret) {
+      return null;
+    }
+    return { appId, slug, clientId, clientSecret, privateKey, webhookSecret };
   }
-  if (!clientSecret || !privateKey || !webhookSecret) {
-    return null;
-  }
-  return { appId, slug, clientId, clientSecret, privateKey, webhookSecret };
 }

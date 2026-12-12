@@ -3,10 +3,12 @@ import { describe, expect, it } from '@jest/globals';
 import { DeploymentDetector } from '@/domain/modules/github';
 import { SiteAddressParser } from '@/domain/modules/config/addresses';
 import { CONFIG_FILES, SuiteConfig } from '@/domain/modules/config/parser';
-import { findCheck } from '@/domain/modules/checks';
+import { CheckCatalogue } from '@/domain/modules/checks';
 import { HTTP_SCHEME } from '../../../helpers/data.js';
 import { RULE_SETS, configCatalogue } from '../../../helpers/config';
 import { testServices } from '../../../helpers/graph';
+
+const checkCatalogue = new CheckCatalogue();
 
 const DOMAIN_RESOURCES = testServices().domains;
 
@@ -206,9 +208,9 @@ describe('a configuration file', () => {
 });
 
 describe('rules that name a group', () => {
-  const section = findCheck('seo-viewport')!.section;
+  const section = checkCatalogue.findCheck('seo-viewport')!.section;
   const inSection = Object.keys(RULE_SETS['plumbline:recommended']!).filter(
-    (id) => findCheck(id)!.section === section,
+    (id) => checkCatalogue.findCheck(id)!.section === section,
   );
 
   it('sets every rule of a section', () => {

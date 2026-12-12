@@ -98,7 +98,10 @@ export const RULE_SET_DEFS: readonly RuleSetDef[] = [
   })),
 ];
 
-/** The rule set with this name, or undefined. */
-export function findRuleSet(id: string): RuleSetDef | undefined {
-  return RULE_SET_DEFS.find((set) => set.id === id);
+/** Looks up the rule sets. */
+export class RuleSets {
+  /** The rule set with this name, or undefined. */
+  public findRuleSet(id: string): RuleSetDef | undefined {
+    return RULE_SET_DEFS.find((set) => set.id === id);
+  }
 }

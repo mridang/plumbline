@@ -28,24 +28,6 @@ export type Level = 'off' | 'on' | 'warn' | 'error';
 /** A rule set: the levels it sets, by rule id. */
 export type RuleSet = Readonly<Record<string, Level>>;
 
-/**
- * The rule sets that ship with the app, by the name a configuration file
- * extends, worked out from the catalogue's definitions.
- *
- * @param catalogue - the checks and rule sets
- * @returns each set's levels, by set name
- */
-export function ruleSetsOf(
-  catalogue: Pick<Catalogue, 'ruleSets'>,
-): Readonly<Record<string, RuleSet>> {
-  return Object.fromEntries(
-    catalogue.ruleSets.map((set) => [
-      set.id,
-      Object.fromEntries(set.members.map((id) => [id, 'on' as const])),
-    ]),
-  );
-}
-
 /** The rule set a site with no configuration uses. */
 export const DEFAULT_RULE_SET = 'plumbline:recommended';
 
@@ -128,5 +110,26 @@ export class RuleEngine {
         return level satisfies never;
       }
     }
+  }
+}
+
+/** Builds the rule sets of the configuration file. */
+export class RuleSetBuilder {
+  /**
+   * The rule sets that ship with the app, by the name a configuration file
+   * extends, worked out from the catalogue's definitions.
+   *
+   * @param catalogue - the checks and rule sets
+   * @returns each set's levels, by set name
+   */
+  public ruleSetsOf(
+    catalogue: Pick<Catalogue, 'ruleSets'>,
+  ): Readonly<Record<string, RuleSet>> {
+    return Object.fromEntries(
+      catalogue.ruleSets.map((set) => [
+        set.id,
+        Object.fromEntries(set.members.map((id) => [id, 'on' as const])),
+      ]),
+    );
   }
 }

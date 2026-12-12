@@ -3,12 +3,14 @@
 import { useEffect, useRef, useState } from 'react';
 
 import { Button } from '@/lib/ui';
-import { problemText } from '@/domain/modules/http';
+import { ProblemResponses } from '@/domain/modules/http';
 import { runScan } from './session';
 
 import { ScanResults } from './scan-results';
 import type { ReactElement, SubmitEvent } from 'react';
 import type { Scan } from './scan-results';
+
+const problemResponses = new ProblemResponses();
 
 /** Where the scan is. */
 export type ScanState =
@@ -82,7 +84,7 @@ export function useScan({ only, onFinished }: ScanRequest = {}): ScanRun {
     } catch (error) {
       setState({
         kind: 'error',
-        message: problemText(
+        message: problemResponses.problemText(
           error,
           'Could not reach the scanner. Check your connection.',
         ),

@@ -1,6 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 
-import { findCheck } from '@/domain/modules/checks';
+import { CheckCatalogue } from '@/domain/modules/checks';
 import {
   MAX_LISTED,
   MAX_PROBLEMS,
@@ -16,6 +16,8 @@ import { PreviewBaseline } from '@/domain/modules/reports';
 import { HTTP_SCHEME } from '../../../helpers/data.js';
 import { checkLookup } from '../../../helpers/suite-parts';
 import type { Comparison, StoredFinding } from '@/domain/modules/issues';
+
+const checkCatalogue = new CheckCatalogue();
 
 const writer = new RunReportWriter(
   new PreviewBaseline(new GlobMatcher()),
@@ -100,8 +102,8 @@ describe('breakdown', () => {
       found('error', 'e1', 'seo-viewport'),
       found('hint', 'h1', 'seo-links'),
     ]);
-    const viewport = findCheck('seo-viewport')?.name ?? '';
-    const links = findCheck('seo-links')?.name ?? '';
+    const viewport = checkCatalogue.findCheck('seo-viewport')?.name ?? '';
+    const links = checkCatalogue.findCheck('seo-links')?.name ?? '';
     expect(viewport).not.toBe('');
     const viewportAt = text.indexOf(viewport);
     expect(viewportAt).toBeGreaterThanOrEqual(0);
@@ -113,7 +115,7 @@ describe('breakdown', () => {
   });
 
   it('links to the reference of a rule that has one', () => {
-    const reference = findCheck('seo-viewport')?.reference;
+    const reference = checkCatalogue.findCheck('seo-viewport')?.reference;
     expect(reference).toBeDefined();
     expect(writer.breakdown([found('error')])).toContain(`](${reference})`);
   });
@@ -285,7 +287,7 @@ describe('checkIssueText', () => {
 
   it('is titled with the check and the site', () => {
     expect(writer.checkIssueText(input).title).toBe(
-      `[Plumbline] ${findCheck('seo-viewport')?.name} on site.test`,
+      `[Plumbline] ${checkCatalogue.findCheck('seo-viewport')?.name} on site.test`,
     );
   });
 
@@ -307,7 +309,7 @@ describe('checkIssueText', () => {
   it('tells how to fix it, with the reference when the check has one', () => {
     const { body } = writer.checkIssueText(input);
     expect(body).toContain('### How to fix');
-    const reference = findCheck('seo-viewport')?.reference;
+    const reference = checkCatalogue.findCheck('seo-viewport')?.reference;
     if (reference) {
       expect(body).toContain(`[Why it matters](${reference})`);
     }
@@ -585,7 +587,7 @@ describe('a report compared with the live site', () => {
     );
     expect(out.summary).toContain('1 fixed');
     expect(out.summary).toContain(
-      `Fixed by this change: ${findCheck('seo-viewport')?.name}.`,
+      `Fixed by this change: ${checkCatalogue.findCheck('seo-viewport')?.name}.`,
     );
   });
 

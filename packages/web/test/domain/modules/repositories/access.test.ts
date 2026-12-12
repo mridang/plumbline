@@ -3,13 +3,15 @@ import {
   AccessRepository,
   ACCESS_TTL_MS,
   MAX_REPOSITORIES,
-  cutoffOf,
+  AccessWindow,
 } from '@/domain/modules/repositories/access';
 
 import { createDatabase } from '@/domain/db';
 
 import { APP_MIGRATIONS } from '../../../helpers/db/migrations';
 import { sqliteD1 } from '../../../helpers/db/sqlite-d1';
+
+const accessWindow = new AccessWindow();
 
 const made = () => {
   const { d1, raw } = sqliteD1(...APP_MIGRATIONS);
@@ -119,7 +121,7 @@ describe('peopleWithAccess', () => {
 
 describe('cutoffOf', () => {
   it('is the limit before now', () => {
-    expect(cutoffOf(Date.parse('2026-01-02T00:00:00.000Z'))).toBe(
+    expect(accessWindow.cutoffOf(Date.parse('2026-01-02T00:00:00.000Z'))).toBe(
       '2026-01-01T12:00:00.000Z',
     );
   });

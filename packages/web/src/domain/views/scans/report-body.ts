@@ -8,9 +8,11 @@
  * read.
  */
 
-import { ensureOk } from '@/domain/modules/http';
+import { ProblemResponses } from '@/domain/modules/http';
 
 import type { Scan } from './scan-results';
+
+const problemResponses = new ProblemResponses();
 
 /** One check's outcome, as the report takes it. */
 export interface ReportOutcome {
@@ -50,5 +52,5 @@ export async function saveReport(
     headers: { 'Content-Type': 'application/json' },
     body: JSON.stringify(reportBody(scan)),
   });
-  await ensureOk(response);
+  await problemResponses.ensureOk(response);
 }

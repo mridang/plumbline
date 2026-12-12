@@ -9,9 +9,11 @@
 import { and, asc, count, eq, inArray, isNotNull } from 'drizzle-orm';
 
 import { domains } from './schema';
-import { stateOf } from './standing';
+import { SiteStanding } from './standing';
 import type { Counts, SiteState } from './standing';
 import type { Database } from '@/lib/cloudflare';
+
+const siteStanding = new SiteStanding();
 
 /** A domain row as stored (`checks` is still JSON text). */
 type DomainRow = typeof domains.$inferSelect;
@@ -91,43 +93,12 @@ function checksOf(text: string | null): readonly string[] | null {
   }
 }
 
-/** A row as the rest of the app sees it. */
-export function domainOf(
-  row: Readonly<
-    Pick<
-      DomainRow,
-      | 'id'
-      | 'user_id'
-      | 'host'
-      | 'checks'
-      | 'repo'
-      | 'source'
-      | 'environment'
-      | 'created_at'
-      | 'updated_at'
-    >
-  >,
-): Domain {
-  // Named one by one: what the last server check found is the dashboard's
-  // business and is not part of a domain as the app and the API show it.
-  return {
-    id: row.id,
-    user_id: row.user_id,
-    host: row.host,
-    checks: checksOf(row.checks),
-    repo: row.repo,
-    source: STORED_SOURCES.find((source) => source === row.source) ?? 'manual',
-    environment: row.environment,
-    created_at: row.created_at,
-    updated_at: row.updated_at,
-  };
-}
-
 /** How many repositories are removed per query (D1 allows 100 bound values). */
 const REMOVE_BATCH = 50;
 
 /** Reads and writes domains rows through one database. */
 export class DomainRepository {
+  readonly #rows = new DomainRows();
   constructor(private readonly db: Database) {}
 
   /** The person's domains, oldest first. */
@@ -137,7 +108,7 @@ export class DomainRepository {
       .from(domains)
       .where(eq(domains.user_id, userId))
       .orderBy(asc(domains.created_at), asc(domains.id));
-    return rows.map((row) => domainOf(row));
+    return rows.map((row) => this.#rows.domainOf(row));
   }
 
   /** How many domains the person keeps. */
@@ -156,7 +127,7 @@ export class DomainRepository {
       .from(domains)
       .where(and(eq(domains.user_id, userId), eq(domains.id, id)))
       .limit(1);
-    return row ? domainOf(row) : undefined;
+    return row ? this.#rows.domainOf(row) : undefined;
   }
 
   /** One of the person's domains by host, or undefined. */
@@ -169,7 +140,7 @@ export class DomainRepository {
       .from(domains)
       .where(and(eq(domains.user_id, userId), eq(domains.host, host)))
       .limit(1);
-    return row ? domainOf(row) : undefined;
+    return row ? this.#rows.domainOf(row) : undefined;
   }
 
   /** The person's domains that were found in the repository `owner/name`. */
@@ -179,7 +150,7 @@ export class DomainRepository {
       .from(domains)
       .where(and(eq(domains.user_id, userId), eq(domains.repo, repo)))
       .orderBy(asc(domains.host));
-    return rows.map((row) => domainOf(row));
+    return rows.map((row) => this.#rows.domainOf(row));
   }
 
   /**
@@ -215,7 +186,7 @@ export class DomainRepository {
       .onConflictDoNothing()
       .returning();
     if (row) {
-      return { domain: domainOf(row), created: true };
+      return { domain: this.#rows.domainOf(row), created: true };
     }
     const existing = await this.findDomainByHost(userId, host);
     if (!existing) {
@@ -242,7 +213,10 @@ export class DomainRepository {
       })
       .where(and(eq(domains.user_id, userId), eq(domains.id, existing.id)))
       .returning();
-    return { domain: changed ? domainOf(changed) : existing, created: false };
+    return {
+      domain: changed ? this.#rows.domainOf(changed) : existing,
+      created: false,
+    };
   }
 
   /**
@@ -262,7 +236,7 @@ export class DomainRepository {
       })
       .where(and(eq(domains.user_id, userId), eq(domains.id, id)))
       .returning();
-    return row ? domainOf(row) : undefined;
+    return row ? this.#rows.domainOf(row) : undefined;
   }
 
   /** Remove one of the person's domains. True when there was one to remove. */
@@ -397,9 +371,45 @@ export class DomainRepository {
       .from(domains)
       .where(eq(domains.repo, repo));
     return rows.map((row) => ({
-      state: stateOf(row, atMs),
+      state: siteStanding.stateOf(row, atMs),
       errors: row.errors ?? 0,
       warnings: row.warnings ?? 0,
     }));
+  }
+}
+
+/** Turns a domain row into a domain. */
+export class DomainRows {
+  /** A row as the rest of the app sees it. */
+  public domainOf(
+    row: Readonly<
+      Pick<
+        DomainRow,
+        | 'id'
+        | 'user_id'
+        | 'host'
+        | 'checks'
+        | 'repo'
+        | 'source'
+        | 'environment'
+        | 'created_at'
+        | 'updated_at'
+      >
+    >,
+  ): Domain {
+    // Named one by one: what the last server check found is the dashboard's
+    // business and is not part of a domain as the app and the API show it.
+    return {
+      id: row.id,
+      user_id: row.user_id,
+      host: row.host,
+      checks: checksOf(row.checks),
+      repo: row.repo,
+      source:
+        STORED_SOURCES.find((source) => source === row.source) ?? 'manual',
+      environment: row.environment,
+      created_at: row.created_at,
+      updated_at: row.updated_at,
+    };
   }
 }

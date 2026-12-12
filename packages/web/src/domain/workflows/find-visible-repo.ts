@@ -14,8 +14,10 @@
 import { and, eq, inArray, or, sql } from 'drizzle-orm';
 
 import { domains, userRepositories } from '@/domain/db/schema';
-import { cutoffOf } from '@/domain/modules/repositories';
+import { AccessWindow } from '@/domain/modules/repositories';
 import type { Database } from '@/lib/cloudflare';
+
+const accessWindow = new AccessWindow();
 
 /** Tells whether a person can see a repository. */
 export class FindVisibleRepo {
@@ -50,7 +52,7 @@ export class FindVisibleRepo {
                 .where(
                   and(
                     eq(userRepositories.user_id, userId),
-                    sql`${userRepositories.granted_at} > ${cutoffOf(now)}`,
+                    sql`${userRepositories.granted_at} > ${accessWindow.cutoffOf(now)}`,
                   ),
                 ),
             ),

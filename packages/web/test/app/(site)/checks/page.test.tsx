@@ -1,9 +1,11 @@
 import { describe, expect, it } from '@jest/globals';
 
 import ChecksPage, { metadata } from '@/app/(site)/checks/page';
-import { SECTIONS, CHECKS, findRuleSet } from '@/domain/modules/checks';
+import { SECTIONS, CHECKS, RuleSets } from '@/domain/modules/checks';
 import { intl } from '@/utils/intl';
 import { htmlAt } from '../../../helpers/render';
+
+const ruleSets = new RuleSets();
 
 describe('the rules overview', () => {
   const out = htmlAt(<ChecksPage />, { pathname: '/checks' });
@@ -14,7 +16,7 @@ describe('the rules overview', () => {
   });
 
   it('features the default set with its size and how to use it', () => {
-    const size = findRuleSet('plumbline:recommended')!.members.length;
+    const size = ruleSets.findRuleSet('plumbline:recommended')!.members.length;
     expect(out).toContain('plumbline:recommended');
     expect(out).toContain(intl.formatCount(size));
     expect(out).toContain('extends: plumbline:recommended');
