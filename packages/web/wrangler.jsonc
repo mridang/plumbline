@@ -241,9 +241,9 @@
       "SCAN_SECRET",
     ],
   },
-  // Uploads source maps with the Worker so stack traces in logs and traces
-  // point at the original source.
-  "upload_source_maps": true,
+  // Source maps are not uploaded: the bundle's maps come to more than the 60 MiB
+  // Cloudflare accepts (error 10021), which blocks every deploy.
+  "upload_source_maps": false,
   // A queue consumer's CPU time is 30 s by default; a job parses scanner output
   // and talks to GitHub for several sites, so give it room (wall time is 15 min).
   "limits": { "cpu_ms": 120000 },
