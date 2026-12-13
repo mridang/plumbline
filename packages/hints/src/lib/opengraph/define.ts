@@ -114,14 +114,19 @@ async function resolveImage(
   if (src === null) {
     return null;
   }
-  // eslint-disable-next-line functional/no-let -- assigned inside try so an unparsable src can be caught
-  let url: string;
+  const url = absoluteUrl(src, pageUrl);
+  return url === null
+    ? { url: src, status: 0, contentType: '', size: 0, info: null }
+    : fetchImage(context, url);
+}
+
+/** The absolute form of a possibly relative URL, or null when it will not parse. */
+function absoluteUrl(src: string, base: string): string | null {
   try {
-    url = new URL(src, pageUrl).href;
+    return new URL(src, base).href;
   } catch {
-    return { url: src, status: 0, contentType: '', size: 0, info: null };
+    return null;
   }
-  return fetchImage(context, url);
 }
 
 /** Builds a hint from a rule. */
@@ -157,7 +162,7 @@ export function defineOgHint(rule: OgRule): HintDefinition {
         const element = tag ?? head ?? page.document.documentElement;
         const src = rule.image ? metaValue(parsedDocument, 'og:image') : null;
         const resource = src === null ? page.url : resolveUrl(src, page.url);
-        // eslint-disable-next-line functional/no-loop-statements -- reports each finding as a side effect
+        // eslint-disable-next-line functional/no-loop-statements -- reports each finding as a side effect; forEach would be the fix, but unicorn/no-array-for-each forbids it
         for (const { message, severity } of findings) {
           context.report(resource, `${message} See ${articleUrl(rule.slug)}`, {
             severity: SEVERITIES[severity],

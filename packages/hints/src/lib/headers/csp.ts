@@ -353,16 +353,22 @@ function splitPolicies(values: string[]): string[] {
   return values.flatMap((value) => value.split(',').map((s) => s.trim()));
 }
 
+/** Runs a parser, or returns undefined when it throws. */
+function attempt<T>(parse: () => T): T | undefined {
+  try {
+    return parse();
+  } catch {
+    return undefined;
+  }
+}
+
 /** Runs Observatory's CSP test. */
 export function analyzeCsp(input: CspInput): CspAnalysis {
   const httpPolicies = splitPolicies(input.headers);
   const metaPolicies = splitPolicies(input.metas);
 
-  // eslint-disable-next-line functional/no-let -- assigned inside try/catch, where a parse error means an invalid header
-  let csp: CspMap;
-  try {
-    csp = parseCsp([...httpPolicies, ...metaPolicies]);
-  } catch {
+  const csp = attempt(() => parseCsp([...httpPolicies, ...metaPolicies]));
+  if (csp === undefined) {
     return {
       result: 'csp-header-invalid',
       pass: false,
@@ -370,20 +376,11 @@ export function analyzeCsp(input: CspInput): CspAnalysis {
       data: null,
     };
   }
-  // eslint-disable-next-line functional/no-let -- assigned inside try/catch, where a parse error means no header policy
-  let httpOnly: CspMap;
-  try {
-    httpOnly = parseCsp(httpPolicies);
-  } catch {
-    httpOnly = new Map<string, Set<string>>();
-  }
-  // eslint-disable-next-line functional/no-let -- assigned inside try/catch, where a parse error means no meta policy
-  let metaOnly: CspMap;
-  try {
-    metaOnly = parseCspMeta(metaPolicies);
-  } catch {
-    metaOnly = new Map<string, Set<string>>();
-  }
+  // A parse error means no header policy, and no meta policy otherwise.
+  const httpOnly: CspMap =
+    attempt(() => parseCsp(httpPolicies)) ?? new Map<string, Set<string>>();
+  const metaOnly: CspMap =
+    attempt(() => parseCspMeta(metaPolicies)) ?? new Map<string, Set<string>>();
 
   // A <meta> policy with only header-only directives counts as nothing.
   if (httpOnly.size + metaOnly.size === 0) {

@@ -74,7 +74,7 @@ export function validateLinkedDocuments(
         );
         return;
       }
-      // eslint-disable-next-line functional/no-loop-statements -- reports each finding
+      // eslint-disable-next-line functional/no-loop-statements -- reports each finding; forEach conflicts with unicorn/no-array-for-each
       for (const finding of options.validate(fetched.body)) {
         context.report(target, finding.message, {
           severity: toSeverity(finding.severity),

@@ -25,21 +25,23 @@ export function truncate(value: string, maximum: number = TRUNCATE_AT): string {
     : value;
 }
 
+/** The text as a JSON object, or null when it does not parse or is not an object. */
+function objectFromJson(text: string): Record<string, unknown> | null {
+  try {
+    const parsed: unknown = JSON.parse(text);
+    return isObject(parsed) ? parsed : null;
+  } catch {
+    return null;
+  }
+}
+
 /**
  * Turns what the browser returned for the storage dump into entries. The
  * dump is a JSON string or an object of key/value pairs; anything else, or
  * an unreadable value, means storage is not used.
  */
 export function parseStorage(raw: unknown): StorageEntry[] {
-  // eslint-disable-next-line functional/no-let -- reassigned from the parsed JSON, which can throw
-  let data: unknown = raw;
-  if (typeof raw === 'string') {
-    try {
-      data = JSON.parse(raw);
-    } catch {
-      return [];
-    }
-  }
+  const data = typeof raw === 'string' ? objectFromJson(raw) : raw;
   if (!isObject(data)) {
     return [];
   }

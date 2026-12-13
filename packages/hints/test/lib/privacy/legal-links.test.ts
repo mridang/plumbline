@@ -223,7 +223,6 @@ describe('findLegalLink', () => {
     ).toBeUndefined();
   });
 
-  // eslint-disable-next-line no-script-url -- the fixture is the javascript: scheme the check must skip
   it.each(['', '#', 'javascript:openPrivacy()', 'mailto:privacy@example.com'])(
     'skips the address %p, which is not a page',
     (href) => {
@@ -247,6 +246,17 @@ describe('findLegalLink', () => {
 
   it('is undefined on a page with no links', () => {
     expect(findLegalLink(document_([]), 'terms-of-service')).toBeUndefined();
+  });
+
+  it('does not read the path of an address that will not parse', () => {
+    expect(
+      findLegalLink(
+        document_([
+          { tag: 'a', text: 'Read more', href: 'http://[/terms-of-service' },
+        ]),
+        'terms-of-service',
+      ),
+    ).toBeUndefined();
   });
 });
 

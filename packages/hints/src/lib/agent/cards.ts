@@ -1,4 +1,5 @@
 import {
+  firstDefined,
   firstJson,
   isRecord,
   isText,
@@ -99,6 +100,27 @@ function validCard(root: Record<string, unknown>): string | undefined {
 }
 
 /**
+ * Describes the MCP server card that a catalog entry lists, embedded or at its
+ * url; undefined when the entry lists none. Without embedded data or a url
+ * there is no card to check.
+ */
+async function listedCard(
+  env: AgentEnv,
+  entry: unknown,
+): Promise<string | undefined> {
+  if (!isRecord(entry) || entry.type !== MCP_CARD_TYPE) {
+    return undefined;
+  }
+  const embedded = isRecord(entry.data) ? entry.data : undefined;
+  const linked =
+    embedded === undefined && isText(entry.url)
+      ? parseJsonObject(await env.probe(entry.url))
+      : undefined;
+  const parsedDocument = embedded ?? linked;
+  return parsedDocument ? validCard(parsedDocument) : undefined;
+}
+
+/**
  * MCP Server Card (SEP-2127, earlier SEP-1649): a card with a name, a
  * version and a transport endpoint (`remotes[].url`, or the draft's
  * `transport.endpoint`), found at a well-known path or through an AI
@@ -123,27 +145,21 @@ export async function checkMcpServerCard(env: AgentEnv): Promise<CheckResult> {
         );
   }
   // SEP-2127: a catalog entry points to (or embeds) the card.
-  // eslint-disable-next-line functional/no-loop-statements -- probes the catalogs in order and stops at the first valid card
-  for (const path of CATALOG_PATHS) {
+  const listed = await firstDefined(CATALOG_PATHS, async (path) => {
     const catalog = parseJsonObject(await env.probe(path));
     const entries = Array.isArray(catalog?.entries) ? catalog.entries : [];
-    // eslint-disable-next-line functional/no-loop-statements -- reads the entries in order and stops at the first valid card
-    for (const entry of entries) {
-      if (!isRecord(entry) || entry.type !== MCP_CARD_TYPE) {
-        continue;
-      }
-      // Without embedded data or a url there is no card to check.
-      const embedded = isRecord(entry.data) ? entry.data : undefined;
-      const linked =
-        embedded === undefined && isText(entry.url)
-          ? parseJsonObject(await env.probe(entry.url))
-          : undefined;
-      const parsedDocument = embedded ?? linked;
-      const card = parsedDocument && validCard(parsedDocument);
-      if (card) {
-        return result(id, 'discovery', true, `${path} lists ${card}.`);
-      }
-    }
+    const card = await firstDefined(entries, async (entry) =>
+      listedCard(env, entry),
+    );
+    return card === undefined ? undefined : { path, card };
+  });
+  if (listed) {
+    return result(
+      id,
+      'discovery',
+      true,
+      `${listed.path} lists ${listed.card}.`,
+    );
   }
   return result(
     id,

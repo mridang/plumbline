@@ -73,6 +73,11 @@ export interface AgentScore {
 
 const SCORED = new Set(CHECKS.filter((c) => c.scored).map((c) => c.id));
 
+/** True when a key names one of the categories. */
+function isAgentCategory(key: string): key is AgentCategory {
+  return Object.hasOwn(CATEGORY_LABELS, key);
+}
+
 /**
  * Computes the overall score from check results. Unscored checks (see
  * `CheckDefinition.scored`) are left out of the counts, and Commerce is only
@@ -82,9 +87,9 @@ export function computeScore(
   results: readonly CheckResult[],
   commerceDetected: boolean,
 ): AgentScore {
-  const categories: CategoryScore[] =
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- Object.keys is typed string[]; CATEGORY_LABELS is declared as Record<AgentCategory, string>, so its keys are exactly the AgentCategory union
-    (Object.keys(CATEGORY_LABELS) as AgentCategory[]).map((category) => {
+  const categories: CategoryScore[] = Object.keys(CATEGORY_LABELS)
+    .filter(isAgentCategory)
+    .map((category) => {
       const own = results.filter(
         (r) => r.category === category && SCORED.has(r.id),
       );

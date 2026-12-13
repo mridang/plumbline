@@ -88,7 +88,7 @@ export function reportFindings(
   findings: Finding[],
   snippet?: Snippet,
 ): void {
-  // eslint-disable-next-line functional/no-loop-statements -- reports each finding
+  // eslint-disable-next-line functional/no-loop-statements -- reports each finding; forEach conflicts with unicorn/no-array-for-each
   for (const { message, severity } of findings) {
     page.report(message, options(severity, snippet));
   }
@@ -101,7 +101,7 @@ export function reportSiteFindings(
   findings: Finding[],
   snippet?: Snippet,
 ): void {
-  // eslint-disable-next-line functional/no-loop-statements -- reports each finding
+  // eslint-disable-next-line functional/no-loop-statements -- reports each finding; forEach conflicts with unicorn/no-array-for-each
   for (const { message, severity } of findings) {
     site.report(resource, message, options(severity, snippet));
   }

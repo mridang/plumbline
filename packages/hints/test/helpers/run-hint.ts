@@ -78,8 +78,7 @@ export async function runHint(
     });
     // The constructor is marked private, but it is the only way to hand
     // the analyzer a connector and hints that are not installed packages.
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- Reflect.construct on the private constructor returns object, and the instance it builds is an Analyzer
-    const analyzer = Reflect.construct(Analyzer, [
+    const built: unknown = Reflect.construct(Analyzer, [
       configuration,
       {
         connector: TestConnector,
@@ -90,7 +89,11 @@ export async function runHint(
         parsers: [HTMLParser],
       },
       [],
-    ]) as Analyzer;
+    ]);
+    if (!(built instanceof Analyzer)) {
+      throw new TypeError('webhint did not build an Analyzer');
+    }
+    const analyzer = built;
     const [result] = await analyzer.analyze(
       `http://127.0.0.1:${port}${options.path ?? '/'}`,
     );

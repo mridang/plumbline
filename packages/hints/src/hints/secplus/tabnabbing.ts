@@ -30,7 +30,7 @@ export default defineHint({
       // Only anchors with a `target` attribute can open a new tab; the rest
       // cannot be reverse-tabnabbing vectors.
       const anchors = [...page.document.querySelectorAll('a[target]')];
-      // eslint-disable-next-line functional/no-loop-statements -- reports each finding
+      // eslint-disable-next-line functional/no-loop-statements -- reports each finding; unicorn/no-array-for-each forbids forEach, and map would ignore its result
       for (const element of anchors) {
         const anchor: AnchorLike = {
           target: element.getAttribute('target'),

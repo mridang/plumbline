@@ -140,7 +140,6 @@ describe('linkFindings', () => {
     const links = [
       { href: '#top' },
       { href: 'mailto:a@b.c' },
-      // eslint-disable-next-line no-script-url -- the fixture is the javascript: scheme the check must ignore
       { href: 'javascript:void(0)' },
       { href: 'ftp://example.com/x' },
     ];

@@ -2,6 +2,10 @@ import { describe, expect, it } from '@jest/globals';
 import { checkWebMcp, WEBMCP_SCRIPT } from '../../../src/lib/agent/webmcp.js';
 import { fakeEnv } from './fake-env.js';
 
+const MODEL_CONTEXT_READ = /const mc = document\.(\w+)/u;
+const TOOLS_CALL = /const fn = mc\.(\w+)/u;
+const QUERIED_SELECTOR = /querySelectorAll\('([^']+)'\)/u;
+
 const withPage = (value: unknown) =>
   fakeEnv({}, { evaluate: async () => value });
 
@@ -39,11 +43,10 @@ describe('checkWebMcp', () => {
     expect(r.detail).toContain('could not be evaluated');
   });
   it('looks for modelContext and toolname forms', () => {
-    // eslint-disable-next-line tslop/no-poor-substring-tests -- the script runs in a browser the tests do not have, so its source must name this API
-    expect(WEBMCP_SCRIPT).toContain('document.modelContext');
-    // eslint-disable-next-line tslop/no-poor-substring-tests -- the script runs in a browser the tests do not have, so its source must name this API
-    expect(WEBMCP_SCRIPT).toContain('getTools');
-    // eslint-disable-next-line tslop/no-poor-substring-tests -- the script runs in a browser the tests do not have, so its source must name this selector
-    expect(WEBMCP_SCRIPT).toContain('form[toolname]');
+    // The script runs in a browser the tests do not have, so its source is
+    // checked for the exact API and selector it reads.
+    expect(MODEL_CONTEXT_READ.exec(WEBMCP_SCRIPT)?.[1]).toBe('modelContext');
+    expect(TOOLS_CALL.exec(WEBMCP_SCRIPT)?.[1]).toBe('getTools');
+    expect(QUERIED_SELECTOR.exec(WEBMCP_SCRIPT)?.[1]).toBe('form[toolname]');
   });
 });

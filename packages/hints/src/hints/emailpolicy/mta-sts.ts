@@ -72,7 +72,7 @@ export default defineHint({
             }
           : { status: 'missing' };
 
-      // eslint-disable-next-line functional/no-loop-statements -- reports each finding
+      // eslint-disable-next-line functional/no-loop-statements -- reports each finding; forEach conflicts with unicorn/no-array-for-each
       for (const finding of checkMtaSts(mail.domain, lookup, policy)) {
         mail.report(finding.message, {
           severity: SEVERITY[finding.severity],

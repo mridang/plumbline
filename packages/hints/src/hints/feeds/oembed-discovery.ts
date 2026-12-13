@@ -50,7 +50,7 @@ export default defineHint({
             (OEMBED_TYPES as readonly string[]).includes(type) && href === ''
           );
         });
-      // eslint-disable-next-line functional/no-loop-statements -- reports each finding against its element
+      // eslint-disable-next-line functional/no-loop-statements -- reports each finding against its element; forEach conflicts with unicorn/no-array-for-each
       for (const [index, found] of findings.entries()) {
         if (found.severity === 'hint') {
           page.report(found.message, {

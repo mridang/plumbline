@@ -22,6 +22,9 @@ import {
 /** Matches a year and month such as 2025-03. */
 const ADDED_MONTH = /^\d{4}-(0[1-9]|1[0-2])$/u;
 
+/** The sets named in the `extends` example of the opt-in note. */
+const OPT_IN_EXTENDS = /extends: \[([^\]]+)\]/u;
+
 const collator = new Intl.Collator();
 
 const ids = Object.keys(hints).toSorted(collator.compare);
@@ -185,8 +188,9 @@ describe('the taxonomy data', () => {
       expect(section.intro.length).toBeGreaterThan(20);
     }
     expect(INTRO.length).toBeGreaterThan(0);
-    // eslint-disable-next-line tslop/no-poor-substring-tests -- the note is fixed prose that must name the opt-in prefix
-    expect(OPT_IN_NOTE).toContain('plumbline:');
+    expect(OPT_IN_EXTENDS.exec(OPT_IN_NOTE)?.[1]).toBe(
+      'plumbline:recommended, plumbline:email/recommended',
+    );
   });
 
   it('describes every top-level and per-section set once, and every profile as a union of sets', () => {

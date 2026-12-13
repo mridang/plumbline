@@ -159,26 +159,36 @@ export async function daneExistence(
   return { state: 'exists', records };
 }
 
+/**
+ * The part of the certificate the selector names, as DER: the whole
+ * certificate (0) or its SubjectPublicKeyInfo (1). Null for any other
+ * selector, or when the public key cannot be exported.
+ */
+function selectedPart(cert: Buffer, selector: number): Buffer | null {
+  if (selector === 0) {
+    return cert;
+  }
+  if (selector !== 1) {
+    return null;
+  }
+  try {
+    return new X509Certificate(cert).publicKey.export({
+      type: 'spki',
+      format: 'der',
+    });
+  } catch {
+    return null;
+  }
+}
+
 /** The selected part of the certificate, hashed as the record asks. */
 function associationData(
   cert: Buffer,
   selector: number,
   matching: number,
 ): string | null {
-  // eslint-disable-next-line functional/no-let -- assigned per selector, and the SPKI export can throw
-  let selected: Buffer;
-  if (selector === 0) {
-    selected = cert;
-  } else if (selector === 1) {
-    try {
-      selected = new X509Certificate(cert).publicKey.export({
-        type: 'spki',
-        format: 'der',
-      });
-    } catch {
-      return null;
-    }
-  } else {
+  const selected = selectedPart(cert, selector);
+  if (selected === null) {
     return null;
   }
   if (matching === 0) {

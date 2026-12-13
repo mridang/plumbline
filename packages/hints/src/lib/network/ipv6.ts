@@ -70,13 +70,10 @@ export const httpGetByIp: WebGetFn = async (host, ip, port, https) =>
       },
       (res) => {
         const chunks: Buffer[] = [];
-        // eslint-disable-next-line functional/no-let -- running byte count of the streamed response
-        let size = 0;
         res.on('data', (c: Buffer) => {
-          size += c.length;
-          // eslint-disable-next-line functional/immutable-data -- accumulates the streamed response chunks
+          // eslint-disable-next-line functional/immutable-data -- the response arrives as events, so the chunks are gathered into this one array as they come
           chunks.push(c);
-          if (size >= MAX_BODY) {
+          if (Buffer.concat(chunks).length >= MAX_BODY) {
             res.destroy();
           }
         });

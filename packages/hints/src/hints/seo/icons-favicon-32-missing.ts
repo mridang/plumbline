@@ -5,8 +5,7 @@ import {
   ICONS_FAVICON_32_MISSING_REF,
 } from '../../lib/seo/checks.js';
 import { toSeverity } from './to-severity.js';
-import type { DocumentLike } from '../../lib/seo/read.js';
-import type { HTMLElement } from '@hint/utils-dom';
+import type { Page } from '../../core/page.js';
 
 const REF = ICONS_FAVICON_32_MISSING_REF;
 
@@ -28,24 +27,21 @@ export default defineHint({
   groups: ['opengraph', 'seo'],
   reference: REF,
   setup(context) {
-    // The parsed document and the <head> the missing icon link belongs in,
-    // captured once the DOM is available for the later onSite check.
+    // The page whose parsed document and <head> the later onSite check reads,
+    // captured once the DOM is available.
     // eslint-disable-next-line functional/no-let -- captured by the page handler for the later site check
-    let document: DocumentLike | null = null;
-    // eslint-disable-next-line functional/no-let -- captured by the page handler for the later site check
-    let head: HTMLElement | null = null;
+    let captured: Page | null = null;
     onPage(context, (page) => {
-      document = page.document;
-      head = page.document.querySelector('head');
+      captured = page;
     });
     onSite(context, (site) => {
-      const found = (document ? favicon32Missing(document) : []).at(0);
+      const found = (captured ? favicon32Missing(captured.document) : []).at(0);
       if (!found) {
         return;
       }
       site.report(site.url.href, found.message, {
         severity: toSeverity(found.severity),
-        element: head,
+        element: captured?.document.querySelector('head') ?? null,
         codeSnippet:
           '<link rel="icon" type="image/png" sizes="32x32" href="/favicon-32x32.png">',
         codeLanguage: 'html',

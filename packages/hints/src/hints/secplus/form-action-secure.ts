@@ -27,7 +27,7 @@ export default defineHint({
   setup(context) {
     onPage(context, (page) => {
       const forms = [...page.document.querySelectorAll('form[action]')];
-      // eslint-disable-next-line functional/no-loop-statements -- reports each finding
+      // eslint-disable-next-line functional/no-loop-statements -- reports each finding; unicorn/no-array-for-each forbids forEach, and map would ignore its result
       for (const element of forms) {
         const form: FormLike = { action: element.getAttribute('action') };
         const found = formActionFinding(form, page.url);

@@ -118,25 +118,51 @@ async function candidates(env: AgentEnv): Promise<string[]> {
  * isitagentready.com, the spec uses SVCB at `_entries._agents`, not resolved) with valid
  * entries.
  */
+/** A candidate catalog that parsed as a JSON object, with its problems. */
+interface CatalogTrial {
+  readonly url: string;
+  readonly catalog: Record<string, unknown>;
+  readonly problems: string[];
+}
+
+/**
+ * Probes the candidates in order and stops at the first valid catalog, so no
+ * later candidate is fetched. Returns that catalog, or else the last candidate
+ * that parsed, for the failure message.
+ */
+async function probeCatalogs(
+  env: AgentEnv,
+  urls: readonly string[],
+  last?: CatalogTrial,
+): Promise<{ valid?: string; last?: CatalogTrial }> {
+  if (urls.length === 0) {
+    return { last };
+  }
+  const [url, ...others] = urls;
+  const catalog = parseJsonObject(await env.probe(url));
+  if (!catalog) {
+    return probeCatalogs(env, others, last);
+  }
+  const problems = catalogProblems(catalog, url.endsWith('ai-catalog.json'));
+  const trial = { url, catalog, problems };
+  return problems.length === 0
+    ? { valid: url, last: trial }
+    : probeCatalogs(env, others, trial);
+}
+
 export async function checkArd(env: AgentEnv): Promise<CheckResult> {
   const id = 'agent-ard';
-  // eslint-disable-next-line functional/no-let -- remembers the problems of the last catalog that parsed, for the failure message
-  let lastProblems: string[] = [];
-  // eslint-disable-next-line functional/no-let -- remembers the last catalog that parsed, for the failure evidence
-  let invalid: { url: string; catalog: Record<string, unknown> } | undefined;
   const urls = await candidates(env);
-  // eslint-disable-next-line functional/no-loop-statements -- probes the candidates in order and stops at the first valid catalog
-  for (const url of urls) {
-    const catalog = parseJsonObject(await env.probe(url));
-    if (!catalog) {
-      continue;
-    }
-    lastProblems = catalogProblems(catalog, url.endsWith('ai-catalog.json'));
-    invalid = { url: urlOf(env, url), catalog };
-    if (lastProblems.length === 0) {
-      return result(id, 'discovery', true, `${url} is a valid AI catalog.`);
-    }
+  const probed = await probeCatalogs(env, urls);
+  if (probed.valid !== undefined) {
+    return result(
+      id,
+      'discovery',
+      true,
+      `${probed.valid} is a valid AI catalog.`,
+    );
   }
+  const lastProblems = probed.last?.problems ?? [];
   return result(
     id,
     'discovery',
@@ -144,8 +170,11 @@ export async function checkArd(env: AgentEnv): Promise<CheckResult> {
     lastProblems.length > 0
       ? `The AI catalog is invalid: ${lastProblems[0]}.`
       : await notFound(urls.slice(0, 2), async (url) => env.probe(url)),
-    invalid && lastProblems.length > 0
-      ? { resource: invalid.url, snippet: pretty(invalid.catalog) }
+    probed.last && lastProblems.length > 0
+      ? {
+          resource: urlOf(env, probed.last.url),
+          snippet: pretty(probed.last.catalog),
+        }
       : {
           resource: urlOf(env, urls[0]),
           snippet: pretty({

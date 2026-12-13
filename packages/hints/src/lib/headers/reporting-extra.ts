@@ -9,6 +9,16 @@ import { isObject } from '../wellknown/json.js';
 import { finding } from './finding.js';
 import type { Finding } from './finding.js';
 
+/** Parses JSON text into a box, or undefined when the text is not valid JSON. */
+function parseJsonText(text: string): { readonly value: unknown } | undefined {
+  try {
+    const value: unknown = JSON.parse(text);
+    return { value };
+  } catch {
+    return undefined;
+  }
+}
+
 /** Matches a parenthesised list value and captures its content. */
 const PARENTHESISED_LIST_VALUE = /=\s*\((.*)\)\s*$/u;
 
@@ -92,13 +102,11 @@ export function nelFindings(value: string | null): Finding[] {
   if (value === null) {
     return [];
   }
-  // eslint-disable-next-line functional/no-let -- assigned inside try so the parse error can be caught
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(value);
-  } catch {
+  const json = parseJsonText(value);
+  if (json === undefined) {
     return [finding('warning', "The 'NEL' header is not valid JSON.")];
   }
+  const parsed = json.value;
   if (!isObject(parsed)) {
     return [finding('warning', "The 'NEL' header must be a JSON object.")];
   }
