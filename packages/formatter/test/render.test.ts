@@ -110,20 +110,16 @@ describe('generateReport', () => {
 
   it('renders javascript: urls as plain text', () => {
     const html = page(
-      // eslint-disable-next-line no-script-url -- the value under test is a script URL that must be refused or shown as text
       [{ ...ours, url: 'javascript:alert(1)' }],
       [
         {
           ...base,
-          // eslint-disable-next-line no-script-url -- the value under test is a script URL that must be refused or shown as text
           resource: 'javascript:alert(2)',
-          // eslint-disable-next-line no-script-url -- the value under test is a script URL that must be refused or shown as text
           documentation: [{ link: 'javascript:alert(3)', text: 'doc' }],
         },
       ],
     );
     expect(html).not.toContain('href="javascript:');
-    // eslint-disable-next-line no-script-url -- the value under test is a script URL that must be refused or shown as text
     expect(html).toContain('javascript:alert(2)');
     expect(html).toContain('doc');
   });
