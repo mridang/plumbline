@@ -8,7 +8,7 @@
 import type { Answer, Exchange, Feature, Next } from '../site';
 import type { PageCacheControl } from '../cache/control';
 import type { SecurityMiddleware } from '../middleware';
-import type { RequestLimiter, ShellContext } from '../shell';
+import type { RequestLimiter, ShellContext } from '../shell/parts';
 
 /** Answers an over-limit caller with the refusal and the site's headers. */
 export class RefuseOverLimit<Env, Ctx extends ShellContext> implements Feature<

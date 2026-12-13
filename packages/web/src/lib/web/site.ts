@@ -21,7 +21,7 @@
  * ```
  */
 
-import type { ShellApp, ShellContext } from './shell';
+import type { ShellApp, ShellContext } from './shell/parts';
 
 /** What happened to a request on the way to its answer, for the `Server-Timing` header. */
 export interface Timing {
