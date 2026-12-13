@@ -11,7 +11,7 @@ import type { SiteFiles } from '../files/site';
 import type { ReportCollector } from '../reports';
 import type { SecurityMiddleware } from '../middleware';
 import type { Answer, Exchange, Feature, Next } from '../site';
-import type { ShellContext } from '../shell';
+import type { ShellContext } from '../shell/parts';
 
 /** The parts that answer the standard files, the health check and the reports. */
 export interface StandardAnswers<Env> {

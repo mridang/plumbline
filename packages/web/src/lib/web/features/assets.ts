@@ -7,7 +7,7 @@
 
 import type { StaticAssets } from '../assets';
 import type { Answer, Exchange, Feature, Next } from '../site';
-import type { ShellContext } from '../shell';
+import type { ShellContext } from '../shell/parts';
 
 /** Answers the requests for the static files that have a rule. */
 export class ServeAssets<Env, Ctx extends ShellContext> implements Feature<

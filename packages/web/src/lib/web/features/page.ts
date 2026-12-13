@@ -11,7 +11,7 @@ import type { EdgeCachePolicy } from '../cache/policy';
 import type { PageCacheControl } from '../cache/control';
 import type { SecurityMiddleware } from '../middleware';
 import type { Answer, Exchange, Feature, Next } from '../site';
-import type { ShellContext, ShellEnv } from '../shell';
+import type { ShellContext, ShellEnv } from '../shell/parts';
 
 /** The parts that decide the page answer: the policy, the edge copy and the cache rules. */
 export interface PageParts {
