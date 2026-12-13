@@ -115,7 +115,6 @@ export function Label({
   className: cssClasses,
 }: Readonly<{
   children: ReactNode;
-  // eslint-disable-next-line unicorn/no-keyword-prefix -- React prop name
   className?: string;
 }>): ReactElement {
   return (
@@ -143,7 +142,6 @@ export function Arrow(): ReactElement {
 export function Chevron({
   className: cssClasses,
 }: Readonly<{
-  // eslint-disable-next-line unicorn/no-keyword-prefix -- React prop name
   className?: string;
 }>): ReactElement {
   return (

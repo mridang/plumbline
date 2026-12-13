@@ -13,7 +13,6 @@ export function CodeBlock({
   children: string;
   /** What the block is, for people who hear the page. */
   label: string;
-  // eslint-disable-next-line unicorn/no-keyword-prefix -- React prop name
   className?: string;
 }>): ReactElement {
   return (

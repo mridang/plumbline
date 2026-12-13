@@ -13,7 +13,6 @@ export function Count({
 }: Readonly<{
   value: number;
   compact?: boolean;
-  // eslint-disable-next-line unicorn/no-keyword-prefix -- React prop name
   className?: string;
 }>): ReactElement {
   return (

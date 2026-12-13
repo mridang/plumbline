@@ -57,7 +57,6 @@ export function RelativeTime({
    * scan has run in the browser).
    */
   now?: number;
-  // eslint-disable-next-line unicorn/no-keyword-prefix -- React prop name
   className?: string;
 }>): ReactElement {
   const current = useSyncExternalStore(

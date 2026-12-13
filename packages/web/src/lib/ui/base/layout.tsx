@@ -8,7 +8,6 @@ export function Container({
   as: Tag = 'div',
 }: Readonly<{
   children: ReactNode;
-  // eslint-disable-next-line unicorn/no-keyword-prefix -- React prop name
   className?: string;
   /** The tag to render, when a `div` is not the right element. */
   as?: ElementType;
@@ -50,7 +49,6 @@ export function Eyebrow({
   as?: ElementType;
   tone?: keyof typeof EYEBROW_TONES;
   children: ReactNode;
-  // eslint-disable-next-line unicorn/no-keyword-prefix -- React prop name
   className?: string;
 }>): ReactElement {
   return (
@@ -92,7 +90,6 @@ export function Heading({
   variant?: keyof typeof HEADINGS;
   as?: ElementType;
   children: ReactNode;
-  // eslint-disable-next-line unicorn/no-keyword-prefix -- React prop name
   className?: string;
   ref?: Ref<HTMLHeadingElement>;
   tabIndex?: number;

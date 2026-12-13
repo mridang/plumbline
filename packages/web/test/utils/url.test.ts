@@ -35,7 +35,6 @@ describe('isPublicWebUrl', () => {
     'file:///etc/passwd',
     `${FTP_SCHEME}a.com/x.jpg`,
 
-    // eslint-disable-next-line no-script-url -- a script URL is the unsafe returnTo the route must refuse
     'javascript:alert(1)',
     'data:text/html,<p>x</p>',
     'https://localhost/x.jpg',

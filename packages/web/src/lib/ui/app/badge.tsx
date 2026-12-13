@@ -38,7 +38,6 @@ export function Badge({
   mono?: boolean;
   /** Read out after the badge's text, when the text alone does not say enough. */
   detail?: string;
-  // eslint-disable-next-line unicorn/no-keyword-prefix -- React prop name
   className?: string;
   children: ReactNode;
 }>): ReactElement {

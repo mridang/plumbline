@@ -17,7 +17,6 @@ export function Dot({
   tone: Tone;
   pulse?: boolean;
   size?: keyof typeof SIZES;
-  // eslint-disable-next-line unicorn/no-keyword-prefix -- React prop name
   className?: string;
 }>): ReactElement {
   return (

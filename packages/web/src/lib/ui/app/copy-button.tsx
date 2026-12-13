@@ -22,7 +22,6 @@ export function CopyButton({
   value: string;
   /** What is copied, read out with the button. */
   label: string;
-  // eslint-disable-next-line unicorn/no-keyword-prefix -- React prop name
   className?: string;
 }>): ReactElement {
   const [copied, setCopied] = useState(false);

@@ -121,7 +121,6 @@ export function ScanStatus({
 }: Readonly<{
   state: ScanState;
   /** The space around it, where it sits on the page. */
-  // eslint-disable-next-line unicorn/no-keyword-prefix -- React prop name
   className?: string;
 }>): ReactElement {
   return (
@@ -149,7 +148,6 @@ export function Scanner({
   className: cssClasses = 'mt-10',
 }: Readonly<{
   /** The space above it, where it sits on the page. */
-  // eslint-disable-next-line unicorn/no-keyword-prefix -- React prop name
   className?: string;
 }> = {}): ReactElement {
   const { state, run } = useScan();

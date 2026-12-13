@@ -34,7 +34,6 @@ export function Callout({
 }: Readonly<{
   tone?: keyof typeof TONES;
   layout?: keyof typeof LAYOUTS;
-  // eslint-disable-next-line unicorn/no-keyword-prefix -- React prop name
   className?: string;
   children: ReactNode;
 }>): ReactElement {

@@ -27,7 +27,6 @@ export function RepoLabel({
   /** Where the name leads; defaults to the repository's page. `false` leaves it as text. */
   href?: string | false;
   size?: 'md' | 'lg';
-  // eslint-disable-next-line unicorn/no-keyword-prefix -- React prop name
   className?: string;
 }>): ReactElement {
   const { owner, name } = splitRepo(repo);

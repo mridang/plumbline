@@ -39,7 +39,6 @@ export function Skeleton({
   tone?: keyof typeof TONES;
   /** The corners: `rounded` softens them, `square` leaves them sharp, `circle` rounds the shape fully. */
   corners?: keyof typeof CORNERS;
-  // eslint-disable-next-line unicorn/no-keyword-prefix -- className is the React prop name
   className?: string;
 }>): ReactElement {
   const rounding = roundingOf(corners, tone);
@@ -63,7 +62,6 @@ export function SkeletonFrame({
 }: Readonly<{
   /** What assistive technology announces, e.g. "Loading your recipes". */
   label?: string;
-  // eslint-disable-next-line unicorn/no-keyword-prefix -- className is the React prop name
   className?: string;
   children: ReactNode;
 }>): ReactElement {
