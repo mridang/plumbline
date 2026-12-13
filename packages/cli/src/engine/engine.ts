@@ -169,6 +169,43 @@ function linksOf(
     }));
 }
 
+/** The snippet and location a report carries. */
+interface Placement {
+  readonly snippet: string | undefined;
+  readonly location: NonNullable<ReportOptions['location']> | null;
+}
+
+/**
+ * The snippet and location a report names, or else what its element gives. The
+ * snippet read is kept even if reading the location then throws; an element from
+ * a document the engine did not parse has no source, so nothing is read from it.
+ */
+function placementOf(
+  element: NonNullable<ReportOptions['element']> | null,
+  options: Partial<ReportOptions>,
+): Placement {
+  const named: Placement = {
+    snippet: options.codeSnippet,
+    location: options.location ?? null,
+  };
+  if (!element) {
+    return named;
+  }
+  try {
+    const snippet = options.codeSnippet ?? element.outerHTML;
+    try {
+      return {
+        snippet,
+        location: options.location ?? element.getLocation(),
+      };
+    } catch {
+      return { snippet, location: named.location };
+    }
+  } catch {
+    return named;
+  }
+}
+
 /**
  * A report call turned into a finding, or null for an `off` one. `reference`
  * is the hint's own reference, which is not repeated in the finding's links.
@@ -184,18 +221,7 @@ export function findingOf(
     return null;
   }
   const element = options.element ?? null;
-  // eslint-disable-next-line functional/no-let -- filled in from the element, and kept even if reading the location then throws
-  let snippet = options.codeSnippet;
-  // eslint-disable-next-line functional/no-let -- filled in from the element when the report names none
-  let location = options.location ?? null;
-  if (element) {
-    try {
-      snippet ??= element.outerHTML;
-      location ??= element.getLocation();
-    } catch {
-      // An element from a document the engine did not parse has no source.
-    }
-  }
+  const { snippet, location } = placementOf(element, options);
   const language = options.codeLanguage ?? (element ? 'html' : undefined);
   const placed =
     location && location.line >= 0
@@ -267,9 +293,7 @@ function contextFor(
     on(name: string, handler: Handler): void {
       const list = running.handlers.get(name) ?? [];
       // eslint-disable-next-line functional/immutable-data -- the hint registers its handlers on the running hint
-      list.push(handler);
-      // eslint-disable-next-line functional/immutable-data -- the hint registers its handlers on the running hint
-      running.handlers.set(name, list);
+      running.handlers.set(name, [...list, handler]);
     },
     report(
       resource: string,
@@ -387,8 +411,8 @@ export async function runHint(
   const failure = await (async (): Promise<Failure | undefined> => {
     try {
       // Constructing the hint registers its handlers.
-      // eslint-disable-next-line no-new -- the constructor registers the hint's handlers; the instance itself is not used
-      new entry.ctor(contextFor(running, page, fetchContent));
+      // The constructor registers the hint's handlers; the instance itself is not used.
+      Reflect.construct(entry.ctor, [contextFor(running, page, fetchContent)]);
       // eslint-disable-next-line functional/no-loop-statements -- the events are given in order, and the first to fail stops the rest
       for (const [name, event] of events) {
         await withTimeout(
