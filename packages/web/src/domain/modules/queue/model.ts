@@ -6,6 +6,7 @@
  * by, and the one failure it raises itself.
  */
 
+import { z } from 'zod';
 import type { Queue } from '@/lib/core';
 
 /** The part of the container's Durable Object namespace the server side uses. */
@@ -61,6 +62,36 @@ export type ScanJob =
       readonly host: string;
       readonly repo: string;
     };
+
+/** The schema of a deployment, as a job stores it. */
+const DeploymentSchema: z.ZodType<Deployment> = z.object({
+  environment: z.enum(['production', 'preview']),
+  name: z.string(),
+  repo: z.string(),
+  sha: z.string().nullable(),
+  url: z.string().nullable(),
+});
+
+/**
+ * The schema of a job as the queue stores it: a JSON text is read through it,
+ * so a job that does not have the shape of a `ScanJob` is refused, not cast.
+ */
+export const ScanJobSchema: z.ZodType<ScanJob> = z.discriminatedUnion('kind', [
+  z.object({
+    kind: z.literal('deployment'),
+    installationId: z.number(),
+    userId: z.number(),
+    deployed: DeploymentSchema,
+    appUrl: z.string().optional(),
+    force: z.boolean().optional(),
+  }),
+  z.object({
+    kind: z.literal('recheck'),
+    userId: z.number(),
+    host: z.string(),
+    repo: z.string(),
+  }),
+]);
 
 /** What a message says: which job to run. The job itself is in D1. */
 export interface ScanMessage {

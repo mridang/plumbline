@@ -4,35 +4,45 @@
 // locally and via `wrangler secret put` in production, so they aren't in
 // wrangler.jsonc and must be declared here.
 
-interface CloudflareEnv extends Cloudflare.Env {
-  /** OAuth web client id for signing in with Google. */
-  GOOGLE_OAUTH_CLIENT_ID: string;
-  /** OAuth web client secret (server-side only). */
-  GOOGLE_OAUTH_CLIENT_SECRET: string;
-  /** Secret that signs the session cookie. Required: with none, signing in is refused. */
-  SESSION_SECRET: string;
-  /** Secret that signs scan tokens. Required: with none, scans are refused. */
-  SCAN_SECRET: string;
+import type { ProbeScanner } from '@/domain/worker/probe';
+import type { UserHub } from '@/domain/worker/user-hub';
 
-  /**
-   * Public origin, e.g. Https://plumbline.apps.mrida.ng. Optional; derived
-   * from the request when unset (local dev).
-   */
-  APP_URL?: string;
+declare global {
+  interface CloudflareEnv extends Cloudflare.Env {
+    /** OAuth web client id for signing in with Google. */
+    GOOGLE_OAUTH_CLIENT_ID: string;
+    /** OAuth web client secret (server-side only). */
+    GOOGLE_OAUTH_CLIENT_SECRET: string;
+    /** Secret that signs the session cookie. Required: with none, signing in is refused. */
+    SESSION_SECRET: string;
+    /** Secret that signs scan tokens. Required: with none, scans are refused. */
+    SCAN_SECRET: string;
 
-  /**
-   * The GitHub App: its numeric id, its URL name, its OAuth client id and
-   * secret, its private key (PKCS#1 or PKCS#8 PEM) and the secret GitHub signs
-   * webhooks with. All optional; GitHub integration is off until all are set.
-   */
-  GITHUB_APP_ID?: string;
-  GITHUB_APP_SLUG?: string;
-  GITHUB_CLIENT_ID?: string;
-  GITHUB_CLIENT_SECRET?: string;
-  GITHUB_PRIVATE_KEY?: string;
-  GITHUB_WEBHOOK_SECRET?: string;
-  /** The VAPID private key notifications are signed with; without it they are off. */
-  VAPID_PRIVATE_KEY?: string;
-  /** Bearer token for the operator endpoints; where unset they are open (local development). */
-  CRON_SECRET?: string;
+    /** The hub of each person's live feed, typed with the class that serves it. */
+    USER_HUB: DurableObjectNamespace<UserHub>;
+    /** The container that runs each scan, typed with the class that serves it. */
+    PROBE: DurableObjectNamespace<ProbeScanner>;
+
+    /**
+     * Public origin, e.g. Https://plumbline.apps.mrida.ng. Optional; derived
+     * from the request when unset (local dev).
+     */
+    APP_URL?: string;
+
+    /**
+     * The GitHub App: its numeric id, its URL name, its OAuth client id and
+     * secret, its private key (PKCS#1 or PKCS#8 PEM) and the secret GitHub signs
+     * webhooks with. All optional; GitHub integration is off until all are set.
+     */
+    GITHUB_APP_ID?: string;
+    GITHUB_APP_SLUG?: string;
+    GITHUB_CLIENT_ID?: string;
+    GITHUB_CLIENT_SECRET?: string;
+    GITHUB_PRIVATE_KEY?: string;
+    GITHUB_WEBHOOK_SECRET?: string;
+    /** The VAPID private key notifications are signed with; without it they are off. */
+    VAPID_PRIVATE_KEY?: string;
+    /** Bearer token for the operator endpoints; where unset they are open (local development). */
+    CRON_SECRET?: string;
+  }
 }

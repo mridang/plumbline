@@ -12,7 +12,6 @@
 import { runtime } from '@/lib/cloudflare';
 import { services } from '@/domain/services';
 import { HubEventStreams, SseResume } from '@/domain/modules/streams';
-import type { HubNamespace } from '@/domain/modules/streams';
 
 export const dynamic = 'force-dynamic';
 
@@ -25,10 +24,7 @@ export async function GET(request: Request): Promise<Response> {
   if (!auth.ok) {
     return auth.response;
   }
-  return new HubEventStreams(
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the Durable Object binding is typed for no methods; the hub's own namespace type is the contract this app wrote
-    runtime.env().USER_HUB as unknown as HubNamespace,
-  ).open(
+  return new HubEventStreams(runtime.env().USER_HUB).open(
     String(auth.value),
     resumes.parse(
       request.headers.get('last-event-id'),

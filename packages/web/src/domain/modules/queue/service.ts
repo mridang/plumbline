@@ -31,6 +31,7 @@ import {
   STALE_MS,
   SWEEP_LIMIT,
   ScanFailedError,
+  ScanJobSchema,
 } from './model';
 import type {
   ConsumerDeps,
@@ -177,8 +178,12 @@ export class QueueService {
     const { seq, job: text } = claimed.claim;
     const job = ((): ScanJob | undefined => {
       try {
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the job text was written by this app's own producer as JSON of exactly this type
-        return JSON.parse(text) as ScanJob;
+        const parsed = ScanJobSchema.safeParse(JSON.parse(text));
+        if (!parsed.success) {
+          sink.error('scan job unreadable, dropped', key, parsed.error);
+          return undefined;
+        }
+        return parsed.data;
       } catch (error) {
         sink.error('scan job unreadable, dropped', key, error);
         return undefined;
