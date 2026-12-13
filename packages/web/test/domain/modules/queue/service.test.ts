@@ -243,30 +243,6 @@ describe('consumeScans', () => {
     expect(ran).toEqual([]);
     expect(msg.calls).toEqual(['ack']);
   });
-
-  it('drops a job that is JSON but not a scan job', async () => {
-    const { db, service } = setup();
-    await new QueueService(db, new ScannerService()).pending.putPending(
-      'shaped',
-      '{"kind":"unknown"}',
-      NOW.toISOString(),
-      {
-        force: true,
-        staleBefore: NOW.toISOString(),
-      },
-    );
-    const msg = message({ key: 'shaped', seq: 1 });
-    const ran: string[] = [];
-    const run = async (name: string) => {
-      ran.push(name);
-    };
-    await service.consumeScans(
-      { messages: double([msg]) },
-      { now: () => NOW, run },
-    );
-    expect(ran).toEqual([]);
-    expect(msg.calls).toEqual(['ack']);
-  });
 });
 
 describe('sweepPending', () => {

@@ -34,7 +34,7 @@ const outDir = path.resolve(root, 'dist/views');
 
 /** The index module of zod's locales, wherever the package manager put it. */
 
-// eslint-disable-next-line require-unicode-regexp -- esbuild hands the filter to Go's regexp engine, which rejects the JavaScript `u` flag
+// eslint-disable-next-line require-unicode-regexp -- esbuild hands the filter to Go's regexp engine, which rejects the JavaScript `u` flag (it prefixes `(?u)`, which Go refuses)
 const ZOD_LOCALES_INDEX = /zod[\\/]v4[\\/]locales[\\/]index\.js$/;
 
 /** Whether a file exists. */
@@ -134,7 +134,6 @@ for (const { name, title } of VIEWS) {
       `export const contentHash = ${JSON.stringify(contentHash)};\n`,
   );
   console.log(
-    // eslint-disable-next-line no-restricted-properties -- build log output, not text a person reads in a locale
-    `built view "${name}" → ${(html.length / 1024).toFixed(1)} KB (${contentHash.slice(0, 12)})`,
+    `built view "${name}" → ${new Intl.NumberFormat('en-US', { minimumFractionDigits: 1, maximumFractionDigits: 1 }).format(html.length / 1024)} KB (${contentHash.slice(0, 12)})`,
   );
 }
