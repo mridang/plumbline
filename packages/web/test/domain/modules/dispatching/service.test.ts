@@ -7,13 +7,13 @@ import {
   MAX_DISPATCHED,
 } from '@/domain/modules/dispatching/model';
 import { RunDispatcher } from '@/domain/modules/dispatching';
-import { reportWriter } from '../../../helpers/suite-parts';
+import { ReportText } from '@/domain/modules/wording';
 import { captureLogs } from '../../../helpers/logs';
 import type { StoredFinding } from '@/domain/modules/dispatching/model';
 
 const logs = captureLogs();
 
-const dispatcher = new RunDispatcher(reportWriter());
+const dispatcher = new RunDispatcher(new ReportText());
 
 /** Matches an at-mention or markdown https link. */
 const MENTION_OR_MARKDOWN_LINK = /@[a-z]|\]\(https:\/\//u;

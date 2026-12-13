@@ -15,7 +15,8 @@ import {
 } from '@/domain/modules/loader';
 import { PlanLimits } from '@/domain/modules/limits';
 import { RunDispatcher } from '@/domain/modules/dispatching';
-import { RunReportWriter } from '@/domain/modules/wording';
+import { CheckRunText, ReportText } from '@/domain/modules/wording';
+import { IssueText } from '@/domain/modules/narrative';
 import { CheckRunPublisher } from '@/domain/modules/checkruns';
 import { GitHubCalls, IssueCloser } from '@/domain/modules/closing';
 import {
@@ -171,21 +172,27 @@ const handlerOf = (
   const baseline = new PreviewBaseline(globs);
   const addresses = new SiteAddressParser(graph.domains, graph.detector);
   const suiteConfig = new SuiteConfig(addresses, configCatalogue);
-  const writer = new RunReportWriter(baseline, checkLookup);
+  const text = new ReportText();
+  const writer = new CheckRunText(baseline, checkLookup, text);
+  const narrative = new IssueText(checkLookup, text);
   const errors = new GitHubCalls();
   const origins = new IssueOrigin();
   const fingerprint = new IssueSignature();
   const publisher = new SuitePublisher(
     repos.suite,
-    writer,
+    {
+      reportedFindings: (findings, level) =>
+        text.reportedFindings(findings, level),
+      deferredComment: (deferred) => narrative.deferredComment(deferred),
+    },
     checkLookup,
-    new IssueCloser(repos.suite, writer, errors, origins),
-    new CheckSyncer(repos.suite, writer, errors, fingerprint),
+    new IssueCloser(repos.suite, narrative, errors, origins),
+    new CheckSyncer(repos.suite, narrative, errors, fingerprint),
     errors,
     origins,
     fingerprint,
   );
-  const dispatcher = new RunDispatcher(writer);
+  const dispatcher = new RunDispatcher(text);
   return new HandleDeployment({
     deployGaps: repos.deployGaps,
     disabled: repos.disabled,
@@ -205,7 +212,7 @@ const handlerOf = (
       suiteConfig,
       rules,
       differ,
-      writer,
+      text,
       new PlanLimits(),
     ),
     publishCheckIssues: new PublishCheckIssues({

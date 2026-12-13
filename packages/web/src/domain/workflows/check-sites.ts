@@ -23,7 +23,7 @@ import { SiteUnreachableError } from '@/domain/modules/scans';
 import type { Limits, PlanLimits } from '@/domain/modules/limits';
 import type { SuiteConfig } from '@/domain/modules/config';
 import type { Level, RuleEngine } from '@/domain/modules/levels';
-import type { RunReportWriter } from '@/domain/modules/wording';
+import type { ReportText } from '@/domain/modules/wording';
 import type { DomainRepository } from '@/domain/modules/domains';
 import type {
   RunHistoryRepository,
@@ -94,7 +94,7 @@ export class CheckSites {
   readonly #runBuilder: SuiteRunBuilder;
   readonly #rules: RuleEngine;
   readonly #differ: FindingDiffer;
-  readonly #report: RunReportWriter;
+  readonly #report: ReportText;
   readonly #limits: PlanLimits;
   readonly #defaultLevels: ReadonlyMap<string, Level>;
 
@@ -117,7 +117,7 @@ export class CheckSites {
     config: SuiteConfig,
     rules: RuleEngine,
     differ: FindingDiffer,
-    report: RunReportWriter,
+    report: ReportText,
     limits: PlanLimits,
   ) {
     this.#runs = runs;

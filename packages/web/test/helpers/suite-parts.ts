@@ -1,6 +1,6 @@
 import { CheckCatalogue } from '@/domain/modules/checks';
 import { GlobMatcher } from '@/domain/modules/globs';
-import { RunReportWriter } from '@/domain/modules/wording';
+import { CheckRunText, ReportText } from '@/domain/modules/wording';
 import { GitHubCalls } from '@/domain/modules/closing';
 import { IssueReopener } from '@/domain/modules/reopening';
 import { PreviewBaseline } from '@/domain/modules/findings';
@@ -19,14 +19,15 @@ export const checkLookup: CheckLookup = {
 };
 
 /**
- * The writer of run reports, built the way the app builds it.
+ * The writer of check runs, built the way the app builds it.
  *
  * @returns the writer
  */
-export function reportWriter(): RunReportWriter {
-  return new RunReportWriter(
+export function reportWriter(): CheckRunText {
+  return new CheckRunText(
     new PreviewBaseline(new GlobMatcher()),
     checkLookup,
+    new ReportText(),
   );
 }
 
@@ -51,7 +52,7 @@ export function issuePublisherOf(db: Database): IssuePublisher {
   const graph = graphOf(db);
   const reopener = new IssueReopener(
     graph.issues.state,
-    graph.wording,
+    graph.narrative,
     new GitHubCalls(),
   );
   return {
