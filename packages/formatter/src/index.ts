@@ -16,21 +16,7 @@ const TRAILING_DASH = /-$/u;
 
 /** The extra fields our hints stamp on `meta.docs`; webhint does not type them. */
 interface Extras {
-  groups?: unknown;
-  url?: unknown;
-  section?: unknown;
-  sectionTitle?: unknown;
-  sectionDescription?: unknown;
-  sectionOrder?: unknown;
-  group?: unknown;
-  groupTitle?: unknown;
-  subsection?: unknown;
-  tags?: unknown;
-  tier?: unknown;
-  target?: unknown;
-  control?: unknown;
-  added?: unknown;
-  origins?: unknown;
+  readonly [field: string]: unknown;
 }
 
 const text = (value: unknown): string | undefined =>
@@ -91,8 +77,7 @@ export default class ExtraFormatter implements IFormatter {
   ): Promise<void> {
     const target = options.target ?? '';
     const hints: HintInfo[] = (options.resources?.hints ?? []).map((ctor) => {
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- webhint types docs with three fields; the extras are the fields defineHint stamps onto it, all optional
-      const extras = (ctor.meta.docs ?? {}) as Extras;
+      const extras: Extras = { ...ctor.meta.docs };
       return {
         id: ctor.meta.id,
         name: ctor.meta.docs?.name ?? ctor.meta.id,
