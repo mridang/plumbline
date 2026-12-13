@@ -54,7 +54,6 @@ describe('isWebLink', () => {
   });
 
   it('refuses anything else', () => {
-    // eslint-disable-next-line no-script-url -- the test needs the dangerous scheme as its input
     expect(isWebLink('javascript:alert(1)')).toBe(false);
     expect(isWebLink('example.com')).toBe(false);
     expect(isWebLink('dns:example.com')).toBe(false);
@@ -98,7 +97,6 @@ describe('furtherReading', () => {
   it('drops links that are not web links, and is empty without any', () => {
     expect(
       furtherReading([
-        // eslint-disable-next-line no-script-url -- the test needs the dangerous scheme as its input
         finding({ links: [{ url: 'javascript:x', text: 'x' }] }),
         finding(),
       ]),
@@ -318,7 +316,6 @@ describe('HintRow', () => {
               title: 'HSTS',
               url: 'https://upstream.test/hsts',
 
-              // eslint-disable-next-line no-script-url -- the test needs the dangerous scheme as its input
               docsUrl: 'javascript:x',
               summary: '',
             },

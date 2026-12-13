@@ -6,7 +6,6 @@ import type { ReactElement } from 'react';
 export function BrandMark({
   className: cssClasses,
 }: Readonly<{
-  // eslint-disable-next-line unicorn/no-keyword-prefix -- React prop name
   className?: string;
 }>): ReactElement {
   return (

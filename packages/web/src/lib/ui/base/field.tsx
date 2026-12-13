@@ -9,7 +9,6 @@ export function Field({
   id,
   label,
   hint,
-  // eslint-disable-next-line unicorn/no-keyword-prefix -- className is the React DOM prop name, fixed by the JSX API
   className,
   children,
 }: Readonly<{
@@ -17,12 +16,10 @@ export function Field({
   id: string;
   label: ReactNode;
   hint?: ReactNode;
-  // eslint-disable-next-line unicorn/no-keyword-prefix -- className is the React DOM prop name, fixed by the JSX API
   className?: string;
   children: ReactNode;
 }>): ReactElement {
   return (
-    // eslint-disable-next-line unicorn/no-keyword-prefix -- className is the React DOM prop name, fixed by the JSX API
     <div className={className}>
       <label htmlFor={id} className="block text-sm font-medium text-ink">
         {label}

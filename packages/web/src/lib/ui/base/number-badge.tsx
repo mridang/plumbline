@@ -27,7 +27,6 @@ export function NumberBadge({
   value: number;
   size?: keyof typeof SIZES;
   tone?: keyof typeof TONES;
-  // eslint-disable-next-line unicorn/no-keyword-prefix -- React prop name
   className?: string;
 }>): ReactElement {
   return (

@@ -76,7 +76,6 @@ describe('originOfSetting', () => {
     '',
     'not a url',
 
-    // eslint-disable-next-line no-script-url -- a script URL is the unsafe returnTo the route must refuse
     'javascript:alert(1)',
     'ftp://example.com',
   ])('ignores %p', (value) => {

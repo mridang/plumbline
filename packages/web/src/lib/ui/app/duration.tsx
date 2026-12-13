@@ -7,7 +7,6 @@ export function Duration({
   className: cssClasses,
 }: Readonly<{
   ms: number;
-  // eslint-disable-next-line unicorn/no-keyword-prefix -- React prop name
   className?: string;
 }>): ReactElement {
   return (

@@ -29,7 +29,6 @@ export function Card<Tag extends ElementType = 'div'>({
 }: Readonly<{
   as?: Tag;
   padding?: keyof typeof PADDING;
-  // eslint-disable-next-line unicorn/no-keyword-prefix -- React prop name
   className?: string;
 }> &
   Omit<

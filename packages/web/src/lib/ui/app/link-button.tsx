@@ -31,7 +31,6 @@ export function LinkButton({
   const classes = buttonClass({
     variant,
     size,
-    // eslint-disable-next-line unicorn/no-keyword-prefix -- the Look prop is named className, as in React
     className: cssClasses,
   });
   if (external) {

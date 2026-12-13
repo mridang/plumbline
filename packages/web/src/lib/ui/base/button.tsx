@@ -33,7 +33,6 @@ const SIZES = {
 type Look = Readonly<{
   variant?: keyof typeof VARIANTS;
   size?: keyof typeof SIZES;
-  // eslint-disable-next-line unicorn/no-keyword-prefix -- React prop name
   className?: string;
 }>;
 
@@ -71,7 +70,6 @@ export function Button({
       className={buttonClass({
         variant,
         size,
-        // eslint-disable-next-line unicorn/no-keyword-prefix -- React prop name
         className: cssClasses,
       })}
       {...props}
@@ -106,7 +104,6 @@ export function ButtonLink({
       className={buttonClass({
         variant,
         size,
-        // eslint-disable-next-line unicorn/no-keyword-prefix -- React prop name
         className: cssClasses,
       })}
     >
@@ -185,7 +182,6 @@ export function TextLink({
     bare?: boolean;
     /** Opens in a new tab; on by default for another site's address. */
     external?: boolean;
-    // eslint-disable-next-line unicorn/no-keyword-prefix -- React prop name
     className?: string;
     children: ReactNode;
   } & Omit<ComponentProps<'a'>, 'href' | 'className' | 'children'>
