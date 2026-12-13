@@ -152,9 +152,9 @@ export async function saveReport(
   const jsonPath = path.join(directory, `${base}.json`);
   await writeFile(jsonPath, JSON.stringify(report, null, 2), 'utf8');
   // The formatter derives the same slug and writes `<directory>/<base>.html`.
-  // Its `resources.hints` wants webhint's full hint constructor type; only
-  // `meta.docs` is read, so the loose catalogue constructors are cast in.
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the formatter option type wants webhint's full hint constructor, of which only meta.docs is read, so the loose catalogue constructors are cast in
+  // The formatter wants webhint's full hint constructor type; only `meta.docs`
+  // is read, so the loose catalogue constructors are cast in.
+  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- FormatterOptions.resources requires connector, parsers and the other resource lists; the formatter reads only the hints, so the object is cast in
   const options = {
     target: url,
     date: report.scannedAt,

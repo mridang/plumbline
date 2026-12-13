@@ -2,6 +2,7 @@ import { fileURLToPath } from 'node:url';
 
 import type Checks from '../../src/commands/checks.js';
 import type Scan from '../../src/commands/scan.js';
+import type { PlumblineCommand } from '../../src/commands/base.js';
 import type { Dependencies } from '../../src/run.js';
 
 /** The CLI package, whose `package.json` holds the oclif settings. */
@@ -42,8 +43,8 @@ export async function runCommand(
   const out: string[] = [];
   const err: string[] = [];
   // Both commands share their base, so either can stand in as the parent here.
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- a class cannot extend a union of classes, and the two commands share the base members this subclass overrides
-  class Under extends (Command as typeof Scan) {
+  const Parent: typeof PlumblineCommand = Command;
+  class Under extends Parent {
     protected override io() {
       return {
         stdout: (text: string) => out.push(text),

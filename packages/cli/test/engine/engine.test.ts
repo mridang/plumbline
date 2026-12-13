@@ -110,7 +110,6 @@ describe('findingOf', () => {
   it('keeps only http(s) links other than the hint reference, at most five', () => {
     const documentation = [
       { link: 'https://example.com/rule', text: 'the rule' },
-      // eslint-disable-next-line no-script-url -- the link under test is a script URL that must be dropped
       { link: 'javascript:alert(1)', text: 'bad' },
       ...Array.from({ length: 7 }, (_, index) => ({
         link: `https://example.com/${index}`,

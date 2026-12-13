@@ -4,6 +4,7 @@ import connectorPuppeteer from '@hint/connector-puppeteer';
 import parserHtml from '@hint/parser-html';
 import extraHints from '@mridang/webhint-hint-plumbline';
 import type { Problem } from '@hint/utils-types';
+import type { IHintConstructor } from 'hint';
 
 // The connector and the parser are CommonJS packages with a default export.
 const { default: PuppeteerConnector } = connectorPuppeteer;
@@ -19,31 +20,40 @@ const { default: HTMLParser } = parserHtml;
 const connectorRequire = createRequire(
   import.meta.resolve('@hint/connector-puppeteer'),
 );
-// eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the require of a CommonJS module that this package does not depend on returns any, and only the Page prototype is read
-const { Page } = connectorRequire('puppeteer-core') as {
+/** The `Page` class the connector's Puppeteer exports, as far as it is read here. */
+interface PuppeteerPageModule {
   Page: { prototype: { removeListener?: unknown; off?: unknown } };
-};
-const pagePrototype = Page.prototype;
+}
+
+/** Whether a module the connector loaded exports a `Page` class with a prototype. */
+function isPuppeteerPageModule(value: unknown): value is PuppeteerPageModule {
+  if (typeof value !== 'object' || value === null || !('Page' in value)) {
+    return false;
+  }
+  const { Page } = value;
+  return (
+    typeof Page === 'function' &&
+    'prototype' in Page &&
+    typeof Page.prototype === 'object' &&
+    Page.prototype !== null
+  );
+}
+
+const loadedPuppeteer: unknown = connectorRequire('puppeteer-core');
+if (!isPuppeteerPageModule(loadedPuppeteer)) {
+  throw new TypeError('puppeteer-core does not export a Page class');
+}
+const pagePrototype = loadedPuppeteer.Page.prototype;
 if (typeof pagePrototype.removeListener !== 'function') {
   // eslint-disable-next-line functional/immutable-data -- fills in a method that newer Puppeteer renamed, on its prototype
   pagePrototype.removeListener = pagePrototype.off;
-}
-
-/**
- * A webhint hint class as the hints package exports it: a constructor with a
- * static `meta` whose `docs` carries the extra fields this project stamps on.
- * Webhint does not type `meta.docs` precisely, so the shape is read loosely.
- */
-interface HintCtor {
-  meta?: { docs?: Record<string, unknown> };
 }
 
 /** Locale-aware comparator used to sort hint ids deterministically. */
 const collator = new Intl.Collator();
 
 /** The hint map the hints package default-exports, keyed by bare hint id. */
-// eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the hints package default-exports its hints as untyped webhint constructors, of which only the loosely read meta.docs is used here
-const hintMap = extraHints as unknown as Record<string, HintCtor | undefined>;
+const hintMap: Record<string, IHintConstructor | undefined> = extraHints;
 
 /** Every hint id the package ships, without the `extra/` prefix. */
 export const allHintIds: readonly string[] = Object.freeze(
@@ -51,7 +61,7 @@ export const allHintIds: readonly string[] = Object.freeze(
 );
 
 /** The hint constructors for a list of ids, for the formatter's `resources`. */
-export function hintCtors(ids: readonly string[]): HintCtor[] {
+export function hintCtors(ids: readonly string[]): IHintConstructor[] {
   return ids.flatMap((id) => hintMap[id] ?? []);
 }
 
@@ -75,7 +85,9 @@ export interface HintMeta {
 
 /** Reads the stamped metadata off one hint, defaulting anything missing. */
 function metaOf(id: string): HintMeta {
-  const documentation = hintMap[id]?.meta?.docs ?? {};
+  // Webhint types `meta.docs` with only its own fields; the fields this project
+  // stamps on are read loosely, and each one is checked before it is used.
+  const documentation: Record<string, unknown> = hintMap[id]?.meta.docs ?? {};
   return {
     id,
     name: typeof documentation.name === 'string' ? documentation.name : id,
@@ -198,8 +210,7 @@ export async function scan(
   // The constructor is marked private, but it is the only way to hand the
   // analyzer resources that webhint has not looked up itself; this is what
   // `createAnalyzer` does after its lookup, with the same resource shape.
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- Reflect.construct on the private constructor returns object, and the instance it builds is an Analyzer
-  const analyzer = Reflect.construct(Analyzer, [
+  const built: unknown = Reflect.construct(Analyzer, [
     configuration,
     {
       connector: PuppeteerConnector,
@@ -210,7 +221,11 @@ export async function scan(
       parsers: [HTMLParser],
     },
     [],
-  ]) as Analyzer;
+  ]);
+  if (!(built instanceof Analyzer)) {
+    throw new TypeError('webhint did not build an Analyzer');
+  }
+  const analyzer = built;
   const results = await analyzer.analyze(url);
   const result = results.at(0);
   return {

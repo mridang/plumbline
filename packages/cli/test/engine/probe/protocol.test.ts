@@ -18,7 +18,6 @@ import { handshakeAnswer, httpAnswer } from '../../helpers/probe.js';
 
 /** An object with each key present and set to `undefined`. */
 const unset = (...keys: string[]): Record<string, undefined> =>
-  // eslint-disable-next-line sonarjs/no-undefined-assignment -- the keys are present on purpose, set to undefined, which is what the encoder is tested against
   Object.fromEntries(keys.map((key) => [key, undefined]));
 
 describe('encodeItem', () => {
