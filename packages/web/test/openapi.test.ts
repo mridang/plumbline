@@ -3,7 +3,9 @@ import path from 'node:path';
 import { afterEach, beforeEach, describe, expect, it } from '@jest/globals';
 
 import { packageDirectorySync } from 'package-directory';
+import { z } from 'zod';
 import { ROUTE_MODULES } from './helpers/route-modules';
+import { JsonObjectSchema } from './helpers/json';
 import { APP_MIGRATIONS } from './helpers/db/migrations';
 import { installCloudflareContext, sqliteD1 } from './helpers/db/sqlite-d1';
 
@@ -25,27 +27,39 @@ const HYPHEN_OR_TRAILING_SLASH = /(?:-|\/$)/u;
 const PACKAGE = packageDirectorySync({ cwd: import.meta.dirname })!;
 
 type Json = { [key: string]: unknown };
-interface Operation {
-  operationId?: string;
-  tags?: string[];
-  summary?: string;
-  security?: Json[];
-  parameters?: Json[];
-  requestBody?: { content?: Record<string, { schema?: Json }> };
-  responses: Record<string, Json>;
-}
 
-// eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the checks below read openapi.json as this document shape
-const document = JSON.parse(
-  await readFile(path.join(PACKAGE, 'openapi.json'), 'utf8'),
-) as {
-  openapi: string;
-  paths: Record<string, Record<string, Operation>>;
-  components: {
-    schemas: Record<string, Json>;
-    responses: Record<string, Json>;
-  };
-};
+/** One operation of a path, as the checks read it. */
+const OperationSchema = z.object({
+  operationId: z.string().optional(),
+  tags: z.array(z.string()).optional(),
+  summary: z.string().optional(),
+  security: z.array(JsonObjectSchema).optional(),
+  parameters: z.array(JsonObjectSchema).optional(),
+  requestBody: z
+    .object({
+      content: z
+        .record(z.string(), z.object({ schema: JsonObjectSchema.optional() }))
+        .optional(),
+    })
+    .optional(),
+  responses: z.record(z.string(), JsonObjectSchema),
+});
+
+type Operation = z.infer<typeof OperationSchema>;
+
+/** The parts of openapi.json the checks below read. */
+const DocumentSchema = z.object({
+  openapi: z.string(),
+  paths: z.record(z.string(), z.record(z.string(), z.unknown())),
+  components: z.object({
+    schemas: z.record(z.string(), JsonObjectSchema),
+    responses: z.record(z.string(), JsonObjectSchema),
+  }),
+});
+
+const document = DocumentSchema.parse(
+  JSON.parse(await readFile(path.join(PACKAGE, 'openapi.json'), 'utf8')),
+);
 
 const METHODS = ['get', 'post', 'put', 'patch', 'delete'] as const;
 const API = path.join(PACKAGE, 'src/app/api');
@@ -55,7 +69,10 @@ const documented = (): Map<string, Operation> => {
   for (const [pathname, item] of Object.entries(document.paths)) {
     for (const method of METHODS) {
       if (item[method]) {
-        found.set(`${method.toUpperCase()} ${pathname}`, item[method]);
+        found.set(
+          `${method.toUpperCase()} ${pathname}`,
+          OperationSchema.parse(item[method]),
+        );
       }
     }
   }
@@ -98,6 +115,10 @@ const ALIASES = new Set([
   '/api/auth/[...all]',
 ]);
 
+/** Whether a route module exports a function under a method name. */
+const isHandler = (value: unknown): value is Handler =>
+  typeof value === 'function';
+
 type Handler = (
   request: Request,
   context: { params: Promise<Record<string, string>> },
@@ -125,14 +146,13 @@ const registered = async (): Promise<
     }
     const module = await load();
     for (const method of METHODS.map((m) => m.toUpperCase())) {
-      if (typeof module[method] === 'function') {
+      const handler = module[method];
+      if (isHandler(handler)) {
         found.push({
           key: `${method} ${pathname}`,
           path: pathname,
           method,
-
-          // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the export was checked to be a function above
-          handler: module[method] as Handler,
+          handler,
         });
       }
     }

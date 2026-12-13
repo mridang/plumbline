@@ -2,6 +2,7 @@ import { describe, expect, it } from '@jest/globals';
 import Ajv2020 from 'ajv/dist/2020.js';
 import { parse } from 'yaml';
 
+import { z } from 'zod';
 import { CHECKS, RULE_SET_DEFS } from '@/domain/modules/checks';
 import {
   CONFIG_FILES,
@@ -19,7 +20,14 @@ import { SITE_URL } from '@/domain/shell/site';
 import { HTTP_SCHEME } from '../../../helpers/data.js';
 import { configCatalogue } from '../../../helpers/config';
 import { testServices } from '../../../helpers/graph';
+import { JsonObjectSchema } from '../../../helpers/json';
 import type { JsonSchema } from '@/domain/modules/jsonschema/model';
+
+/** A list of JSON schemas. */
+const JsonSchemaList = z.array(JsonObjectSchema);
+
+/** A list of `oneOf` alternatives, each with the constant it stands for. */
+const ConstList = z.array(z.object({ const: z.string() }));
 
 const configSchema = new ConfigSchema({
   files: CONFIG_FILES,
@@ -228,8 +236,7 @@ describe('buildSchema', () => {
   it('lists every check of the catalogue as a rule, with its name and what it looks at', () => {
     const rules = (schema.$defs as Record<string, JsonSchema>)['rules'];
 
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the properties are a record of JSON schemas
-    const properties = rules?.['properties'] as Record<string, JsonSchema>;
+    const properties = JsonObjectSchema.parse(rules?.['properties']);
     expect(Object.keys(properties).toSorted(collator.compare)).toEqual(
       CHECKS.map((check) => check.id).toSorted(collator.compare),
     );
@@ -244,19 +251,16 @@ describe('buildSchema', () => {
   it('lists every rule set, and the environments of the reader', () => {
     const defs = schema.$defs as Record<string, JsonSchema>;
 
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- anyOf is a list of JSON schemas
-    const name = (defs['extends']?.['anyOf'] as JsonSchema[])[0]!;
+    const name = JsonSchemaList.parse(defs['extends']?.['anyOf'])[0]!;
     expect(
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- anyOf is a list of JSON schemas
-      ((name['anyOf'] as JsonSchema[])[0]!['oneOf'] as { const: string }[])
+      ConstList.parse(JsonSchemaList.parse(name['anyOf'])[0]!['oneOf'])
         .map((set) => set.const)
         .toSorted(collator.compare),
     ).toEqual(RULE_SET_DEFS.map((set) => set.id).toSorted(collator.compare));
     expect(
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- environments is an object of properties
-      Object.keys(defs['environments']?.['properties'] as object).toSorted(
-        collator.compare,
-      ),
+      Object.keys(
+        JsonObjectSchema.parse(defs['environments']?.['properties']),
+      ).toSorted(collator.compare),
     ).toEqual([...ENVIRONMENTS].toSorted(collator.compare));
     expect(defs['extends']?.['default']).toBe(DEFAULT_RULE_SET);
   });

@@ -3,6 +3,7 @@ import path from 'node:path';
 
 import { describe, expect, it } from '@jest/globals';
 import ts from 'typescript';
+import { z } from 'zod';
 
 import { packageDirectorySync } from 'package-directory';
 
@@ -137,15 +138,17 @@ const PACKAGE = packageDirectorySync({ cwd: import.meta.dirname })!;
 const WRANGLER = await readFile(path.join(PACKAGE, 'wrangler.jsonc'), 'utf8');
 
 describe('wrangler.jsonc', () => {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the parsed JSON is read as the shape the fixture wrote
-  const parsed = ts.parseConfigFileTextToJson('wrangler.jsonc', WRANGLER)
-    .config as {
-    ratelimits: {
-      name: string;
-      namespace_id: string;
-      simple: { limit: number; period: number };
-    }[];
-  };
+  const parsed = z
+    .object({
+      ratelimits: z.array(
+        z.object({
+          name: z.string(),
+          namespace_id: z.string(),
+          simple: z.object({ limit: z.number(), period: z.number() }),
+        }),
+      ),
+    })
+    .parse(ts.parseConfigFileTextToJson('wrangler.jsonc', WRANGLER).config);
 
   it('declares a binding for every class and for the overall bucket, and no others', () => {
     const declared = parsed.ratelimits

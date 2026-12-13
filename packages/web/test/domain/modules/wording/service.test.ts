@@ -14,6 +14,7 @@ import { GlobMatcher } from '@/domain/modules/globs';
 import { PreviewBaseline } from '@/domain/modules/findings';
 import { HTTP_SCHEME } from '../../../helpers/data.js';
 import { checkLookup } from '../../../helpers/suite-parts';
+import { parseJsonObject } from '../../../helpers/json';
 import type { Comparison, StoredFinding } from '@/domain/modules/wording';
 
 const checkCatalogue = new CheckCatalogue();
@@ -230,12 +231,11 @@ describe('dataBlock', () => {
     dataUrl: 'https://plumbline.test/r/abc/json',
   };
   const parse = (block: string): Record<string, unknown> =>
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the fenced block is JSON the service wrote
-    JSON.parse(
+    parseJsonObject(
       block
         .replace(JSON_FENCE_OPEN_PATTERN, '')
         .replace(JSON_FENCE_CLOSE_PATTERN, ''),
-    ) as Record<string, unknown>;
+    );
 
   it('is JSON with the counts, the links and each finding with its rule name', () => {
     const data = parse(

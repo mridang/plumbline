@@ -1,5 +1,6 @@
 import { DatabaseSync } from 'node:sqlite';
 import { double } from '../double';
+import { sqlInputValues } from './sql-values';
 import type { SQLInputValue, StatementSync } from 'node:sqlite';
 
 /** What a prepared statement answers, shaped like D1's `D1Result`. */
@@ -19,8 +20,7 @@ class Statement {
 
   /** The same statement with values bound to its placeholders. */
   bind(...params: readonly unknown[]): Statement {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- bound parameters are SQLite input values
-    return new Statement(this.conn, this.sql, params as SQLInputValue[]);
+    return new Statement(this.conn, this.sql, sqlInputValues(params));
   }
 
   private prepared(arrays: boolean): StatementSync {

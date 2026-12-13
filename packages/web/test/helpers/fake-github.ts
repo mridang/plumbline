@@ -1,4 +1,5 @@
 import { GitHubClient } from '@/lib/github';
+import { parseJsonObject } from './json';
 
 /** One request the fake GitHub received. */
 export interface Request {
@@ -28,10 +29,9 @@ export function github(
         method,
         path,
 
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the parsed JSON is read as the shape the fixture wrote
-        body: JSON.parse(
+        body: parseJsonObject(
           typeof init?.body === 'string' ? init.body : '{}',
-        ) as Record<string, unknown>,
+        ),
       });
       const key = Object.keys(answers).find((k) =>
         `${method} ${path}`.startsWith(k),

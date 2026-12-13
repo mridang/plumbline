@@ -1,4 +1,5 @@
 import { describe, expect, it, jest } from '@jest/globals';
+import { z } from 'zod';
 import { services } from '@/domain/services';
 import { createDatabase } from '@/domain/db';
 
@@ -147,14 +148,18 @@ async function lines(
   response: Response,
 ): Promise<{ type: string; outcome?: { id: string; status: string } }[]> {
   const text = await response.text();
-  return (
-    text
-      .split('\n')
-      .filter((line) => line !== '')
+  return text
+    .split('\n')
+    .filter((line) => line !== '')
 
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- each stream line is JSON the server wrote, read as this shape
-      .map((line) => JSON.parse(line) as { type: string })
-  );
+    .map((line) =>
+      z
+        .object({
+          type: z.string(),
+          outcome: z.object({ id: z.string(), status: z.string() }).optional(),
+        })
+        .parse(JSON.parse(line)),
+    );
 }
 
 withoutInternet();
