@@ -78,7 +78,8 @@ import {
 import { FindingDiffer, PreviewBaseline } from '@/domain/modules/findings';
 import { CheckResults, SuiteRunBuilder } from '@/domain/modules/outcomes';
 import { IssuesService } from '@/domain/modules/issues';
-import { RunReportWriter } from '@/domain/modules/wording';
+import { CheckRunText, ReportText } from '@/domain/modules/wording';
+import { IssueText } from '@/domain/modules/narrative';
 import {
   IssueOrigin,
   IssueSignature,
@@ -289,7 +290,9 @@ export class Services {
   readonly limits: PlanLimits;
   readonly trigger: TriggerService;
   readonly issues: IssuesService;
-  readonly wording: RunReportWriter;
+  readonly wording: CheckRunText;
+  readonly narrative: IssueText;
+  readonly reportText: ReportText;
   readonly publishing: SuitePublisher;
   readonly following: FollowingService;
   readonly dispatching: RunDispatcher;
@@ -412,6 +415,8 @@ export class Services {
     const issueGroup = issuePartsOf(this, db, baseline);
     this.issues = issueGroup.issues;
     this.wording = issueGroup.wording;
+    this.narrative = issueGroup.narrative;
+    this.reportText = issueGroup.text;
     this.publishing = issueGroup.publishing;
     this.dispatching = issueGroup.dispatching;
     this.following = issueGroup.following;
@@ -424,7 +429,7 @@ export class Services {
       this.config,
       this.levels,
       differ,
-      this.wording,
+      this.reportText,
       this.limits,
     );
     const publisher = this.publishing;
@@ -664,15 +669,21 @@ function issuePartsOf(
     has: (id: string) => checkCatalogue.isCheckId(id),
   };
   const issues = new IssuesService(db);
-  const wording = new RunReportWriter(baseline, checkLookup);
+  const text = new ReportText();
+  const wording = new CheckRunText(baseline, checkLookup, text);
+  const narrative = new IssueText(checkLookup, text);
   const errors = new GitHubCalls();
   const origins = new IssueOrigin();
   const fingerprint = new IssueSignature();
-  const closer = new IssueCloser(issues.state, wording, errors, origins);
-  const syncer = new CheckSyncer(issues.state, wording, errors, fingerprint);
+  const closer = new IssueCloser(issues.state, narrative, errors, origins);
+  const syncer = new CheckSyncer(issues.state, narrative, errors, fingerprint);
   const publishing = new SuitePublisher(
     issues.state,
-    wording,
+    {
+      reportedFindings: (findings, level) =>
+        text.reportedFindings(findings, level),
+      deferredComment: (deferred) => narrative.deferredComment(deferred),
+    },
     checkLookup,
     closer,
     syncer,
@@ -680,8 +691,8 @@ function issuePartsOf(
     origins,
     fingerprint,
   );
-  const reopener = new IssueReopener(issues.state, wording, errors);
-  const dispatching = new RunDispatcher(wording);
+  const reopener = new IssueReopener(issues.state, narrative, errors);
+  const dispatching = new RunDispatcher(text);
   const following = new FollowingService(
     issues.state,
     {
@@ -692,7 +703,15 @@ function issuePartsOf(
     },
     issuesGithub(graph),
   );
-  return { issues, wording, publishing, dispatching, following };
+  return {
+    issues,
+    wording,
+    narrative,
+    text,
+    publishing,
+    dispatching,
+    following,
+  };
 }
 
 /**

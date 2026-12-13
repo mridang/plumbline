@@ -95,49 +95,6 @@ export interface CheckRunOutput {
   readonly text: string;
 }
 
-/** The most findings written into the issue of one check; the rest are counted. */
-export const MAX_ISSUE_FINDINGS = 10;
-
-/** What is needed to write the issue of one check. */
-export interface CheckIssueInput {
-  readonly repo: string;
-  readonly host: string;
-  readonly url: string;
-  readonly sha: string | null;
-  /** The check's id. */
-  readonly check: string;
-  /** What it found, at the level that opens an issue. */
-  readonly findings: readonly StoredFinding[];
-  readonly source: string | null;
-  /** What is wrong with the configuration file, one sentence each. */
-  readonly problems?: readonly string[];
-  /** Where the app shows the repository's results, when known. */
-  readonly pageUrl?: string;
-}
-
-/** What GitHub is given for the issue of a check. */
-export interface CheckIssueText {
-  readonly title: string;
-  readonly body: string;
-}
-
-/** Why the app closed an issue on its own. */
-export type CloseReason =
-  /** The check no longer finds the problem. */
-  | 'fixed'
-  /** The rules turned the check off. */
-  | 'off'
-  /** The rules still run the check, but what it finds no longer opens an issue. */
-  | 'level'
-  /** The check is not in the catalogue any more. */
-  | 'removed'
-  /** The site is no longer deployed by the repository. */
-  | 'undeployed'
-  /** Checks for the whole repository were turned off. */
-  | 'disabled'
-  /** The repository's own `plumbline.yaml` turned checks off (`enabled: false`). */
-  | 'config';
-
 /** Cuts text at what a person sees as a character. */
 const graphemes = new Intl.Segmenter();
 

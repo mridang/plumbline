@@ -16,7 +16,7 @@ const reopenerOf = (db: ReturnType<typeof database>) => {
   const graph = graphOf(db);
   return new IssueReopener(
     graph.issues.state,
-    graph.wording,
+    graph.narrative,
     new GitHubCalls(),
   );
 };
