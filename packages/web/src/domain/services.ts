@@ -197,8 +197,7 @@ function hubsOf(env: ServiceEnv): HubNamespace | null {
   if (!env.USER_HUB) {
     return null;
   }
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the Durable Object binding is typed for no methods; the hub's own namespace type is the contract this app wrote
-  return env.USER_HUB as unknown as HubNamespace;
+  return env.USER_HUB;
 }
 
 /** The catalogue of checks, as the config module reads it (`plumbline.yaml` names its checks and rule sets). */

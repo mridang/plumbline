@@ -4,7 +4,7 @@ import { drizzle } from 'drizzle-orm/sqlite-proxy';
 
 import { double } from '../double';
 import { migrationSql } from './migrations';
-import type { SQLInputValue } from 'node:sqlite';
+import { sqlInputValues } from './sql-values';
 import type { Database } from '@/domain/db';
 
 const schema = await import('@/domain/db/schema');
@@ -37,8 +37,7 @@ export function sqliteDatabase(
   const exec = (sql: string, params: readonly unknown[], method: Method) => {
     const statement = raw.prepare(sql);
 
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- bound parameters are SQLite input values
-    const values = params as SQLInputValue[];
+    const values = sqlInputValues(params);
     if (method === 'run') {
       const outcome = statement.run(...values);
       return { rows: [], meta: { changes: Number(outcome.changes) } };

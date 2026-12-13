@@ -9,6 +9,7 @@ import {
 import { RunDispatcher } from '@/domain/modules/dispatching';
 import { ReportText } from '@/domain/modules/wording';
 import { captureLogs } from '../../../helpers/logs';
+import { parseJsonObject } from '../../../helpers/json';
 import type { StoredFinding } from '@/domain/modules/dispatching/model';
 
 const logs = captureLogs();
@@ -89,10 +90,7 @@ describe('dispatchRun', () => {
       bodies.push({
         url: input instanceof Request ? input.url : String(input),
 
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the parsed JSON is read as the shape the fixture wrote
-        body: JSON.parse(
-          typeof init?.body === 'string' ? init.body : '',
-        ) as Record<string, unknown>,
+        body: parseJsonObject(typeof init?.body === 'string' ? init.body : ''),
       });
       return new Response(null, { status });
     }) as typeof fetch;

@@ -1,4 +1,5 @@
 import { describe, expect, it } from '@jest/globals';
+import { z } from 'zod';
 import { GithubApiClient, GitHubSettings } from '@/domain/modules/client';
 import { FindingDiffer, PreviewBaseline } from '@/domain/modules/findings';
 import { CheckResults, SuiteRunBuilder } from '@/domain/modules/outcomes';
@@ -40,6 +41,7 @@ import { GITHUB_ENV } from '../../helpers/github';
 import { captureLogs } from '../../helpers/logs';
 import { graphOf } from '../../helpers/graph';
 import { checkLookup } from '../../helpers/suite-parts';
+import { parseJsonObject } from '../../helpers/json';
 import type { RunDeps } from '@/domain/workflows/check-sites';
 import type { SuiteRun } from '@/domain/modules/outcomes';
 import type { Deployment } from '@/domain/modules/detector';
@@ -91,10 +93,7 @@ function github(
       method,
       path,
 
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the parsed JSON is read as the shape the fixture wrote
-      body: JSON.parse(
-        typeof init?.body === 'string' ? init.body : '{}',
-      ) as Record<string, unknown>,
+      body: parseJsonObject(typeof init?.body === 'string' ? init.body : '{}'),
     });
     const failing = Object.keys(fail).find((part) => path.includes(part));
     if (failing) {
@@ -1393,11 +1392,12 @@ describe('HandleDeployment of a preview, against the live site', () => {
       skipped: [],
     });
   const outcome = (calls: Call[]) => {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the check payload is read as the shape the workflow posts
-    const body = calls.at(-1)?.body as {
-      conclusion: string;
-      output: { title: string; summary: string };
-    };
+    const body = z
+      .object({
+        conclusion: z.string(),
+        output: z.object({ title: z.string(), summary: z.string() }),
+      })
+      .parse(calls.at(-1)?.body);
     return {
       conclusion: body.conclusion,
       title: body.output.title,

@@ -11,7 +11,7 @@
 
 import { createDatabase } from '@/domain/db';
 import { services } from '@/domain/services';
-import type { ScanMessage, ScannerNamespace } from '@/domain/modules/queue';
+import type { ScanMessage } from '@/domain/modules/queue';
 
 /** The Durable Object that streams a person's live updates (see `lib/cloudflare/user-hub.ts`). */
 export { UserHub } from '@/domain/worker/user-hub';
@@ -42,19 +42,16 @@ export class WorkerExtras {
     CloudflareEnv,
     ScanMessage
   > = async (batch, env) => {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the binding is typed as a generic Durable Object namespace, and ScannerNamespace is the narrow view of it that the server side uses
-    const namespace = env.PROBE as unknown as ScannerNamespace | undefined;
-    await services(createDatabase(env.DB), env).queue.handle(batch, namespace);
+    await services(createDatabase(env.DB), env).queue.handle(batch, env.PROBE);
   };
 }
 
 const extras = new WorkerExtras();
 
 /** The handlers this app adds to the Worker, besides `fetch`. */
-const extraHandlers: Partial<ExportedHandler<CloudflareEnv>> = {
+const extraHandlers: Partial<ExportedHandler<CloudflareEnv, ScanMessage>> = {
   scheduled: extras.scheduled,
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the consumer handles the scan queue's message type, while the handler type is generic over the message of any queue
-  queue: extras.queue as ExportedHandlerQueueHandler<CloudflareEnv>,
+  queue: extras.queue,
 };
 
 export default extraHandlers;

@@ -12,6 +12,7 @@
  * package shows up here on the next build with no change.
  */
 
+import { z } from 'zod';
 import {
   checks,
   controls,
@@ -51,10 +52,85 @@ export const CONTROLS: readonly Control[] = [
   'mail',
 ];
 
+/*
+ * The generated catalogue arrives as plain JSON. Each export below is read
+ * through a zod schema, so its type is proven at load rather than asserted.
+ */
+
+const TierSchema = z.enum(['recommended', 'advanced', 'experimental']);
+const TargetSchema = z.enum(['web', 'mail', 'site']);
+const ControlSchema = z.enum(['deployer', 'platform', 'dns', 'mail']);
+const SetKindSchema = z.enum(['top', 'section', 'profile']);
+
+/** The schema of a control and its description. */
+export const ControlInfoListSchema = z.array(
+  z.object({ id: ControlSchema, description: z.string() }),
+);
+
+const HowToFixSchema: z.ZodType<HowToFix> = z.object({
+  fix: z.string(),
+  vercel: z.string().optional(),
+  cloudflare: z.string().optional(),
+});
+
+const CheckOriginSchema: z.ZodType<CheckOrigin> = z.object({
+  source: z.string(),
+  title: z.string(),
+  url: z.string(),
+  docs_url: z.string().optional(),
+  summary: z.string(),
+});
+
+/** The schema of one check of the catalogue. */
+export const CheckListSchema = z.array(
+  z.object({
+    id: z.string(),
+    name: z.string(),
+    description: z.string(),
+    groups: z.array(z.string()),
+    section: z.string(),
+    section_title: z.string(),
+    section_order: z.number(),
+    group: z.string(),
+    subsection: z.string(),
+    tags: z.array(z.string()),
+    tier: TierSchema,
+    target: TargetSchema,
+    control: ControlSchema,
+    since: z.number(),
+    added: z.string(),
+    note: z.string().optional(),
+    how_to_fix: HowToFixSchema.optional(),
+    reference: z.string().optional(),
+    fixer: z.string().optional(),
+    origins: z.array(CheckOriginSchema),
+  }) satisfies z.ZodType<Check>,
+);
+
+const SetInfoBase = z.object({
+  id: z.string(),
+  kind: SetKindSchema,
+  title: z.string(),
+  description: z.string(),
+  summary: z.string(),
+  whenToUse: z.string(),
+  section: z.string().optional(),
+});
+
+/** The schema of a named set. */
+export const SetInfoListSchema = z.array(SetInfoBase);
+
+/** The schema of a profile, a named set listed by hand. */
+export const ProfileListSchema = z.array(
+  SetInfoBase.extend({
+    extends: z.array(z.string()),
+    members: z.array(z.string()),
+  }),
+);
+
 /** What each control means, in a sentence. */
 export const CONTROL_INFO: readonly { id: Control; description: string }[] =
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the JSON module types the ids as plain strings, and the catalogue build writes only valid control ids
-  controls as readonly { id: Control; description: string }[];
+  ControlInfoListSchema.parse(controls);
 
 /** How to fix a check on the two platforms the baseline was written for. */
 export interface HowToFix {
@@ -167,8 +243,7 @@ export interface Profile extends SetInfo {
 
 /** The top-level and per-section sets; their checks follow from tiers and sections. */
 
-// eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the JSON module types its fields as plain strings and numbers, and the catalogue build writes exactly the SetInfo shape
-export const SET_INFOS: readonly SetInfo[] = setDefs as readonly SetInfo[];
+export const SET_INFOS: readonly SetInfo[] = SetInfoListSchema.parse(setDefs);
 
 /** An introduction to rules and rule sets, one paragraph each. */
 export const INTRO: readonly string[] = intro;
@@ -181,8 +256,7 @@ export const DISPLAY_GROUPS: readonly DisplayGroup[] = displayGroups;
 
 /** The hand-listed sets. */
 
-// eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the JSON module types its fields as plain strings, and the catalogue build writes exactly the Profile shape
-export const PROFILES: readonly Profile[] = profiles as readonly Profile[];
+export const PROFILES: readonly Profile[] = ProfileListSchema.parse(profiles);
 
 /** The closed list of tags. */
 export const TAGS: readonly string[] = tags;
@@ -192,8 +266,7 @@ export const SECTIONS: readonly Section[] = sections;
 
 /** Every check, sorted by id. */
 
-// eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the JSON module types the tiers, targets and controls as plain strings, and the catalogue build writes only the values of those unions
-export const CHECKS = checks as readonly Check[];
+export const CHECKS: readonly Check[] = CheckListSchema.parse(checks);
 
 /** What a list of check ids and group names stands for. */
 export interface Selection {

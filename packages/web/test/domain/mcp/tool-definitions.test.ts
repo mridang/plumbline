@@ -1,5 +1,6 @@
 import { describe, expect, it } from '@jest/globals';
 import Ajv2020 from 'ajv/dist/2020.js';
+import { z } from 'zod';
 import { TOOL_SCOPES } from '@/domain/mcp/tool-context';
 import { TOOL_REGISTRY } from '@/domain/mcp/tools';
 import { SCOPE_READ } from '@/domain/mcp/app';
@@ -234,8 +235,9 @@ describe('the Views', () => {
     for (const tool of withViews) {
       const meta = metaOf(tool.name);
 
-      // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the UI meta entry is read as { resourceUri: string }
-      const uri = (meta['ui'] as { resourceUri: string }).resourceUri;
+      const { resourceUri: uri } = z
+        .object({ resourceUri: z.string() })
+        .parse(meta['ui']);
       expect(uris).toContain(uri);
       expect(meta['openai/outputTemplate']).toBe(uri);
       expect(meta['ui/resourceUri']).toBe(uri);
