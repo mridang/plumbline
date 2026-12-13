@@ -19,7 +19,7 @@ export default defineHint({
   setup(context) {
     onPage(context, (page) => {
       const blocks = readJsonLd(page.document);
-      // eslint-disable-next-line functional/no-loop-statements -- reports each finding
+      // eslint-disable-next-line functional/no-loop-statements -- reports each finding; forEach conflicts with unicorn/no-array-for-each
       for (const { message, severity } of structuredDataInvalidFindings(
         blocks,
       )) {

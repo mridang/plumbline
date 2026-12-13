@@ -21,7 +21,7 @@ export default defineHint({
       // the finding (message and severity), and its `index` locates the
       // offending heading element for the report.
       const skipped = firstSkippedLevel(headingLevels(page.document));
-      // eslint-disable-next-line functional/no-loop-statements -- reports each finding
+      // eslint-disable-next-line functional/no-loop-statements -- reports each finding; unicorn/no-array-for-each forbids forEach, and map would ignore its result
       for (const { message, severity } of headingHierarchyFindings(skipped)) {
         page.report(message, {
           severity: severity === 'error' ? Severity.error : Severity.warning,

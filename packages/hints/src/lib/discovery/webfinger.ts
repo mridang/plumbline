@@ -12,6 +12,16 @@ import { finding } from '../headers/finding.js';
 import { isObject } from '../wellknown/json.js';
 import type { Finding } from '../headers/finding.js';
 
+/** Parses JSON text into a box, or undefined when the text is not valid JSON. */
+function parseJsonText(text: string): { readonly value: unknown } | undefined {
+  try {
+    const value: unknown = JSON.parse(text);
+    return { value };
+  } catch {
+    return undefined;
+  }
+}
+
 /** Matches a JRD or JSON media type. */
 const JRD_CONTENT_TYPE = /application\/jrd\+json|application\/json/iu;
 
@@ -56,13 +66,11 @@ export function webfingerFindings(
       ),
     ];
   }
-  // eslint-disable-next-line functional/no-let -- assigned inside try/catch so a JSON parse error can return a finding
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(response.body);
-  } catch {
+  const json = parseJsonText(response.body);
+  if (json === undefined) {
     return [finding('warning', 'The WebFinger response is not valid JSON.')];
   }
+  const parsed = json.value;
   if (!isObject(parsed)) {
     return [finding('warning', 'The WebFinger response must be a JRD object.')];
   }

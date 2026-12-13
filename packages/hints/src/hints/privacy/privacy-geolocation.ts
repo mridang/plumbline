@@ -40,7 +40,7 @@ export default defineHint({
     });
     // Inline scripts live in the DOM.
     context.on('traverse::end', (event) => {
-      // eslint-disable-next-line functional/no-loop-statements -- adds each inline script to the findings the scan end reports
+      // eslint-disable-next-line functional/no-loop-statements -- adds each inline script to the findings the scan end reports; unicorn/no-array-for-each forbids forEach, and map would ignore its result
       for (const script of event.document.querySelectorAll(
         'script:not([src])',
       )) {
@@ -65,7 +65,7 @@ export default defineHint({
       }
     });
     context.on('scan::end', () => {
-      // eslint-disable-next-line functional/no-loop-statements -- reports each script that uses the Geolocation API
+      // eslint-disable-next-line functional/no-loop-statements -- reports each script that uses the Geolocation API; unicorn/no-array-for-each forbids forEach, and map would ignore its result
       for (const { resource, source, call, element } of found.values()) {
         context.report(
           resource,

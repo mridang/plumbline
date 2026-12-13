@@ -20,18 +20,29 @@ export function buildRegistry(
   if (duplicate !== undefined) {
     throw new Error(`Duplicate hint id: ${duplicate}`);
   }
+  const byGroup = Object.fromEntries(
+    GROUPS.map((group) => [
+      group,
+      definitions.flatMap((definition) =>
+        definition.groups.includes(group) ? [definition.id] : [],
+      ),
+    ]),
+  );
+  // The entries are built from GROUPS, so every Group key is present.
+  if (!hasEveryGroup(byGroup)) {
+    throw new Error('The registry does not cover every group.');
+  }
   return {
     hints: Object.fromEntries(
       definitions.map((definition) => [definition.id, definition.ctor]),
     ),
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the entries are built from GROUPS, so every Group key is present
-    byGroup: Object.fromEntries(
-      GROUPS.map((group) => [
-        group,
-        definitions.flatMap((definition) =>
-          definition.groups.includes(group) ? [definition.id] : [],
-        ),
-      ]),
-    ) as Record<Group, string[]>,
+    byGroup,
   };
+}
+
+/** True when the record has a key for every group, so it is a full Record<Group, T>. */
+function hasEveryGroup<T>(
+  record: Readonly<Record<string, T>>,
+): record is Record<Group, T> {
+  return GROUPS.every((group) => Object.hasOwn(record, group));
 }

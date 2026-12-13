@@ -153,19 +153,25 @@ const LABELS: Record<keyof ExternalReports, string> = {
   nel: "the 'NEL' (Network Error Logging) header",
 };
 
+/** True when a key names one of the external reports. */
+function isExternalReportKey(key: string): key is keyof ExternalReports {
+  return Object.hasOwn(LABELS, key);
+}
+
 /** One finding per place that reports to a third party. */
 export function reportingFindings(input: ReportingInput): Finding[] {
   const reports = externalReports(input);
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- Object.keys is typed string[]; LABELS is declared as Record<keyof ExternalReports, string>, so its keys are exactly that union
-  return (Object.keys(LABELS) as (keyof ExternalReports)[]).flatMap((key) => {
-    const urls = reports[key];
-    return urls
-      ? [
-          finding(
-            'error',
-            `Violation or error reports from ${LABELS[key]} are sent to a third party: ${urls.join(', ')}.`,
-          ),
-        ]
-      : [];
-  });
+  return Object.keys(LABELS)
+    .filter(isExternalReportKey)
+    .flatMap((key) => {
+      const urls = reports[key];
+      return urls
+        ? [
+            finding(
+              'error',
+              `Violation or error reports from ${LABELS[key]} are sent to a third party: ${urls.join(', ')}.`,
+            ),
+          ]
+        : [];
+    });
 }

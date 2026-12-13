@@ -24,8 +24,10 @@ interface JsonParse {
  */
 function parseJson(text: string): JsonParse {
   try {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- JSON.parse can only produce the values JsonValue lists
-    return { value: JSON.parse(text) as JsonValue };
+    const parsed: unknown = JSON.parse(text);
+    return isJsonValue(parsed)
+      ? { value: parsed }
+      : { error: 'the value is not JSON' };
   } catch (error) {
     const message = error instanceof Error ? error.message : String(error);
     return { error: message };
@@ -35,6 +37,25 @@ function parseJson(text: string): JsonParse {
 /** True when `value` is a non-null, non-array plain object. */
 export function isObject(value: unknown): value is Record<string, unknown> {
   return typeof value === 'object' && value !== null && !Array.isArray(value);
+}
+
+/** True when `value` has the shape of a JSON value, checked all the way down. */
+function isJsonValue(value: unknown): value is JsonValue {
+  if (
+    value === null ||
+    typeof value === 'string' ||
+    typeof value === 'number' ||
+    typeof value === 'boolean'
+  ) {
+    return true;
+  }
+  if (Array.isArray(value)) {
+    return value.every(isJsonValue);
+  }
+  return (
+    isObject(value) &&
+    Object.values(value).every((v) => v === undefined || isJsonValue(v))
+  );
 }
 
 /** True when `value` is an array of strings. */

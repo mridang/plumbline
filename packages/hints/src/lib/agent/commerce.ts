@@ -1,4 +1,5 @@
 import {
+  firstDefined,
   isHtml,
   isOk,
   isRecord,
@@ -27,17 +28,17 @@ const COMMERCE_MARKERS =
  */
 export async function checkX402(env: AgentEnv): Promise<CheckResult> {
   const id = 'agent-x402';
-  // eslint-disable-next-line functional/no-loop-statements -- probes the paths in order and stops at the first 402
-  for (const path of ['/', '/api', '/api/v1']) {
+  const paid = await firstDefined(['/', '/api', '/api/v1'], async (path) => {
     const probe = await env.probe(path);
-    if (probe?.status === 402) {
-      return result(
-        id,
-        'commerce',
-        true,
-        `${path} answers 402 Payment Required.`,
-      );
-    }
+    return probe?.status === 402 ? path : undefined;
+  });
+  if (paid !== undefined) {
+    return result(
+      id,
+      'commerce',
+      true,
+      `${paid} answers 402 Payment Required.`,
+    );
   }
   return result(
     id,

@@ -74,6 +74,18 @@ function hasHostOrSchemeAllowlist(sources: Iterable<string>): boolean {
   return [...sources].some((source) => !source.startsWith("'"));
 }
 
+/** The parsed policy, or null when it will not parse; other errors are rethrown. */
+function parsedOrNull(policies: string[]): CspMap | null {
+  try {
+    return parseCsp(policies);
+  } catch (error) {
+    if (error instanceof CspParseError) {
+      return null;
+    }
+    throw error;
+  }
+}
+
 /**
  * Evaluates the depth of a Content Security Policy. `cspList` is the raw value
  * of every `Content-Security-Policy` header (and may include `<meta>` policy
@@ -89,16 +101,10 @@ export function evaluateCspStrength(cspList: readonly string[]): Finding[] {
     return [];
   }
 
-  // eslint-disable-next-line functional/no-let -- assigned inside try so an unparsable policy can be caught
-  let csp: CspMap;
-  try {
-    csp = parseCsp(policies);
-  } catch (error) {
-    if (error instanceof CspParseError) {
-      // An unparsable policy is the `csp` hint's finding, not this one's.
-      return [];
-    }
-    throw error;
+  const csp = parsedOrNull(policies);
+  if (csp === null) {
+    // An unparsable policy is the `csp` hint's finding, not this one's.
+    return [];
   }
 
   const scriptSrc = effective(csp, 'script-src');

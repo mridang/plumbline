@@ -17,6 +17,11 @@ interface ParserEvents {
   ): void;
 }
 
+/** True when the engine has an `on` listener, which is how parser events arrive. */
+function emitsParserEvents(engine: Engine): engine is Engine & ParserEvents {
+  return typeof engine.on === 'function';
+}
+
 /** Reads a response into the shape webhint hints expect. */
 async function toNetworkData(
   response: Response,
@@ -32,8 +37,12 @@ async function toNetworkData(
   // split safely because cookie dates contain commas, so keep them as a list.
   const cookies = response.headers.getSetCookie();
   if (cookies.length > 0) {
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- webhint types a header value as a string, but a response that sets several cookies carries them as a list, as the hints under test expect
-    headers['set-cookie'] = cookies as unknown as string;
+    // webhint types a header value as a string, but the hints under test read
+    // a response that sets several cookies as a list, so define it as one.
+    Object.defineProperty(headers, 'set-cookie', {
+      value: cookies,
+      enumerable: true,
+    });
   }
   const contentType = headers['content-type'] ?? '';
   const [mediaType = '', ...parameters] = contentType
@@ -91,15 +100,15 @@ export default class TestConnector implements IConnector {
 
   public constructor(engine: Engine) {
     this.engine = engine;
-    // Parser events are not part of the typed engine events.
-    // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the engine's typed events do not list the parser events, which it nevertheless emits
-    (engine as unknown as ParserEvents).on(
-      'parse::end::html',
-      async (event) => {
-        this.dom = event.document;
-        await traverse(event.document, engine, event.resource);
-      },
-    );
+    if (!emitsParserEvents(engine)) {
+      throw new TypeError('the engine cannot listen for parser events');
+    }
+    // Parser events are not part of the typed engine events, so the engine is
+    // narrowed to the listener it has at runtime.
+    engine.on('parse::end::html', async (event) => {
+      this.dom = event.document;
+      await traverse(event.document, engine, event.resource);
+    });
   }
 
   public async collect(target: URL): Promise<void> {

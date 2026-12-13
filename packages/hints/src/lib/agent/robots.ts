@@ -1,5 +1,6 @@
 import {
   evidenceFor,
+  firstDefined,
   isHtml,
   isOk,
   missingReason,
@@ -167,23 +168,23 @@ export async function checkSitemap(env: AgentEnv): Promise<CheckResult> {
   const robots = await loadRobots(env);
   const declared = robots?.sitemaps ?? [];
   const candidates = declared.length > 0 ? declared : ['/sitemap.xml'];
-  // eslint-disable-next-line functional/no-let -- keeps the first probe for the failure evidence while the loop stops at the first valid sitemap
-  let first: Probe | null = null;
-  // A handful of sitemaps is enough to prove the site has one.
-  // eslint-disable-next-line functional/no-loop-statements -- probes the candidates in order and stops at the first valid sitemap
-  for (const [index, candidate] of candidates.slice(0, 5).entries()) {
-    const probe = await env.probe(candidate);
-    if (index === 0) {
-      first = probe;
-    }
-    if (isSitemap(probe)) {
-      return result(
-        id,
-        'discoverability',
-        true,
-        `${candidate} is a valid XML sitemap.`,
+  // A handful of sitemaps is enough to prove the site has one. The first
+  // probe is kept for the failure evidence, and the rest stop at the first
+  // valid sitemap.
+  const [firstCandidate, ...laterCandidates] = candidates.slice(0, 5);
+  const first = await env.probe(firstCandidate);
+  const valid = isSitemap(first)
+    ? firstCandidate
+    : await firstDefined(laterCandidates, async (candidate) =>
+        isSitemap(await env.probe(candidate)) ? candidate : undefined,
       );
-    }
+  if (valid !== undefined) {
+    return result(
+      id,
+      'discoverability',
+      true,
+      `${valid} is a valid XML sitemap.`,
+    );
   }
   return result(
     id,

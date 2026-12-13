@@ -18,7 +18,7 @@ export default defineHint({
   setup(context) {
     onPage(context, (page) => {
       const coverage = altCoverage(page.document);
-      // eslint-disable-next-line functional/no-loop-statements -- reports each finding
+      // eslint-disable-next-line functional/no-loop-statements -- reports each finding; unicorn/no-array-for-each forbids forEach, and map would ignore its result
       for (const { message, severity } of imageAltCoverageFindings(coverage)) {
         page.report(message, {
           severity: severity === 'error' ? Severity.error : Severity.warning,

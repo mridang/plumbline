@@ -39,7 +39,7 @@ export default defineHint({
       if (!manifest) {
         return;
       }
-      // eslint-disable-next-line functional/no-loop-statements -- reports each finding
+      // eslint-disable-next-line functional/no-loop-statements -- reports each finding; unicorn/no-array-for-each forbids forEach, and map would ignore its result
       for (const found of manifestIcons(manifest.text)) {
         site.report(manifest.url, found.message, {
           severity: toSeverity(found.severity),

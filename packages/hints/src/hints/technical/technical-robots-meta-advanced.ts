@@ -35,7 +35,7 @@ export default defineHint({
               codeLanguage: 'html',
             }
           : { element: meta };
-      // eslint-disable-next-line functional/no-loop-statements -- reports each finding
+      // eslint-disable-next-line functional/no-loop-statements -- reports each finding; unicorn/no-array-for-each forbids forEach, and map would ignore its result
       for (const { message, severity } of robotsMetaAdvancedFindings(robots)) {
         page.report(message, {
           severity: severity === 'error' ? Severity.error : Severity.warning,

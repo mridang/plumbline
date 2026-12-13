@@ -86,19 +86,32 @@ export function parseJsonObject(
   }
 }
 
+/**
+ * Runs the probe on each item in order and returns the first answer that is
+ * defined. Later items are not probed, so a network round trip is not spent
+ * once an answer is found.
+ */
+export async function firstDefined<Item, Answer>(
+  items: readonly Item[],
+  probe: (item: Item) => Promise<Answer | undefined>,
+): Promise<Answer | undefined> {
+  if (items.length === 0) {
+    return undefined;
+  }
+  const [item, ...others] = items;
+  const answer = await probe(item);
+  return answer === undefined ? firstDefined(others, probe) : answer;
+}
+
 /** Fetches the first path that answers `200` with a JSON object. */
 export async function firstJson(
   paths: readonly string[],
   probe: (path: string) => Promise<Probe | null>,
 ): Promise<{ path: string; json: Record<string, unknown> } | undefined> {
-  // eslint-disable-next-line functional/no-loop-statements -- probes in order and stops at the first path that answers
-  for (const path of paths) {
+  return firstDefined(paths, async (path) => {
     const json = parseJsonObject(await probe(path));
-    if (json) {
-      return { path, json };
-    }
-  }
-  return undefined;
+    return json ? { path, json } : undefined;
+  });
 }
 
 /** Strips a leading `www.` and lower-cases a host name. */

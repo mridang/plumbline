@@ -10,6 +10,16 @@
 import { finding } from '../headers/finding.js';
 import type { Finding } from '../headers/finding.js';
 
+/** Parses JSON text into a box, or undefined when the text is not valid JSON. */
+function parseJsonText(text: string): { readonly value: unknown } | undefined {
+  try {
+    const value: unknown = JSON.parse(text);
+    return { value };
+  } catch {
+    return undefined;
+  }
+}
+
 /** Matches the opening of an `XRD` root element. */
 const XRD_ROOT_ELEMENT = /<\s*XRD(\s|>)/iu;
 
@@ -37,13 +47,11 @@ export function hostMetaFindings(response: HostMetaResponse | null): Finding[] {
   // A JRD (JSON) form must parse as an object; the registered type is
   // application/json but hosts commonly serve the `.json` variant.
   if (type.includes('json')) {
-    // eslint-disable-next-line functional/no-let -- assigned inside try/catch so a JSON parse error can return a finding
-    let parsed: unknown;
-    try {
-      parsed = JSON.parse(response.body);
-    } catch {
+    const json = parseJsonText(response.body);
+    if (json === undefined) {
       return [finding('warning', 'The host-meta JRD is not valid JSON.')];
     }
+    const parsed = json.value;
     if (
       typeof parsed !== 'object' ||
       parsed === null ||

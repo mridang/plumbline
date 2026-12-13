@@ -34,7 +34,7 @@ export default defineHint({
         [mixedContent.active, Severity.error, 'active'],
         [mixedContent.passive, Severity.warning, 'passive'],
       ] as const;
-      // eslint-disable-next-line functional/no-loop-statements -- reports each insecure request
+      // eslint-disable-next-line functional/no-loop-statements -- reports each insecure request; unicorn/no-array-for-each forbids forEach, and map would ignore its result
       for (const { request, severity, kind } of groups.flatMap(
         ([requests, level, label]) =>
           requests.map((entry) => ({

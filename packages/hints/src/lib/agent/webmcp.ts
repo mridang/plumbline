@@ -41,11 +41,11 @@ export async function checkWebMcp(env: AgentEnv): Promise<CheckResult> {
       'No browser was available to look for WebMCP tools.',
     );
   }
-  // eslint-disable-next-line functional/no-let -- assigned inside try/catch so a failed evaluation can return a result
-  let value: unknown;
-  try {
-    value = await env.evaluate(WEBMCP_SCRIPT);
-  } catch {
+  const evaluated = await env
+    .evaluate(WEBMCP_SCRIPT)
+    .then((value: unknown) => ({ value }))
+    .catch(() => undefined);
+  if (evaluated === undefined) {
     return result(
       id,
       'discovery',
@@ -53,6 +53,7 @@ export async function checkWebMcp(env: AgentEnv): Promise<CheckResult> {
       'The page could not be evaluated for WebMCP tools.',
     );
   }
+  const value = evaluated.value;
   const tools =
     isRecord(value) && typeof value.tools === 'number' ? value.tools : 0;
   const forms =

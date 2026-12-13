@@ -1,3 +1,4 @@
+import { firstDefined } from '../agent/utility.js';
 import { parseDmarc } from './dmarc.js';
 import { registrableDomain } from './domain.js';
 import type { DmarcRecord } from './dmarc.js';
@@ -80,22 +81,24 @@ async function verifyExternalDestinations(
   lookupTxt: (name: string) => Promise<TxtLookup>,
 ): Promise<DmarcPolicyStatus> {
   const domainOrg = orgDomainOf(domain);
-  // eslint-disable-next-line functional/no-loop-statements -- looks the destinations up one at a time and stops at the first invalid one
-  for (const host of reportHosts(parsed)) {
-    if (orgDomainOf(host) === domainOrg) {
-      continue;
-    }
-    const lookup = await lookupTxt(`${domain}._report._dmarc.${host}`);
-    const valid =
-      lookup.status === 'ok'
-        ? lookup.records.filter((txt) => parseDmarc(txt) !== null)
-        : [];
-    // A second valid record makes the authorisation ambiguous.
-    if (valid.length !== 1) {
-      return 'invalid_external';
-    }
-  }
-  return 'valid';
+  // The destinations are looked up one at a time and the first invalid one
+  // stops the lookups.
+  const invalid = await firstDefined(
+    reportHosts(parsed),
+    async (host): Promise<DmarcPolicyStatus | undefined> => {
+      if (orgDomainOf(host) === domainOrg) {
+        return undefined;
+      }
+      const lookup = await lookupTxt(`${domain}._report._dmarc.${host}`);
+      const valid =
+        lookup.status === 'ok'
+          ? lookup.records.filter((txt) => parseDmarc(txt) !== null)
+          : [];
+      // A second valid record makes the authorisation ambiguous.
+      return valid.length === 1 ? undefined : 'invalid_external';
+    },
+  );
+  return invalid ?? 'valid';
 }
 
 /** Runs the whole policy test on one DMARC record. */

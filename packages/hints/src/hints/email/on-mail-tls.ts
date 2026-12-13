@@ -50,7 +50,7 @@ function onMailTls(
         return reports;
       }),
     );
-    // eslint-disable-next-line functional/no-loop-statements -- sends the collected reports, in the order of the servers
+    // eslint-disable-next-line functional/no-loop-statements -- sends the collected reports, in the order of the servers; forEach conflicts with unicorn/no-array-for-each
     for (const report of said.flat()) {
       report();
     }

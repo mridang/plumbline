@@ -111,13 +111,19 @@ function relsOf(element: ElementLike): string[] {
  */
 const MAX_SEGMENT_LENGTH = 40;
 
+/** The path of an address, or null when it will not parse. */
+function pathnameOf(href: string): string | null {
+  try {
+    return new URL(href, 'https://page.invalid/').pathname;
+  } catch {
+    return null;
+  }
+}
+
 /** The short segments of an address's path, without its host, query or fragment. */
 function shortSegmentsOf(href: string): string[] {
-  // eslint-disable-next-line functional/no-let -- assigned inside try so an unparsable address can be caught
-  let path: string;
-  try {
-    path = new URL(href, 'https://page.invalid/').pathname;
-  } catch {
+  const path = pathnameOf(href);
+  if (path === null) {
     return [];
   }
   return path

@@ -110,7 +110,7 @@ export function collectRequests(context: HintContext): Collected {
       ),
     );
   });
-  // eslint-disable-next-line functional/no-loop-statements -- registers one handler per request type
+  // eslint-disable-next-line functional/no-loop-statements -- registers one handler per request type; unicorn/no-array-for-each forbids forEach, and map would ignore its result
   for (const type of TYPES) {
     context.on(`fetch::end::${type}`, (event) => {
       // A response that carried no headers reaches the hint without the field,

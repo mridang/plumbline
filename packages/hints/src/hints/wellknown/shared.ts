@@ -66,7 +66,7 @@ export async function checkFile(
   }
   const body = data.response.body.content;
   const lines = splitLines(body);
-  // eslint-disable-next-line functional/no-loop-statements -- reports each issue of the file
+  // eslint-disable-next-line functional/no-loop-statements -- reports each issue of the file; unicorn/no-array-for-each forbids forEach, and map would ignore its result
   for (const issue of o.validate(body, url)) {
     const snippet = issue.snippet ?? (issue.line ? lines[issue.line - 1] : '');
     site.report(url, issue.message, {

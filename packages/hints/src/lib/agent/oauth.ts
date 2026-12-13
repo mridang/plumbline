@@ -40,43 +40,63 @@ export function isIdentifierUrl(value: unknown): value is string {
  * `/.well-known/oauth-authorization-server` (RFC 8414), is a JSON document
  * with a valid `issuer` URL.
  */
+/** What the discovery documents said: the first valid issuer, or the reasons and evidence for each failure. */
+interface DiscoveryProbe {
+  readonly valid?: { readonly path: string; readonly issuer: string };
+  readonly reasons: readonly string[];
+  readonly evidence?: Evidence;
+}
+
+/**
+ * Probes the documents in order and stops at the first valid issuer. Either
+ * document is enough: the reasons and evidence are kept for the failure only.
+ */
+async function probeDiscoveryDocuments(
+  env: AgentEnv,
+  paths: readonly string[],
+  failed: Omit<DiscoveryProbe, 'valid'>,
+): Promise<DiscoveryProbe> {
+  if (paths.length === 0) {
+    return failed;
+  }
+  const [path, ...others] = paths;
+  const probe = await env.probe(path);
+  const json = parseJsonObject(probe);
+  if (json && isIdentifierUrl(json.issuer)) {
+    return { valid: { path, issuer: json.issuer }, reasons: failed.reasons };
+  }
+  const reasons = [
+    ...failed.reasons,
+    json ? `${path} has no valid issuer URL` : missingReason(path, probe),
+  ];
+  // Point at a document that exists but is wrong, else at the first path.
+  const evidence =
+    failed.evidence ??
+    (json ? { resource: urlOf(env, path), snippet: pretty(json) } : undefined);
+  return probeDiscoveryDocuments(env, others, { reasons, evidence });
+}
+
 export async function checkOauthDiscovery(env: AgentEnv): Promise<CheckResult> {
   const id = 'agent-oauth-discovery';
   const paths = [
     '/.well-known/openid-configuration',
     '/.well-known/oauth-authorization-server',
   ];
-  const reasons: string[] = [];
-  // eslint-disable-next-line functional/no-let -- remembers the first document that exists but is wrong, across the loop
-  let evidence: Evidence | undefined;
-  // Either document is enough: report only when both fail.
-  // eslint-disable-next-line functional/no-loop-statements -- probes the paths in order and stops at the first valid issuer
-  for (const path of paths) {
-    const probe = await env.probe(path);
-    const json = parseJsonObject(probe);
-    if (json && isIdentifierUrl(json.issuer)) {
-      return result(
-        id,
-        'discovery',
-        true,
-        `${path} names issuer ${json.issuer}.`,
-      );
-    }
-    // eslint-disable-next-line functional/immutable-data -- collects one reason per failed path across the loop
-    reasons.push(
-      json ? `${path} has no valid issuer URL` : missingReason(path, probe),
+  const probed = await probeDiscoveryDocuments(env, paths, { reasons: [] });
+  if (probed.valid) {
+    return result(
+      id,
+      'discovery',
+      true,
+      `${probed.valid.path} names issuer ${probed.valid.issuer}.`,
     );
-    // Point at a document that exists but is wrong, else at the first path.
-    if (json && evidence?.snippet === undefined) {
-      evidence = { resource: urlOf(env, path), snippet: pretty(json) };
-    }
   }
   return result(
     id,
     'discovery',
     false,
-    `${reasons.join('; ')}.`,
-    evidence ?? {
+    `${probed.reasons.join('; ')}.`,
+    probed.evidence ?? {
       resource: urlOf(env, paths[0]),
       snippet: pretty({
         issuer: env.origin,

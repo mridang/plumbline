@@ -19,6 +19,16 @@
 
 import { isObject } from '../wellknown/json.js';
 
+/** Parses JSON text into a box, or undefined when the text is not valid JSON. */
+function parseJsonText(text: string): { readonly value: unknown } | undefined {
+  try {
+    const value: unknown = JSON.parse(text);
+    return { value };
+  } catch {
+    return undefined;
+  }
+}
+
 /** Matches a line break, with or without a carriage return. */
 const LINE_BREAK = /\r?\n/u;
 
@@ -216,13 +226,11 @@ export function looksLikeDirectoryListing(content: string): boolean {
  * returns HTML, or JSON of some other shape, is not a source map.
  */
 export function isExposedSourceMap(content: string): boolean {
-  // eslint-disable-next-line functional/no-let -- assigned inside try/catch so a JSON parse error returns false
-  let parsed: unknown;
-  try {
-    parsed = JSON.parse(content);
-  } catch {
+  const json = parseJsonText(content);
+  if (json === undefined) {
     return false;
   }
+  const parsed = json.value;
   if (!isObject(parsed)) {
     return false;
   }

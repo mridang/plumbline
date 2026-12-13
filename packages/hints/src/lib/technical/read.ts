@@ -170,15 +170,16 @@ export async function mapWithConcurrency<T, R>(
   limit: number,
   fn: (item: T) => Promise<R>,
 ): Promise<R[]> {
-  // eslint-disable-next-line functional/no-let -- the shared cursor the concurrent workers claim items from
-  let next = 0;
+  // The shared cursor the concurrent workers claim items from: each call to
+  // next() hands out one index, so every item is claimed exactly once.
+  const claims = items.entries();
   const worker = async (): Promise<[number, R][]> => {
-    const index = next;
-    next += 1;
-    if (index >= items.length) {
+    const claim = claims.next();
+    if (claim.done) {
       return [];
     }
-    const result = await fn(items[index]);
+    const [index, item] = claim.value;
+    const result = await fn(item);
     return [[index, result], ...(await worker())];
   };
   const count = Math.max(1, Math.min(limit, items.length));

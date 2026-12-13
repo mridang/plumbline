@@ -21,6 +21,13 @@ export interface Preset {
   hints: Record<string, 'default'>;
 }
 
+/** True when the record has a key for every group, so it is a full Record<Group, T>. */
+function hasEveryGroup<T>(
+  record: Readonly<Record<string, T>>,
+): record is Record<Group, T> {
+  return GROUPS.every((group) => Object.hasOwn(record, group));
+}
+
 /**
  * Builds one preset per group. Hints are set to `default` so each keeps the
  * severity its rule defines (an error, a warning or a hint) instead of being
@@ -29,8 +36,7 @@ export interface Preset {
 export function buildPresets(
   byGroup: Record<Group, readonly string[]>,
 ): Record<Group, Preset> {
-  // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- the entries are built from GROUPS, so every Group key is present
-  return Object.fromEntries(
+  const presets = Object.fromEntries(
     GROUPS.map((group) => [
       group,
       {
@@ -39,11 +45,16 @@ export function buildPresets(
         hints: Object.fromEntries(
           [...byGroup[group]]
             .toSorted(collator.compare)
-            .map((id) => [`${PACKAGE_NAME}/${id}`, 'default']),
+            .map((id) => [`${PACKAGE_NAME}/${id}`, 'default' as const]),
         ),
       },
     ]),
-  ) as Record<Group, Preset>;
+  );
+  // The entries are built from GROUPS, so every Group key is present.
+  if (!hasEveryGroup(presets)) {
+    throw new Error('The presets do not cover every group.');
+  }
+  return presets;
 }
 
 /** The tiers a set of each level holds, as the web app's rule sets do. */
@@ -52,6 +63,11 @@ const TIERS_OF: Readonly<Record<Tier, readonly Tier[]>> = {
   advanced: ['recommended', 'advanced'],
   experimental: ['experimental'],
 };
+
+/** True when the key is one of the tiers `TIERS_OF` is declared with. */
+function isTier(key: string): key is Tier {
+  return Object.hasOwn(TIERS_OF, key);
+}
 
 /** A preset that switches on the given hints, each at its own severity. */
 function presetOf(ids: readonly string[]): Preset {
@@ -99,11 +115,12 @@ export function buildTaxonomyPresets(ids: readonly string[]): PresetsByName {
     'plumbline-all': presetOf(placed.map(([id]) => id)),
     ...Object.fromEntries(
       SECTION_DEFS.flatMap((section) =>
-        // eslint-disable-next-line @typescript-eslint/no-unsafe-type-assertion -- Object.keys is typed string[]; TIERS_OF is declared as Record<Tier, ...>, so its keys are exactly the Tier union
-        (Object.keys(TIERS_OF) as Tier[]).map((tier) => [
-          `section-${section.id}-${tier}`,
-          presetOf(pick(tier, new Set([section.id]))),
-        ]),
+        Object.keys(TIERS_OF)
+          .filter(isTier)
+          .map((tier) => [
+            `section-${section.id}-${tier}`,
+            presetOf(pick(tier, new Set([section.id]))),
+          ]),
       ),
     ),
   };
