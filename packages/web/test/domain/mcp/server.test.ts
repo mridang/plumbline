@@ -72,7 +72,40 @@ async function rpc(
   return AnswerSchema.parse(JSON.parse(data ?? text));
 }
 
+/**
+ * Runs `run` with the schema compiler of the Ajv checker refused, as Cloudflare
+ * Workers refuse code generated from strings. Only Ajv's generated code is
+ * refused: other code that builds functions (such as Zod's fast path) still runs.
+ */
+async function withoutSchemaCompilation<T>(run: () => Promise<T>): Promise<T> {
+  const original = globalThis.Function;
+  const guarded = new Proxy(original, {
+    construct(target, args: unknown[]) {
+      const sources = args.map(String);
+      if (sources.some((source) => source.includes('scope.schema'))) {
+        throw new EvalError(
+          'Code generation from strings disallowed for this context',
+        );
+      }
+      return new target(...sources);
+    },
+  });
+  Reflect.set(globalThis, 'Function', guarded);
+  try {
+    return await run();
+  } finally {
+    Reflect.set(globalThis, 'Function', original);
+  }
+}
+
 describe('the MCP server', () => {
+  it('lists the tools without generating schema checkers at runtime', async () => {
+    const { result } = await withoutSchemaCompilation(async () =>
+      rpc('tools/list'),
+    );
+    expect(result?.tools?.length).toBeGreaterThan(0);
+  });
+
   it('lists the tools with their schemas, hints and scopes', async () => {
     const { result } = await rpc('tools/list');
     expect(result?.tools?.map((tool) => tool.name)).toEqual([

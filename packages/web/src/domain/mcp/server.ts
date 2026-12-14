@@ -17,6 +17,7 @@ import {
   fromJsonSchema,
   requireScopes,
 } from '@modelcontextprotocol/server';
+import { CfWorkerJsonSchemaValidator } from '@modelcontextprotocol/server/validators/cf-worker';
 import { z } from 'zod';
 
 import { SCOPE_READ } from './app';
@@ -58,6 +59,7 @@ export type ToolRunner = (
 /** Builds the server for one signed-in caller; the SDK asks for a fresh one on every request. */
 export class McpServerFactory {
   readonly #runTool: ToolRunner;
+  readonly #validator = new CfWorkerJsonSchemaValidator();
 
   /**
    * Make the factory.
@@ -86,6 +88,7 @@ export class McpServerFactory {
       },
       {
         instructions: INSTRUCTIONS,
+        jsonSchemaValidator: this.#validator,
         cacheHints: {
           'server/discover': CACHE_HINTS.discover,
           'tools/list': CACHE_HINTS.list,
@@ -102,9 +105,14 @@ export class McpServerFactory {
         {
           title: tool.title,
           description: tool.description,
-          inputSchema: fromJsonSchema(tool.inputSchema),
+          inputSchema: fromJsonSchema(tool.inputSchema, this.#validator),
           ...(tool.outputSchema
-            ? { outputSchema: fromJsonSchema(tool.outputSchema) }
+            ? {
+                outputSchema: fromJsonSchema(
+                  tool.outputSchema,
+                  this.#validator,
+                ),
+              }
             : {}),
           annotations: tool.annotations,
           ...scopeChallengeOf(
