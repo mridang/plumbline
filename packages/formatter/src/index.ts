@@ -115,7 +115,7 @@ export default class ExtraFormatter implements IFormatter {
     }));
     const html = generateReport({
       target,
-      date: options.date ?? new Date().toISOString(),
+      date: new Date(options.date ?? Date.now()),
       hints,
       findings,
     });

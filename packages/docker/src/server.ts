@@ -106,9 +106,9 @@ async function handleScan(
   try {
     const result = await scanner(body.url, {
       hints,
-      executablePath: process.env.CHROMIUM_PATH,
+      browserPath: process.env.CHROMIUM_PATH,
     });
-    const report = buildReport(body.url, result, SCANNER_VERSION);
+    const report = buildReport(body.url, result);
     const saved = out
       ? await saveReport(body.url, report, result, out)
       : undefined;

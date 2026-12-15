@@ -35,7 +35,7 @@ export function escapeHtml(value: string | undefined): string {
  * @param url - Candidate URL.
  * @returns The trimmed URL, or `undefined` when it must not be linked.
  */
-export function safeUrl(url: string | undefined): string | undefined {
+export function sanitizeUrl(url: string | undefined): string | undefined {
   const trimmed = (url ?? '').trim();
   return HTTP_URL_PREFIX.test(trimmed) ? trimmed : undefined;
 }
@@ -48,7 +48,7 @@ export function safeUrl(url: string | undefined): string | undefined {
  * @returns HTML for an external link or plain escaped text.
  */
 export function link(url: string | undefined, text?: string): string {
-  const safe = safeUrl(url);
+  const safe = sanitizeUrl(url);
   const label = escapeHtml(text ?? url);
   return safe
     ? `<a href="${escapeHtml(safe)}" target="_blank" rel="noopener noreferrer">${label}</a>`

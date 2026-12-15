@@ -67,14 +67,14 @@ function plural(count: number, noun: string): string {
 
 /** The closing line of a text report, also used after an HTML report. */
 export function summaryLine(report: Report, checksRun: number): string {
-  const { error, warning, hint, information, total } = report.summary;
+  const { error, warning, hint, total } = report.summary;
   if (total === 0) {
     return `No findings from ${plural(checksRun, 'check')} on ${report.url}`;
   }
   return (
     `${plural(total, 'finding')} from ${plural(checksRun, 'check')} on ` +
     `${report.url}: ${plural(error, 'error')}, ${plural(warning, 'warning')}, ` +
-    `${plural(hint, 'hint')}, ${information} information`
+    `${plural(hint, 'hint')}`
   );
 }
 

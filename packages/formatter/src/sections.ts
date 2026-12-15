@@ -16,7 +16,7 @@ export const SEVERITY = {
   information: 1,
   hint: 2,
   warning: 3,
-  error: 4,
+  error: 5,
 } as const;
 
 /** The groups that name where a check came from; used by the filter. */
@@ -127,14 +127,17 @@ export interface Section {
  * @param info - The hint's metadata.
  * @returns The section key and title.
  */
-export function sectionFor(info: HintInfo): Pick<Section, 'key' | 'title'> {
+export function sectionFor(
+  info: HintInfo,
+  fallback: string,
+): Pick<Section, 'key' | 'title'> {
   if (info.section) {
     return {
       key: info.section,
       title: info.sectionTitle || titleCase(info.section),
     };
   }
-  const category = info.category || 'other';
+  const category = info.category || fallback;
   return { key: `category-${category}`, title: titleCase(category) };
 }
 
@@ -227,7 +230,7 @@ export function buildSections(
   );
 
   const entries = Array.from(infos.values(), (info) => {
-    const { key, title } = sectionFor(info);
+    const { key, title } = sectionFor(info, 'other');
     const own = findings.filter((f) => f.hintId === info.id);
     const block: HintBlock = {
       info,

@@ -137,7 +137,7 @@ export function hintCatalogue(): HintMeta[] {
  * @returns A map of `extra/<id>` to the `'default'` severity, so every hint
  * keeps the level its rule defines.
  */
-export function hintConfig(ids: readonly string[]): Record<string, string> {
+function hintConfig(ids: readonly string[]): Record<string, string> {
   return Object.fromEntries(ids.map((id) => [`extra/${id}`, 'default']));
 }
 
@@ -146,7 +146,7 @@ export interface ScanOptions {
   /** Bare hint ids to run (no `extra/` prefix); defaults to every hint. */
   hints?: readonly string[];
   /** Path to the Chromium/Chrome binary the puppeteer connector should use. */
-  executablePath?: string;
+  browserPath?: string;
   /** Chromium launch arguments; defaults suit an unprivileged container. */
   browserArgs?: readonly string[];
 }
@@ -189,8 +189,8 @@ export async function scan(
       options: {
         headless: true,
         puppeteerOptions: {
-          ...(options.executablePath
-            ? { executablePath: options.executablePath }
+          ...(options.browserPath
+            ? { executablePath: options.browserPath }
             : {}),
           // Chromium cannot use its sandbox as an unprivileged container user,
           // and the default container's /dev/shm is too small for it.

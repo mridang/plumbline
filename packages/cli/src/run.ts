@@ -79,7 +79,7 @@ export async function runScan(
     .then(async () =>
       deps.scan(url, {
         hints: ids,
-        executablePath: command.browser ?? deps.findBrowser(),
+        browserPath: command.browser ?? deps.findBrowser(),
         // Keep Chromium's sandbox unless asked: the CLI runs on a developer's
         // own machine, where the sandbox works and guards against the page.
         browserArgs: command.sandbox
@@ -102,14 +102,14 @@ export async function runScan(
   }
 
   const result = outcome.scanned;
-  const report = buildReport(url, result, deps.version);
+  const report = buildReport(url, result);
   if (command.format === 'json') {
     io.stdout(`${JSON.stringify(toJsonFindings(report), null, 2)}\n`);
   } else if (command.format === 'html') {
     const saved = await saveReport(url, report, result, command.out);
     io.stdout(
       `${summaryLine(report, result.hints.length)}\n` +
-        `Wrote ${path.resolve(saved.html)}\n` +
+        `Wrote ${path.resolve(saved.htmlPath)}\n` +
         `Wrote ${path.resolve(saved.json)}\n`,
     );
   } else {

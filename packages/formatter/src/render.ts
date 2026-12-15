@@ -4,7 +4,7 @@
  * text that originates from findings, snippets or hint metadata is escaped
  * and only http(s) links are rendered as links.
  */
-import { escapeHtml, link, safeUrl } from './html.js';
+import { escapeHtml, link, sanitizeUrl } from './html.js';
 import {
   SEVERITY,
   SOURCE_GROUPS,
@@ -40,7 +40,7 @@ export interface ReportData {
   /** The scanned URL. */
   target: string;
   /** Date and time of the scan, already formatted. */
-  date: string;
+  date: Date;
   hints: readonly HintInfo[];
   findings: readonly Finding[];
 }
@@ -209,7 +209,7 @@ function renderOrigins(origins: readonly Origin[] | undefined): string {
   }
   const items = origins
     .map((o) => {
-      const documentation = safeUrl(o.docsUrl)
+      const documentation = sanitizeUrl(o.docsUrl)
         ? ` (${link(o.docsUrl, 'docs')})`
         : '';
       return `<li><span class="badge">${escapeHtml(o.source)}</span> ${link(o.url, o.title || o.upstreamId)}${documentation} <span class="muted">${escapeHtml(o.licence)}</span><br>${escapeHtml(o.summary)}</li>`;
@@ -221,7 +221,7 @@ function renderOrigins(origins: readonly Origin[] | undefined): string {
 /** Renders the body header of a hint: description, reference, origins, buttons. */
 function renderHintHead(block: HintBlock): string {
   const { info } = block;
-  const reference = safeUrl(info.url)
+  const reference = sanitizeUrl(info.url)
     ? `<p class="ref">${link(info.url, 'Reference')}</p>`
     : '';
   const description = info.description
@@ -391,7 +391,7 @@ export function generateReport(data: ReportData): string {
   return `<!doctype html>
 <html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>webhint report: ${escapeHtml(data.target)}</title><style>${STYLE}</style></head>
 <body><div class="layout"><nav aria-label="Sections"><ul>${renderNav(sections)}</ul></nav>
-<main><h1>${link(data.target)}</h1><p class="meta">${escapeHtml(data.date)}</p>
+<main><h1>${link(data.target)}</h1><p class="meta">${escapeHtml(data.date.toISOString())}</p>
 <div class="totals">${renderCounts(totals) || '<span class="ok">No findings</span>'}</div>
 <p class="meta">${hintsRun} hints run, ${withFindings} with findings</p>
 ${renderScoreCard(data.findings)}${renderFilter(data.hints)}${sections.map((section) => renderSection(section)).join('')}</main></div>

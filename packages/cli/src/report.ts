@@ -31,7 +31,6 @@ export interface Summary {
   error: number;
   warning: number;
   hint: number;
-  information: number;
   total: number;
 }
 
@@ -42,7 +41,6 @@ export interface Summary {
 export interface Report {
   url: string;
   scannedAt: string;
-  scannerVersion: string;
   summary: Summary;
   findings: Finding[];
 }
@@ -81,14 +79,11 @@ function toFinding(problem: Problem, hints: HintMeta[]): Finding {
  * Builds the JSON report envelope from a scan result.
  * @param url - The scanned URL.
  * @param result - What the scan found.
- * @param scannerVersion - The version stamped on the report: the Docker image
- * passes the release tag it was built with, the CLI its package version.
  * @returns The report envelope.
  */
 export function buildReport(
   url: string,
   result: ScanResult,
-  scannerVersion = 'dev',
 ): Report {
   const findings = result.problems.map((p) => toFinding(p, result.hints));
   const count = (name: string): number =>
@@ -96,12 +91,10 @@ export function buildReport(
   return {
     url,
     scannedAt: new Date().toISOString(),
-    scannerVersion,
     summary: {
       error: count('error'),
       warning: count('warning'),
       hint: count('hint'),
-      information: count('information'),
       total: findings.length,
     },
     findings,
@@ -128,7 +121,7 @@ function slug(target: string): string {
 /** Where a saved report's two files landed. */
 export interface SavedReport {
   json: string;
-  html: string;
+  htmlPath: string;
 }
 
 /**
@@ -162,5 +155,5 @@ export async function saveReport(
     output: directory,
   } as unknown as FormatterOptions;
   await new ExtraFormatter().format(result.problems, options);
-  return { json: jsonPath, html: path.join(directory, `${base}.html`) };
+  return { json: jsonPath, htmlPath: path.join(directory, `${base}.html`) };
 }

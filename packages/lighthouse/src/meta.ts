@@ -26,8 +26,6 @@ export interface WebhintDocumentation {
   section?: string;
   /** The taxonomy category's title. */
   sectionTitle?: string;
-  /** The taxonomy category's description. */
-  sectionDescription?: string;
 }
 
 /**

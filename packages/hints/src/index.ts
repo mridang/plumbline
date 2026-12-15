@@ -10,4 +10,4 @@ const registry = buildRegistry(allHints);
 export default registry.hints;
 
 /** Hint ids that belong to each group, used to build the presets. */
-export const hintsByGroup = registry.byGroup;
+export const idsByGroup = registry.byGroup;

@@ -12,7 +12,7 @@
  * `checks/index.ts` (`auditById`).
  */
 import { Audit } from 'lighthouse';
-import { notApplicable, productFromFindings } from './result.js';
+import { notApplicableProduct, productFromFindings } from './result.js';
 import type { Artifacts } from 'lighthouse';
 import type AuditNS from 'lighthouse/types/audit.js';
 import type { AuditCheck } from './checks/types.js';
@@ -51,7 +51,7 @@ export function makeAudit(check: AuditCheck): typeof Audit {
       const findings = await check.run(artifacts, context);
       // `null` means the data this check needs was not in the run.
       if (findings === null) {
-        return notApplicable();
+        return notApplicableProduct();
       }
       return productFromFindings(findings, check.scoreMode);
     }

@@ -30,7 +30,7 @@ import type { Finding } from '@mridang/webhint-hint-plumbline/dist/lib/headers/f
  * How a check's findings become a score. Mirrors Lighthouse's own scoring
  * modes for the three shapes the webhint checks take.
  */
-export type ScoreMode = 'numeric' | 'binary' | 'informative';
+export type ScoreMode = 'numeric' | 'informative';
 
 /** Orders severities worst-first so the worst finding can lead the summary. */
 const SEVERITY_RANK: Record<Finding['severity'], number> = {
@@ -88,7 +88,7 @@ export function productFromFindings(
   // Graded (`numeric`) checks distinguish a hard failure (any error) from
   // advice (only warnings/hints); pass/fail (`binary`) checks fail on anything.
   const hasError = findings.some((f) => f.severity === 'error');
-  const score = scoreMode === 'binary' || hasError ? 0 : 0.5;
+  const score = hasError ? 0 : 0.5;
 
   return {
     score,
@@ -103,7 +103,7 @@ export function productFromFindings(
  * devtools log with no document record). Lighthouse renders it greyed out and
  * excludes it from the category score.
  */
-export function notApplicable(): AuditNS.Product {
+export function notApplicableProduct(): AuditNS.Product {
   return {
     score: null,
     scoreDisplayMode: 'notApplicable',
