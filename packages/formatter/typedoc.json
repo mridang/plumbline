@@ -1,0 +1,1 @@
+{ "entryPoints": ["src/index.ts", "src/sections.ts", "src/html.ts", "src/render.ts"] }

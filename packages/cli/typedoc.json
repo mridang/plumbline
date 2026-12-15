@@ -1,0 +1,1 @@
+{ "entryPoints": ["src/index.ts", "src/scan.ts", "src/report.ts", "src/run.ts"] }

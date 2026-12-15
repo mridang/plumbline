@@ -1,0 +1,9 @@
+{
+  "entryPoints": ["packages/cli", "packages/formatter", "packages/lighthouse", "packages/hints"],
+  "entryPointStrategy": "packages",
+  "basePath": ".",
+  "out": "build/docs",
+  "skipErrorChecking": true,
+  "readme": "none",
+  "sourceLinkTemplate": "https://github.com/mridang/plumbline/blob/{gitRevision}/{path}#L{line}"
+}

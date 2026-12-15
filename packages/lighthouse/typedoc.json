@@ -1,0 +1,1 @@
+{ "entryPoints": ["src/plugin.ts", "src/result.ts", "src/meta.ts"] }
