@@ -6,20 +6,20 @@
  * the layout itself is shared.
  */
 
-import { Geist_Mono, Plus_Jakarta_Sans } from 'next/font/google';
+import localFont from 'next/font/local';
 
 /** The body and heading face. */
-const sans = Plus_Jakarta_Sans({
+const sans = localFont({
+  src: './fonts/plus-jakarta-sans-latin-wght-normal.woff2',
   variable: '--font-sans-face',
-  subsets: ['latin'],
-  weight: ['400', '500', '600', '700', '800'],
+  weight: '400 800',
 });
 
 /** The face for numbers, scores and small labels. */
-const mono = Geist_Mono({
+const mono = localFont({
+  src: './fonts/geist-mono-latin-wght-normal.woff2',
   variable: '--font-mono-face',
-  subsets: ['latin'],
-  weight: ['400', '500', '600'],
+  weight: '400 600',
 });
 
 /** The classes of `<html>`: the font variables, and the base type setting. */
