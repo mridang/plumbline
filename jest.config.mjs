@@ -60,6 +60,7 @@ export default {
       {
         outputDirectory: './.out',
         outputName: 'junit.xml',
+        addFileAttribute: 'true',
       },
     ],
   ],
